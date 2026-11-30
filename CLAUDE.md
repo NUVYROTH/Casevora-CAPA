@@ -2,6 +2,7 @@
 
 - 網址版：GitHub 倉庫 `NUVYROTH/Casevora-CAPA` 的 `main` → https://nuvyroth.github.io/Casevora-CAPA/
 - 原始檔只有一份：`index.html`。
+- **每次新對話先讀 `對話紀錄.md`**：擁有者歷次要求、決定的由來、合作習慣（小安助教、預覽＋測驗、LINE 回報句）與技術備忘。之後有新決定也要補進去。
 
 ## 上線流程（擁有者要求：一定要先給預覽）
 
