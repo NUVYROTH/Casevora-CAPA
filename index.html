@@ -653,7 +653,7 @@ function drawForm(){
      ${inp('note','備註','ta',{wide:true})}${inp('method','處理辦法','ta',{wide:true})}
      <div class="wide"><label class="f">處理與結案照片（處理過程、改善後、矯正單、回覆單…張數不限）</label><div class="photos" id="fxbox"></div>
        <div class="fxatt"><button type="button" class="att" onclick="PT='fix';this.nextElementSibling.click()">📎 附加照片</button><input type="file" id="fxIn" accept="image/*" multiple hidden onchange="addPhotos(this,'fix')"><span class="pzone fxz" data-t="fix" tabindex="0" role="button" aria-label="貼上或拖曳處理照片" style="margin:0;flex:1;min-width:180px">📋 點這個區塊後按 <b>Ctrl+V</b> 貼上，或把照片拖進來</span></div>
-       <div class="small muted" style="margin-top:4px">處理照片不會放進 Excel 的圖片(1)、圖片(2)，只存在系統裡（也會跟著備份）；清單上會顯示「📎 處理 N」，點一下就能看。</div></div>${inp('closeDate','結案日期','date')}<div><label class="f">處理天數（自動計算，工作天）</label><div class="pdays" id="pdays">${daysTxt(c)}</div></div>
+       <div class="small muted" style="margin-top:4px">匯出 Excel 時，處理照片會放在<b>最右邊</b>的「處理照片(1)、(2)…」欄（不影響原本的圖片(1)、圖片(2)），也會跟著備份；清單上會顯示「📎 處理 N」，點一下就能看。</div></div>${inp('closeDate','結案日期','date')}<div><label class="f">處理天數（自動計算，工作天）</label><div class="pdays" id="pdays">${daysTxt(c)}</div></div>
      ${inp('cat1','分類一：供應商、廠內異常','sel',{opts:on1})}${c2Picker(on2)}
      <div class="wide small muted">分類二<b>可以選兩個以上</b>（一件有多個問題時都選起來，統計時分開計算）。<b>規格不符</b>：可為數量／重量／配方。</div>
      <div style="background:var(--info-soft);border-radius:8px;padding:6px 10px">${inp('due','預計完成日期（Excel 沒有，系統用）','date')}</div>
@@ -774,7 +774,7 @@ function listGuide(){ return guideBox('list','異常案件清單使用說明',
   gS(5,'點一列直接編輯',`${gIn('← 返回')}<span class="gin" style="color:#b42318">刪除</span>${gBtn('儲存')}`,
     `<p>點任一列（手機是點卡片）會<b>直接打開編輯表單</b>，改完按最下面的「儲存」。</p><p>儲存後會回到清單。<b>點清單上的小圖可以看大圖</b>（不會進入編輯），同一件有兩張以上用 ◀ ▶ 或鍵盤左右鍵切換，Esc 關閉。圖片下方有 <span class="fxl" style="cursor:default">📎 處理 2</span> 的，表示有附<b>處理與結案照片</b>，點一下就能看。上方「刪除」會先問一次，再移到「最近刪除」，30 天內都能救回來。</p>`)+
   gS(6,'從 Excel 匯入、匯出 Excel',`${gIn('從 Excel 匯入')}${gN(1)}${gIn('下載匯入範本')}${gN(2)}</div><div class="gx-row">${gBtn('匯出 Excel')}${gN(3)}${gIn('2026 年 ▾')}${gIn('11 月 ▾')}</div><div class="gx-row"><span class="gin" style="background:#fff6df;border-color:#e8d27a">☑ 已勾選 3 件　📤 匯出勾選的 3 件</span>`,
-    `<p>按上方「從 Excel 匯入」${gN(1)}，會先看到<b>匯入表格要放哪些欄位</b>：案件編號、發現日期、工作站、品項、廠商、批號、效期、異常、圖片(1)、圖片(2)、備註、處理辦法、結案日期、分類一、分類二。不確定就按「下載匯入範本」${gN(2)}照著填。</p><p>匯入只會<b>新增</b>，不會覆蓋原本的案件；分好幾個檔案匯入也可以，重複的會自動略過。</p><p>「<b>匯出 Excel</b>」${gN(3)}有三種：<b>勾選匯出</b>（在清單最左邊打勾，表格上方會出現「📤 匯出勾選的 N 件」，表頭的勾選框可以全選），<b>選期間匯出</b>（選年度，例如 2026 年；也可以再選月份，例如 2026 年 11 月，依發現日期、已結案和未結案都會匯出），或<b>匯出目前清單上篩出來的</b>（例：2026 年、未結案、打漿組）。格式跟原本的「事件記錄表」一樣：第一列標題、15 欄表頭、分類一黃底、分類二藍底，<b>圖片(1)、圖片(2) 直接放在格子裡</b>（「圖片清晰度」選<b>清晰</b>會放原圖，在 Excel 把圖片拉大或按右鍵「另存成圖片」都清楚；選<b>一般</b>檔案較小），日期是 Excel 日期格式，A4 橫印、每頁都有表頭，依發現日期排序。匯出的檔案也可以再用「從 Excel 匯入」讀回來（編號重複的會略過）。</p>`)+
+    `<p>按上方「從 Excel 匯入」${gN(1)}，會先看到<b>匯入表格要放哪些欄位</b>：案件編號、發現日期、工作站、品項、廠商、批號、效期、異常、圖片(1)、圖片(2)、備註、處理辦法、結案日期、分類一、分類二。不確定就按「下載匯入範本」${gN(2)}照著填。</p><p>匯入只會<b>新增</b>，不會覆蓋原本的案件；分好幾個檔案匯入也可以，重複的會自動略過。</p><p>「<b>匯出 Excel</b>」${gN(3)}有三種：<b>勾選匯出</b>（在清單最左邊打勾，表格上方會出現「📤 匯出勾選的 N 件」，表頭的勾選框可以全選），<b>選期間匯出</b>（選年度，例如 2026 年；也可以再選月份，例如 2026 年 11 月，依發現日期、已結案和未結案都會匯出），或<b>匯出目前清單上篩出來的</b>（例：2026 年、未結案、打漿組）。格式跟原本的「事件記錄表」一樣：第一列標題、15 欄表頭、分類一黃底、分類二藍底，<b>圖片(1)、圖片(2) 直接放在格子裡</b>；有附<b>處理與結案照片</b>的，會在最右邊多出「處理照片(1)、(2)…」欄，照片也放在格子裡（「圖片清晰度」選<b>清晰</b>會放原圖，在 Excel 把圖片拉大或按右鍵「另存成圖片」都清楚；選<b>一般</b>檔案較小），日期是 Excel 日期格式，A4 橫印、每頁都有表頭，依發現日期排序。匯出的檔案也可以再用「從 Excel 匯入」讀回來（編號重複的會略過）。</p>`)+
   gS(7,'電腦和手機',`<span class="small">電腦：表格　手機：卡片</span>`,
     `<p>電腦版表格最左邊、手機版卡片左上角有<b>勾選框</b>，勾起來可以匯出；點勾選框不會打開編輯。</p><p>電腦看到的是表格，表頭跟 Excel 同一個順序，最後多了「預計完成日期」和「狀態」；欄寬固定，一般螢幕一頁就看得完。每一列看最右邊的<b>狀態</b>標籤：<span class="st over">逾期未結</span>、<span class="st soon">即將到期</span>…。手機會自動改成卡片，左邊的色條代表一樣的意思。</p>`)); }
 function formGuide(){ return guideBox('form','新增／編輯案件使用說明',
@@ -785,7 +785,7 @@ function formGuide(){ return guideBox('form','新增／編輯案件使用說明'
   gS(3,'加照片、貼上、刪除',`<span class="gdonut" style="border-radius:6px;-webkit-mask:none;mask:none;background:#cfe3d6;width:40px;height:30px"></span><span class="gin">＋ 加入照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 直接按 Ctrl+V 貼上</span>${gN(2)}`,
     `<p>「＋ 加入照片」${gN(1)}選照片；電腦上截圖或複製圖片後，<b>在表單任何地方直接按 Ctrl+V</b> 就能貼上，不用先點虛線框（剛點過「C. 處理與結案」的話，會貼到處理照片，見第 4 步）${gN(2)}；也可以把照片拖進虛線框。游標在文字欄位、剪貼簿裡又有文字時（例如從 Excel 複製），會照常貼文字。</p><p><b>點照片看大圖</b>；要刪掉就點照片右上角的 <b>✕</b>（按「儲存」才會真的刪除，按「取消」可以復原）。前 2 張就是 Excel 的<b>圖片(1)、圖片(2)</b>，按 ◀ 調整順序。照片只存在這台電腦的瀏覽器裡。</p>`)+
   gS(4,'處理與結案也能附照片',`<span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 點這裡後 Ctrl+V</span>${gN(2)}`,
-    `<p>在「C. 處理與結案」的<b>處理辦法</b>下面，按「📎 附加照片」${gN(1)}就能附上處理過程、改善後、矯正單、回覆單等照片，<b>張數不限</b>。</p><p>也可以<b>先點一下 C 區塊</b>（例如點處理辦法的格子或虛線框${gN(2)}）再按 <b>Ctrl+V</b>，截圖就會貼到處理照片；點 A、B 區塊後按 Ctrl+V，則是貼到異常的圖片(1)(2)。刪除一樣點右上角 ✕。</p><p>處理照片<b>不會放進匯出 Excel 的圖片(1)、圖片(2)</b>，只存在系統裡，也會跟著「下載備份」；清單上會顯示「📎 處理 N」，點一下就能看。</p>`)+
+    `<p>在「C. 處理與結案」的<b>處理辦法</b>下面，按「📎 附加照片」${gN(1)}就能附上處理過程、改善後、矯正單、回覆單等照片，<b>張數不限</b>。</p><p>也可以<b>先點一下 C 區塊</b>（例如點處理辦法的格子或虛線框${gN(2)}）再按 <b>Ctrl+V</b>，截圖就會貼到處理照片；點 A、B 區塊後按 Ctrl+V，則是貼到異常的圖片(1)(2)。刪除一樣點右上角 ✕。</p><p><b>匯出 Excel</b> 時，處理照片會放在表格<b>最右邊</b>的「處理照片(1)、處理照片(2)…」欄（有幾張就幾欄；原本的 15 欄和圖片(1)、圖片(2) 都不變），這個檔案再匯入也讀得回來。處理照片也會跟著「下載備份」；清單上會顯示「📎 處理 N」，點一下就能看。</p>`)+
   gS(5,'日期決定狀態',`${gIn('預計完成日期')}<span class="small">→</span>${gBadge('即將到期','soon')}${gBadge('逾期未結','over')}<br>${gIn('結案日期')}<span class="small">→</span>${gBadge('已結案','done')}`,
     `<p><b>預計完成日期</b>預設是發現日期＋15 天（改發現日期會跟著變，也可以自己改）。到期前 3 天會變「即將到期」，過了還沒結案會變「逾期未結」。</p><p>填了<b>結案日期</b>，狀態就會變成「已結案」，旁邊的<b>處理天數</b>會自動算出發現日期到結案日期幾天（<b>工作天</b>：發現日期隔天起算，只算週一～週五，也不算「設定與資料」裡的公司休假日。例：11/2（一）發現、11/13（五）結案＝9 個工作天；同一天結案＝0；還沒結案就顯示已經過幾個工作天）；清單的結案日期下面也會顯示工作天數。結案日期、預計完成日期都不能早於發現日期。</p>`)+
   gS(6,'工作站、分類二可以選兩個以上',`${gBtn('✓ 打漿組')}${gIn('包裝組')}${gBtn('✓ 倉儲組')}</div><div class="gx-row">${gBtn('✓ 天然異物')}${gBtn('✓ 規格不符')}${gIn('風味口感不良')}</div><div class="gx-row">${gIn('其它：自己打字')}<span class="small">☑ 也加入常用</span>${gIn('＋ 加入')}`,
@@ -1098,6 +1098,7 @@ const IMP_MAP=[
   ['desc','異常描述',['異常','異常描述','異常內容']],
   ['ph','圖片(1)、圖片(2)',['圖片','照片','異常照片']],
   ['note','備註',['備註']],
+  ['fix','處理照片',['處理照片','處理圖片','處理與結案照片','結案照片']],
   ['method','處理辦法',['處理辦法','處理方式']],
   ['due','預計完成日期',['預計完成日期','預計完成']],
   ['closeDate','結案日期',['結案日期']],
@@ -1159,19 +1160,19 @@ function impPlan(sheets){ const plan={add:[],dup:[],empty:0,badDate:[],cols:new 
     for(let r=0;r<Math.min(sh.rows.length,15);r++){ const fs=(sh.rows[r]||[]).map(impField); if(fs.filter(Boolean).length>=3&&(fs.includes('item')||fs.includes('desc'))){ hr=r; break; } }
     if(hr<0) continue; const hdr=sh.rows[hr]||[], fmap=[];
     for(let c=0;c<hdr.length;c++){ if(hdr[c]==null||hdr[c]==='') continue; const f=impField(hdr[c]); if(f){ fmap[c]=f; { const h=String(hdr[c]).replace(/\s+/g,' ').trim(); plan.cols.set(h.length>24?h.slice(0,22)+'…':h,f); } } else plan.skipCols.add(String(hdr[c]).trim()); }
-    const phCols=fmap.map((f,c)=>f==='ph'?c:-1).filter(c=>c>=0);
-    for(let r=hr+1;r<sh.rows.length;r++){ const row=sh.rows[r]||[], o={id:newId(),photos:[],_pics:[]}; FIELDS.forEach(k=>o[k]='');
-      fmap.forEach((f,c)=>{ if(!f||f==='ph'||row[c]==null) return; let v=row[c];
+    const phCols=fmap.map((f,c)=>f==='ph'?c:-1).filter(c=>c>=0), fxCols=fmap.map((f,c)=>f==='fix'?c:-1).filter(c=>c>=0);
+    for(let r=hr+1;r<sh.rows.length;r++){ const row=sh.rows[r]||[], o={id:newId(),photos:[],fix:[],_pics:[],_fpics:[]}; FIELDS.forEach(k=>o[k]='');
+      fmap.forEach((f,c)=>{ if(!f||f==='ph'||f==='fix'||row[c]==null) return; let v=row[c];
         if(IMP_DATE.includes(f)){ const d=impDate(v); if(d===null){ plan.badDate.push(`第 ${r+1} 列「${String(hdr[c]).trim()}」：${String(v).slice(0,20)}`); if(f==='expiry') o.note=(o.note?o.note+'\n':'')+'效期：'+String(v).trim(); return; } v=d; }
         else if(f==='no'&&typeof v==='number') v=String(Math.round(v));
         o[f]=String(v).trim().slice(0,f==='no'?30:5000); });
-      const pics=sh.pics.filter(pc=>pc.r===r&&(phCols.length?phCols.includes(pc.c):true)).sort((a,b)=>a.c-b.c).slice(0,2);
-      if(!FIELDS.some(k=>o[k])&&!o.no&&!pics.length){ continue; }
+      const pics=sh.pics.filter(pc=>pc.r===r&&(phCols.length?phCols.includes(pc.c):!fxCols.includes(pc.c))).sort((a,b)=>a.c-b.c).slice(0,2), fpics=sh.pics.filter(pc=>pc.r===r&&fxCols.includes(pc.c)).sort((a,b)=>a.c-b.c);
+      if(!FIELDS.some(k=>o[k])&&!o.no&&!pics.length&&!fpics.length){ continue; }
       if(!o.item&&!o.desc){ plan.empty++; continue; }
       if(!o.date) o.date=t;
       if(o.no&&nos.has(o.no)){ plan.dup.push(o.no); continue; }
       if(!o.no&&sigs.has(sig(o))){ plan.same++; continue; } sigs.add(sig(o));
-      o._pics=pics.map(pc=>({path:pc.path,blobOf:sh.blobOf})); plan.pics+=o._pics.length;
+      o._pics=pics.map(pc=>({path:pc.path,blobOf:sh.blobOf})); o._fpics=fpics.map(pc=>({path:pc.path,blobOf:sh.blobOf})); plan.pics+=o._pics.length+o._fpics.length;
       if(o.no) nos.add(o.no); plan.add.push(o); } }
   return plan; }
 /* 分類：完全一樣就用；是設定裡某個選項的開頭（例：「其它品質因素」→「其它品質因素（含包裝／標示不良）」）就用那個；都沒有就新增到設定 */
@@ -1195,9 +1196,9 @@ async function importXlsx(inp){ const f=inp.files[0]; inp.value=''; if(!f) retur
   if(!(await ask(msg,`匯入 ${P.add.length} 件`))) return;
   toast('正在匯入…'); const oC=JSON.stringify(C), oS=JSON.stringify(S), newPh=[], now=new Date().toISOString(); let badPh=0;
   for(const o of P.add){
-    for(const pc of o._pics){ try{ const b=await pc.blobOf(pc.path); if(!b) throw 0; const data=await compress(b), id='ph_'+newId(); await PDB.put(id,data); PHC[id]=data; newPh.push(id); o.photos.push(id); }catch(e){ badPh++; } }
+    for(const [arr,dst] of [[o._pics,o.photos],[o._fpics,o.fix]]) for(const pc of arr){ try{ const b=await pc.blobOf(pc.path); if(!b) throw 0; const data=await compress(b), id='ph_'+newId(); await PDB.put(id,data); PHC[id]=data; newPh.push(id); dst.push(id); }catch(e){ badPh++; } }
     o.cat1=impCat('cat1',o.cat1); o.cat2=c2Tok(o.cat2).map(x=>impCat('cat2',x)).join('、'); o.station=stJoin(stTok(o.station));
-    const rec={id:o.id,no:o.no||genNo(o.date),photos:o.photos,createdAt:now,updatedAt:now}; FIELDS.forEach(k=>rec[k]=o[k]||''); C.push(rec);
+    const rec={id:o.id,no:o.no||genNo(o.date),photos:o.photos,fix:o.fix,createdAt:now,updatedAt:now}; FIELDS.forEach(k=>rec[k]=o[k]||''); C.push(rec);
     stTok(rec.station).forEach(t=>{ if(!S.stations.includes(t)) S.stations.push(t.slice(0,40)); }); if(rec.vendor&&!S.vendors.includes(rec.vendor)) S.vendors.push(rec.vendor.slice(0,40)); }
   if(!persist()){ C=JSON.parse(oC); S=JSON.parse(oS); for(const id of newPh){ try{ await PDB.del(id); }catch(e){} delete PHC[id]; } return; }
   Object.assign(F,{q:'',year:'',month:'',station:'',vendor:'',cat1:'',cat2:'',status:''}); page='list'; renderList();
@@ -1258,17 +1259,21 @@ async function dlExportXlsx(list,year,month){ const hi=expHi(); if(!list.length)
   const MO=Y&&month?`${+month}月`:'', sheetName=(Y?Y+(MO?'年'+MO:''):'')+'事件記錄表', title=(Y?(MO?`${Y}年${MO}`:`${Y}年度`):'')+'異常矯正與處理記錄一覽表';
   const cell=(ref,s,v,kind)=>{ if(v==null||v==='') return `<c r="${ref}" s="${s}"/>`; if(kind==='n') return `<c r="${ref}" s="${s}"><v>${v}</v></c>`; return `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`; };
   const media=[], anchors=[]; const colPx=w=>Math.floor(w*7+5), pxEmu=9525;
+  /* 處理照片：有的話加在最右邊（處理照片(1)、(2)…，欄數＝最多的那一件）；前 15 欄跟原本事件記錄表一樣 */
+  const NF=Math.max(0,...L.map(c=>(c.fix||[]).length)), H=[...EXP_H,...Array.from({length:NF},(_,i)=>`處理照片(${i+1})`)], W=[...EXP_W,...Array(NF).fill(EXP_W[8])];
   let rowsXml=`<row r="1" ht="30" customHeight="1">${cell('B1',1,title)}${Array.from({length:11},(_,i)=>`<c r="${colL(i+2)}1" s="1"/>`).join('')}</row>`;
-  rowsXml+=`<row r="2" ht="90.75" customHeight="1">${EXP_H.map((h,i)=>cell(colL(i)+'2',i===13?3:i===14?4:2,h)).join('')}</row>`;
-  for(let k=0;k<L.length;k++){ const c=L[k], r=k+3, ph=(c.photos||[]).slice(0,2), ht=ph.length?120:60;
+  rowsXml+=`<row r="2" ht="90.75" customHeight="1">${H.map((h,i)=>cell(colL(i)+'2',i===13?3:i===14?4:2,h)).join('')}</row>`;
+  for(let k=0;k<L.length;k++){ const c=L[k], r=k+3, ph=(c.photos||[]).slice(0,2), fx=c.fix||[], ht=ph.length||fx.length?120:60;
     const no=String(c.no||''), isNum=/^\d{1,15}$/.test(no);
     const v=[[no,isNum?'n':'s',5],[c.date?xlSerial(c.date):'', 'n',6],[stTok(c.station).join('、'),'s',5],[c.item,'s',5],[c.vendor,'s',5],[c.lot,'s',5],[c.expiry?xlSerial(c.expiry):'','n',6],[c.desc,'s',7],['','s',5],['','s',5],[c.note,'s',5],[c.method,'s',8],[c.closeDate?xlSerial(c.closeDate):'','n',6],[c.cat1,'s',9],[c2Tok(c.cat2).join('、'),'s',9]];
+    for(let j=0;j<NF;j++) v.push(['','s',5]);
     rowsXml+=`<row r="${r}" ht="${ht}" customHeight="1">${v.map(([val,kind,s],i)=>cell(colL(i)+r,s,val,kind)).join('')}</row>`;
-    for(let j=0;j<ph.length;j++){ const im=await expPhoto(ph[j],hi).catch(()=>null); if(!im) continue; media.push(im.bytes); const id=media.length;
-      const cw=colPx(EXP_W[8+j]), rh=Math.round(ht*96/72), box=Math.min(cw,rh)-8, sc=Math.min(box/im.w,box/im.h), w=Math.round(im.w*sc), h=Math.round(im.h*sc);
-      anchors.push(`<xdr:oneCellAnchor><xdr:from><xdr:col>${8+j}</xdr:col><xdr:colOff>${Math.round((cw-w)/2)*pxEmu}</xdr:colOff><xdr:row>${r-1}</xdr:row><xdr:rowOff>${Math.round((rh-h)/2)*pxEmu}</xdr:rowOff></xdr:from><xdr:ext cx="${w*pxEmu}" cy="${h*pxEmu}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${id+1}" name="圖片 ${id}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${id}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`); } }
+    const P=[...ph.map((id,j)=>[id,8+j]),...fx.map((id,j)=>[id,15+j])];
+    for(const [pid,col] of P){ const im=await expPhoto(pid,hi).catch(()=>null); if(!im) continue; media.push(im.bytes); const id=media.length;
+      const cw=colPx(W[col]), rh=Math.round(ht*96/72), box=Math.min(cw,rh)-8, sc=Math.min(box/im.w,box/im.h), w=Math.round(im.w*sc), h=Math.round(im.h*sc);
+      anchors.push(`<xdr:oneCellAnchor><xdr:from><xdr:col>${col}</xdr:col><xdr:colOff>${Math.round((cw-w)/2)*pxEmu}</xdr:colOff><xdr:row>${r-1}</xdr:row><xdr:rowOff>${Math.round((rh-h)/2)*pxEmu}</xdr:rowOff></xdr:from><xdr:ext cx="${w*pxEmu}" cy="${h*pxEmu}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${id+1}" name="圖片 ${id}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${id}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`); } }
   const last=L.length+2;
-  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:O${last}"/><sheetViews><sheetView workbookViewId="0" zoomScale="85"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="16.5"/><cols>${EXP_W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsXml}</sheetData><mergeCells count="1"><mergeCell ref="B1:M1"/></mergeCells><pageMargins left="0.2" right="0.2" top="0.2" bottom="0.2" header="0.1" footer="0.1"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>${media.length?'<drawing r:id="rIdD"/>':''}</worksheet>`;
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${colL(H.length-1)}${last}"/><sheetViews><sheetView workbookViewId="0" zoomScale="85"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="16.5"/><cols>${W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsXml}</sheetData><mergeCells count="1"><mergeCell ref="B1:M1"/></mergeCells><pageMargins left="0.2" right="0.2" top="0.2" bottom="0.2" header="0.1" footer="0.1"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>${media.length?'<drawing r:id="rIdD"/>':''}</worksheet>`;
   const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="6"><font><sz val="12"/><name val="新細明體"/><family val="1"/><charset val="136"/></font><font><sz val="16"/><name val="標楷體"/><family val="4"/><charset val="136"/></font><font><sz val="14"/><name val="標楷體"/><family val="4"/><charset val="136"/></font><font><sz val="11"/><name val="新細明體"/><family val="1"/><charset val="136"/></font><font><sz val="10"/><name val="新細明體"/><family val="1"/><charset val="136"/></font><font><sz val="12"/><name val="新細明體"/><family val="1"/><charset val="136"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF00B0F0"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10">`+
     `<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>`+
     `<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`+
@@ -1305,13 +1310,13 @@ function dlImpTemplate(){ const H=['案件編號','發現日期','工作站','�
     ['xl/worksheets/sheet1.xml',sheet]];
   const b=zipStore(files); download(new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'CAPA_匯入範本.xlsx'); }
 /* 設定頁：匯入說明卡（Excel 欄名 → 系統欄位對照） */
-function impCard(){ const show=['no','date','station','item','vendor','lot','expiry','desc','ph','note','method','closeDate','cat1','cat2'];
+function impCard(){ const show=['no','date','station','item','vendor','lot','expiry','desc','ph','note','method','closeDate','cat1','cat2','fix'];
   return `<div class="card" style="margin-top:14px"><h2>📥 從 Excel 匯入</h2>
    <div class="row" style="margin-bottom:8px"><button class="pri" onclick="impIntro()">從 Excel 匯入（.xlsx）</button><button onclick="dlImpTemplate()">下載匯入範本</button></div>
    <div class="small muted" style="margin-bottom:6px">Excel 第一列（或標題在上面幾列內）放欄位名稱。系統只看<b>括號、冒號外面的字</b>：「圖片(1)」＝圖片、「分類一：供應商、廠內異常」＝分類一。按「匯入」前會先列出對應結果讓你確認。</div>
    <div class="tw" style="display:block"><table><thead><tr><th class="ns">Excel 欄名（任一個都可以）</th><th class="ns">匯入到系統的哪一欄</th><th class="ns">說明</th></tr></thead><tbody>
-   ${show.map(k=>{ const m=IMP_MAP.find(x=>x[0]===k); const tip={no:'自訂編號照 Excel；空白就自動產生；跟現有案件重複的會略過',date:'空白就用匯入當天',expiry:'看得懂的日期才放進效期，看不懂的原文放進備註',ph:'圖片(1)、圖片(2) 兩格，插在格子上的圖片會一起匯入（最多 2 張）',closeDate:'有填就變成「已結案」',cat1:'跟設定裡的選項比對，沒有的會自動新增',cat2:'例：「其它品質因素」會對到「其它品質因素（含包裝／標示不良）」'}[k]||'';
-     return `<tr style="cursor:default"><td>${m[2].slice(0,3).map(esc).join('、')}${k==='ph'?'（圖片(1)、圖片(2)）':''}</td><td><b>${esc(m[1])}</b></td><td class="small muted">${tip}</td></tr>`; }).join('')}
+   ${show.map(k=>{ const m=IMP_MAP.find(x=>x[0]===k); const tip={no:'自訂編號照 Excel；空白就自動產生；跟現有案件重複的會略過',date:'空白就用匯入當天',expiry:'看得懂的日期才放進效期，看不懂的原文放進備註',ph:'圖片(1)、圖片(2) 兩格，插在格子上的圖片會一起匯入（最多 2 張）',closeDate:'有填就變成「已結案」',fix:'處理照片(1)、處理照片(2)…（本系統匯出的檔案在最右邊），格子上的圖片會匯入到「處理與結案照片」，張數不限',cat1:'跟設定裡的選項比對，沒有的會自動新增',cat2:'例：「其它品質因素」會對到「其它品質因素（含包裝／標示不良）」'}[k]||'';
+     return `<tr style="cursor:default"><td>${m[2].slice(0,3).map(esc).join('、')}${k==='ph'?'（圖片(1)、圖片(2)）':k==='fix'?'（處理照片(1)、(2)…）':''}</td><td><b>${esc(m[1])}</b></td><td class="small muted">${tip}</td></tr>`; }).join('')}
    </tbody></table></div>
    <div class="small muted" style="margin-top:6px">另外可以加一欄「預計完成日期」；沒有這一欄或沒填，就以發現日期＋15 天計算逾期。</div></div>`; }
 /* ============ 刪除與最近刪除（保留 30 天） ============ */
