@@ -110,6 +110,10 @@ details.sec .body{padding:0 16px 16px}
 .photos .x:hover{background:var(--bad);color:#fff}
 .photos .cap{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11.5px;color:var(--muted);margin-top:2px}
 .photos .cap button{padding:0 6px;font-size:11px;line-height:18px}
+.fxatt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.fxatt .att{background:#eef4ff;border:1px solid #9db6dc;color:#1a3a6b;font-weight:700}
+.fxl{display:inline-block;margin-top:3px;font-size:11.5px;color:#1a3a6b;background:#eef4ff;border:1px solid #c5d5ee;border-radius:999px;padding:0 7px;cursor:zoom-in;white-space:nowrap}
+.fxl:hover{background:#dbe7fb}
 .pzone{margin-top:8px;padding:10px 12px;border:2px dashed var(--field);border-radius:8px;color:var(--muted);font-size:13.5px;text-align:center;cursor:pointer;background:var(--card)}
 .pzone:hover{border-color:var(--gold)}
 .pzone:focus,.pzone.over{outline:none;border-color:var(--gold);background:#fff4e0;color:#7a3d06}
@@ -425,10 +429,10 @@ async function phThumb(id){ if(PHT[id]) return PHT[id]; const v=await phGet(id);
 async function fillPhotos(root){ const els=[...(root||document).querySelectorAll('img[data-ph]')];
   await Promise.all(els.map(async el=>{ const small=el.classList.contains('th')||!!el.closest('.ccard'); const v=small?await phThumb(el.dataset.ph):await phGet(el.dataset.ph); if(!el.isConnected) return; if(v) el.src=v; else el.alt='（照片遺失）'; })); }
 /* 清單上點小圖：看大圖，同一件有多張可以 ◀ ▶（或鍵盤左右鍵）切換，Esc 或點旁邊關閉 */
-async function viewCasePhotos(cid,i){ const c=C.find(x=>x.id===cid); if(!c||!(c.photos||[]).length) return; const L=c.photos; let k=Math.max(0,Math.min(i,L.length-1));
+async function viewCasePhotos(cid,i,kind){ const c=C.find(x=>x.id===cid); const L=c&&(kind==='fix'?c.fix:c.photos); if(!L||!L.length) return; let k=Math.max(0,Math.min(i,L.length-1));
   const m=document.createElement('div'); m.className='modal img'; document.body.appendChild(m);
   const close=()=>{ m.remove(); document.removeEventListener('keydown',key); };
-  const draw=async()=>{ const v=await phGet(L[k]); m.innerHTML=`<div class="box"><div class="pvbar"><span>${esc(c.no)}・${k<2?`圖片(${k+1})`:`其他圖片 ${k+1}`}　${k+1} / ${L.length}</span><button id="pvX" aria-label="關閉">✕ 關閉</button></div>${v?`<img src="${v}" alt="圖片 ${k+1}">`:'<div style="color:#fff;padding:40px;text-align:center">（照片遺失）</div>'}${L.length>1?`<button class="pvn pvp" aria-label="上一張">◀</button><button class="pvn pvq" aria-label="下一張">▶</button>`:''}</div>`;
+  const draw=async()=>{ const v=await phGet(L[k]); m.innerHTML=`<div class="box"><div class="pvbar"><span>${esc(c.no)}・${kind==='fix'?`處理照片 ${k+1}`:k<2?`圖片(${k+1})`:`其他圖片 ${k+1}`}　${k+1} / ${L.length}</span><button id="pvX" aria-label="關閉">✕ 關閉</button></div>${v?`<img src="${v}" alt="圖片 ${k+1}">`:'<div style="color:#fff;padding:40px;text-align:center">（照片遺失）</div>'}${L.length>1?`<button class="pvn pvp" aria-label="上一張">◀</button><button class="pvn pvq" aria-label="下一張">▶</button>`:''}</div>`;
     m.querySelector('#pvX').onclick=close; const pp=m.querySelector('.pvp'), qq=m.querySelector('.pvq'); if(pp) pp.onclick=e=>{ e.stopPropagation(); go(-1); }; if(qq) qq.onclick=e=>{ e.stopPropagation(); go(1); }; };
   const go=d=>{ k=(k+d+L.length)%L.length; draw(); };
   const key=e=>{ if(e.key==='Escape') close(); else if(e.key==='ArrowLeft') go(-1); else if(e.key==='ArrowRight') go(1); };
@@ -521,6 +525,8 @@ function filtered(){ const ws=F.q.trim().toLowerCase().split(/\s+/).filter(Boole
   return a; }
 /* 清單表頭：跟 Excel 一樣的順序和名稱；最後加系統用的「預計完成日期」「狀態」 */
 /* 欄寬（沒寫的＝自動分剩下的空間：異常描述） */
+const fxTag=c=>(c.fix||[]).length?`<span class="fxl" title="點一下看處理照片" onclick="event.stopPropagation();viewCasePhotos('${c.id}',0,'fix')">📎 處理 ${c.fix.length}</span>`:'';
+const allPh=c=>[...(c.photos||[]),...(c.fix||[])];
 const COLW={no:'98px',date:'72px',station:'50px',item:'92px',vendor:'56px',lot:'84px',expiry:'72px',ph:'86px',note:'70px',method:'96px',closeDate:'72px',cat1:'52px',cat2:'76px',due:'72px',status:'70px'};
 const COLS=[['no','案件編號'],['date','發現日期'],['station','工作站'],['item','產品品項'],['vendor','廠商'],['lot','批號'],['expiry','有效日期'],['desc','異常描述'],['ph','圖片'],['note','備註'],['method','處理辦法'],['closeDate','結案日期'],['cat1','分類一'],['cat2','分類二'],['due','預計完成日期'],['status','狀態']];
 function renderList(){
@@ -573,12 +579,12 @@ function drawList(){
      ${COLS.map(([k,n])=>k.startsWith('ph')?`<th class="ns">${n}</th>`:`<th onclick="sortBy('${k}')">${n}${ar(k)}</th>`).join('')}</tr></thead><tbody>
      ${rows.map(c=>`<tr class="r-${statusOf(c)} ${SEL.has(c.id)?'sel':''}" onclick="openForm('${c.id}')"><td class="ck" onclick="event.stopPropagation()"><input type="checkbox" aria-label="勾選 ${esc(c.no)}" ${SEL.has(c.id)?'checked':''} onchange="tog('${c.id}',this.checked)"></td>
        <td style="white-space:nowrap;font-variant-numeric:tabular-nums">${esc(c.no)}</td><td style="white-space:nowrap">${fmtD(c.date)}</td><td>${esc(c.station)}</td><td>${esc(c.item)}</td><td>${esc(c.vendor)}</td><td>${esc(c.lot)}</td><td style="white-space:nowrap">${fmtD(c.expiry)}</td>
-       <td class="desc"><div class="clip">${esc(c.desc)}</div></td><td><div class="ths">${(c.photos||[]).slice(0,2).map((p,i)=>`<img class="th zoom" data-ph="${p}" alt="圖片(${i+1})" title="點一下看大圖" onclick="event.stopPropagation();viewCasePhotos('${c.id}',${i})">`).join('')}</div></td>
+       <td class="desc"><div class="clip">${esc(c.desc)}</div></td><td><div class="ths">${(c.photos||[]).slice(0,2).map((p,i)=>`<img class="th zoom" data-ph="${p}" alt="圖片(${i+1})" title="點一下看大圖" onclick="event.stopPropagation();viewCasePhotos('${c.id}',${i})">`).join('')}</div>${fxTag(c)}</td>
        <td class="desc"><div class="clip">${esc(c.note)}</div></td><td class="desc"><div class="clip">${esc(c.method)}</div></td><td style="white-space:nowrap">${fmtD(c.closeDate)}${procDays(c)!=null?`<div class="small muted">${procDays(c)} 工作天</div>`:''}</td>
        <td>${c.cat1?`<span class="tag ${c.cat1==='供應商'?'sup':'fac'}">${esc(c.cat1)}</span>`:''}</td><td>${c2Tok(c.cat2).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</td>
        <td style="white-space:nowrap">${fmtD(dueOf(c))}</td><td>${stBadge(c)}${(c.photos||[]).length>2?`<div class="small muted">另有 ${c.photos.length-2} 張圖</div>`:''}</td></tr>`).join('')}
      </tbody></table></div>
-     <div class="cards">${rows.map(c=>`<div class="ccard r-${statusOf(c)} ${SEL.has(c.id)?'sel':''}" onclick="openForm('${c.id}')"><input type="checkbox" class="cck" aria-label="勾選 ${esc(c.no)}" ${SEL.has(c.id)?'checked':''} onclick="event.stopPropagation()" onchange="tog('${c.id}',this.checked)">${(c.photos||[]).length?`<img class="zoom" data-ph="${c.photos[0]}" alt="異常照片" title="點一下看大圖" onclick="event.stopPropagation();viewCasePhotos('${c.id}',0)">`:''}<div class="m">
+     <div class="cards">${rows.map(c=>`<div class="ccard r-${statusOf(c)} ${SEL.has(c.id)?'sel':''}" onclick="openForm('${c.id}')"><input type="checkbox" class="cck" aria-label="勾選 ${esc(c.no)}" ${SEL.has(c.id)?'checked':''} onclick="event.stopPropagation()" onchange="tog('${c.id}',this.checked)">${(c.photos||[]).length?`<img class="zoom" data-ph="${c.photos[0]}" alt="異常照片" title="點一下看大圖" onclick="event.stopPropagation();viewCasePhotos('${c.id}',0)">`:''}<div class="m">${fxTag(c)}
        <div class="row" style="gap:6px"><b class="small" style="font-variant-numeric:tabular-nums">${esc(c.no)}</b>${stBadge(c)}</div>
        <div class="t">${esc(c.item||'（未填品項）')}${c.vendor?'・'+esc(c.vendor):''}</div><div class="small muted">${fmtD(c.date)}${c.station?'・'+esc(c.station):''}</div>
        <div class="small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.desc)}</div><div>${catTag(c)}</div></div></div>`).join('')}</div>`
@@ -619,11 +625,11 @@ function openView(id){ const c=C.find(x=>x.id===id); if(!c||c.deleted) return; v
 /* 表單已不使用、但保留舊資料的欄位 */
 const OLD_F=[['finder','異常發現人員'],['cause','異常原因分析'],['immediate','立即處置方式'],['corrective','矯正措施'],['preventive','預防再發措施'],['unit','改善負責單位'],['owner','改善負責人'],['progress','改善進度'],['result','改善結果'],['verify','成效確認'],['verifier','確認人員'],['note2','追蹤備註']];
 const FIELDS=['date','station','item','vendor','lot','expiry','finder','note','desc','cause','immediate','corrective','preventive','method','unit','owner','due','progress','result','verify','verifier','closeDate','note2','cat1','cat2'];
-function blankCase(){ const o={id:newId(),no:'',photos:[]}; FIELDS.forEach(k=>o[k]=''); o.date=today(); o.due=addDays(o.date,DUE_DAYS); o._autoDue=true; o.no=genNo(o.date); o._autoNo=true; return o; }
+function blankCase(){ const o={id:newId(),no:'',photos:[],fix:[]}; FIELDS.forEach(k=>o[k]=''); o.date=today(); o.due=addDays(o.date,DUE_DAYS); o._autoDue=true; o.no=genNo(o.date); o._autoNo=true; return o; }
 function openForm(id){
   const src=id?C.find(x=>x.id===id):null; if(id&&!src) return;
   if(page!=='edit'&&page!=='new') back=page==='view'?'view':page;
-  cur=JSON.parse(JSON.stringify(src||blankCase())); if(!cur.due&&cur.date){ cur.due=addDays(cur.date,DUE_DAYS); cur._autoDue=true; } cur._isNew=!src; cur._added=[]; cur._removed=[]; dirty=false; page='edit'; nav(); drawForm(); window.scrollTo(0,0); }
+  cur=JSON.parse(JSON.stringify(src||blankCase())); if(!cur.due&&cur.date){ cur.due=addDays(cur.date,DUE_DAYS); cur._autoDue=true; } cur._isNew=!src; if(!Array.isArray(cur.fix)) cur.fix=[]; cur._added=[]; cur._removed=[]; dirty=false; page='edit'; nav(); drawForm(); window.scrollTo(0,0); }
 function inp(k,label,type,o){ o=o||{}; const v=esc(cur[k]); const on=`oninput="setF('${k}',this.value)"`;
   if(type==='ta') return `<div class="${o.wide?'wide':''}"><label class="f ${o.req?'req':''}" for="f_${k}">${label}</label><textarea id="f_${k}" ${on} ${o.big?'style="min-height:130px"':''} placeholder="${esc(o.ph||'')}">${v}</textarea></div>`;
   if(type==='list') return `<div><label class="f" for="f_${k}">${label}</label><input id="f_${k}" list="dl_${k}" value="${v}" ${on} placeholder="${esc(o.ph||'可選擇或直接輸入')}"><datalist id="dl_${k}">${o.opts.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>`;
@@ -643,8 +649,11 @@ function drawForm(){
      <div class="row" style="margin-top:6px"><button onclick="this.nextElementSibling.click()">＋ 加入照片</button><input type="file" id="phIn" accept="image/*" multiple hidden onchange="addPhotos(this)"><span class="muted small">照片會自動壓縮後保存；前 2 張就是 Excel 的圖片(1)、圖片(2)。</span></div>
      <div class="pzone" tabindex="0" role="button" aria-label="貼上或拖曳照片">📋 在表單任何地方直接按 <b>Ctrl+V</b> 就能貼上照片（也可以把照片拖進這個框）</div>
    </div></details>
-   <details class="sec" open><summary><span class="no">C</span>處理與結案</summary><div class="body"><div class="grid">
-     ${inp('note','備註','ta',{wide:true})}${inp('method','處理辦法','ta',{wide:true})}${inp('closeDate','結案日期','date')}<div><label class="f">處理天數（自動計算，工作天）</label><div class="pdays" id="pdays">${daysTxt(c)}</div></div>
+   <details class="sec" open id="secC"><summary><span class="no">C</span>處理與結案</summary><div class="body"><div class="grid">
+     ${inp('note','備註','ta',{wide:true})}${inp('method','處理辦法','ta',{wide:true})}
+     <div class="wide"><label class="f">處理與結案照片（處理過程、改善後、矯正單、回覆單…張數不限）</label><div class="photos" id="fxbox"></div>
+       <div class="fxatt"><button type="button" class="att" onclick="PT='fix';this.nextElementSibling.click()">📎 附加照片</button><input type="file" id="fxIn" accept="image/*" multiple hidden onchange="addPhotos(this,'fix')"><span class="pzone fxz" data-t="fix" tabindex="0" role="button" aria-label="貼上或拖曳處理照片" style="margin:0;flex:1;min-width:180px">📋 點這個區塊後按 <b>Ctrl+V</b> 貼上，或把照片拖進來</span></div>
+       <div class="small muted" style="margin-top:4px">處理照片不會放進 Excel 的圖片(1)、圖片(2)，只存在系統裡（也會跟著備份）；清單上會顯示「📎 處理 N」，點一下就能看。</div></div>${inp('closeDate','結案日期','date')}<div><label class="f">處理天數（自動計算，工作天）</label><div class="pdays" id="pdays">${daysTxt(c)}</div></div>
      ${inp('cat1','分類一：供應商、廠內異常','sel',{opts:on1})}${c2Picker(on2)}
      <div class="wide small muted">分類二<b>可以選兩個以上</b>（一件有多個問題時都選起來，統計時分開計算）。<b>規格不符</b>：可為數量／重量／配方。</div>
      <div style="background:var(--info-soft);border-radius:8px;padding:6px 10px">${inp('due','預計完成日期（Excel 沒有，系統用）','date')}</div>
@@ -679,27 +688,33 @@ function setF(k,v){ cur[k]=v; if(k==='due') cur._autoDue=false; if(k==='no') cur
   if(k==='date'&&cur._isNew&&cur._autoNo&&v){ cur.no=genNo(v); const el=$('#f_no'); if(el) el.value=cur.no; } if((k==='date'||k==='closeDate')&&$('#pdays')) $('#pdays').innerHTML=daysTxt(cur);
   if(k==='date'&&cur._autoDue&&v){ cur.due=addDays(v,DUE_DAYS); const el=$('#f_due'); if(el) el.value=cur.due; } markDirty(true); }
 function markDirty(v){ if(v) dirty=true; const el=$('#dm'); if(el) el.innerHTML=dirty?'<span class="dirty">● 有尚未儲存的修改</span>':''; }
-function drawPhotos(){ const box=$('#phbox'); if(!box) return;
-  box.innerHTML=cur.photos.map((p,i)=>`<div class="ph"><img data-ph="${p}" alt="照片 ${i+1}" onclick="viewPhoto('${p}')" title="點一下看大圖"><button class="x" title="刪除這張" aria-label="刪除圖片 ${i+1}" onclick="rmPhoto(${i})">✕</button>
-    <div class="cap"><span>${i<2?`圖片(${i+1})`:`其他 ${i+1}`}</span>${i>0?`<button title="往前移" aria-label="往前移" onclick="movePh(${i})">◀</button>`:''}</div></div>`).join('');
-  fillPhotos(box); }
-async function addPhotos(inpEl){ const files=[...inpEl.files]; inpEl.value=''; await addPhotoFiles(files); }
-async function addPhotoFiles(files){ if(!files.length||!cur) return; let bad=0;
-  for(const f of files){ if(!/^image\//.test(f.type)){bad++;continue;} try{ const data=await compress(f), id='ph_'+newId(); await PDB.put(id,data); PHC[id]=data; cur.photos.push(id); cur._added.push(id); }catch(e){ bad++; } }
-  drawPhotos(); markDirty(true); if(bad) say(`有 ${bad} 個檔案不是圖片或讀不出來，已略過。`); }
-function rmPhoto(i){ const id=cur.photos.splice(i,1)[0]; cur._removed.push(id); drawPhotos(); markDirty(true); toast('已移除，按「儲存」才會生效；按「取消」可以復原'); }
+/* t：'ph'＝異常圖片（Excel 圖片(1)(2)）；'fix'＝處理與結案照片 */
+const phArr=t=>t==='fix'?cur.fix:cur.photos;
+function drawPhotos(){ [['ph','#phbox'],['fix','#fxbox']].forEach(([t,sel])=>{ const box=$(sel); if(!box) return; const A=phArr(t);
+  box.innerHTML=A.map((p,i)=>`<div class="ph"><img data-ph="${p}" alt="${t==='fix'?'處理照片':'照片'} ${i+1}" onclick="viewPhoto('${p}')" title="點一下看大圖"><button class="x" title="刪除這張" aria-label="刪除${t==='fix'?'處理照片':'圖片'} ${i+1}" onclick="rmPhoto(${i},'${t}')">✕</button>
+    <div class="cap"><span>${t==='fix'?`處理 ${i+1}`:i<2?`圖片(${i+1})`:`其他 ${i+1}`}</span>${i>0?`<button title="往前移" aria-label="往前移" onclick="movePh(${i},'${t}')">◀</button>`:''}</div></div>`).join('')||(t==='fix'?'<span class="small muted">還沒有處理照片</span>':'');
+  fillPhotos(box); }); }
+async function addPhotos(inpEl,t){ const files=[...inpEl.files]; inpEl.value=''; await addPhotoFiles(files,t); }
+async function addPhotoFiles(files,t){ if(!files.length||!cur) return 0; let bad=0, n=0; const A=phArr(t);
+  for(const f of files){ if(!/^image\//.test(f.type)){bad++;continue;} try{ const data=await compress(f), id='ph_'+newId(); await PDB.put(id,data); PHC[id]=data; A.push(id); cur._added.push(id); n++; }catch(e){ bad++; } }
+  drawPhotos(); markDirty(true); if(bad) say(`有 ${bad} 個檔案不是圖片或讀不出來，已略過。`); return n; }
+function rmPhoto(i,t){ const id=phArr(t).splice(i,1)[0]; cur._removed.push(id); drawPhotos(); markDirty(true); toast('已移除，按「儲存」才會生效；按「取消」可以復原'); }
 /* 貼上（Ctrl+V）：在新增／編輯表單任何地方直接貼上圖片（不用先點貼上框）；拖曳仍可拖進虛線框 */
+/* Ctrl+V 貼到哪裡：最後點的是「C. 處理與結案」區塊 → 處理照片；其他地方 → 圖片(1)(2) */
+let PT='ph';
+document.addEventListener('pointerdown',e=>{ if(page!=='edit'||!cur||!e.target.closest) return; if(e.target.closest('#app')) PT=e.target.closest('#secC')?'fix':'ph'; },true);
+document.addEventListener('focusin',e=>{ if(page!=='edit'||!cur||!e.target.closest||!e.target.closest('#app')) return; PT=e.target.closest('#secC')?'fix':'ph'; });
 document.addEventListener('paste',e=>{ if(page!=='edit'||!cur) return; const dt=e.clipboardData; if(!dt) return;
   const imgs=[...dt.items].filter(it=>it.kind==='file'&&/^image\//.test(it.type)).map(it=>it.getAsFile()).filter(Boolean); if(!imgs.length) return;
   const z=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.pzone');
   const t=e.target, inText=t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&!/^(file|checkbox|radio|button)$/.test(t.type)));
   if(!z&&inText&&dt.getData('text/plain')) return;   /* 文字欄位貼文字：照常貼 */
   e.preventDefault();
-  addPhotoFiles(imgs).then(()=>toast(`已貼上 ${imgs.length} 張照片 ✦`)); });
+  const to=z?(z.dataset.t||'ph'):PT; addPhotoFiles(imgs,to).then(n=>{ if(n) toast(`已貼上 ${n} 張${to==='fix'?'處理照片':'照片'} ✦`); }); });
 document.addEventListener('dragover',e=>{ const z=e.target.closest&&e.target.closest('.pzone'); if(z){ e.preventDefault(); z.classList.add('over'); } });
 document.addEventListener('dragleave',e=>{ const z=e.target.closest&&e.target.closest('.pzone'); if(z) z.classList.remove('over'); });
-document.addEventListener('drop',e=>{ const z=e.target.closest&&e.target.closest('.pzone'); if(!z||page!=='edit'||!cur) return; e.preventDefault(); z.classList.remove('over'); addPhotoFiles([...e.dataTransfer.files]); });
-function movePh(i){ const a=cur.photos; [a[i-1],a[i]]=[a[i],a[i-1]]; drawPhotos(); markDirty(true); }
+document.addEventListener('drop',e=>{ const z=e.target.closest&&e.target.closest('.pzone'); if(!z||page!=='edit'||!cur) return; e.preventDefault(); z.classList.remove('over'); addPhotoFiles([...e.dataTransfer.files],z.dataset.t||'ph'); });
+function movePh(i,t){ const a=phArr(t); [a[i-1],a[i]]=[a[i],a[i-1]]; drawPhotos(); markDirty(true); }
 async function dropNewPhotos(){ if(cur&&cur._added&&cur._added.length){ for(const id of cur._added){ try{ await PDB.del(id); }catch(e){} delete PHC[id]; } cur._added=[]; } }
 /* 編輯中：刪除（有沒存的修改會先問） */
 async function formDel(){ if(dirty&&!(await ask('有尚未儲存的修改，確定要放棄修改並刪除這件嗎？','放棄修改',true))) return;
@@ -713,7 +728,7 @@ async function saveForm(){
   if(!c.date){ await say('請先填寫：發現日期'); return; } if(!c.item&&!c.desc){ await say('「產品品項」或「異常描述」至少要填一個。'); return; }
   if(c.closeDate&&c.closeDate<c.date){ await say('結案日期不能早於發現日期。'); return; }
   if(c.due&&c.due<c.date){ await say('預計完成日期不能早於發現日期。'); return; }
-  const now=new Date().toISOString(), old=C.findIndex(x=>x.id===c.id), rec={id:c.id,no:c.no||genNo(c.date),photos:c.photos.slice(),createdAt:c.createdAt||now,updatedAt:now};
+  const now=new Date().toISOString(), old=C.findIndex(x=>x.id===c.id), rec={id:c.id,no:c.no||genNo(c.date),photos:c.photos.slice(),fix:(c.fix||[]).slice(),createdAt:c.createdAt||now,updatedAt:now};
   FIELDS.forEach(k=>rec[k]=c[k]||''); const prev=old>=0?C[old]:null;
   if(old>=0) C[old]=rec; else C.push(rec);
   /* 新輸入的工作站／廠商／負責單位，自動加進常用選項 */
@@ -757,7 +772,7 @@ function listGuide(){ return guideBox('list','異常案件清單使用說明',
   gS(4,'排序',`<span class="small">排序：</span>${gIn('緊急程度（預設） ▾')}${gN(1)}<span class="small">→ 發現日期：新 → 舊</span>`,
     `<p>預設依<b>緊急程度</b>排：逾期未結 → 即將到期 → 其他，最急的在最上面。</p><p>表格上方的「排序」選單${gN(1)}可以改成<b>發現日期（新 → 舊／舊 → 新）</b>、案件編號、預計完成日期，看這一次用。<b>重新打開網頁，或點左邊的「異常案件清單」，就會回到緊急程度（預設）</b>；從案件按「返回」回清單時，維持剛剛選的排序。</p><p>電腦版也可以直接點表格的<b>欄位標題</b>排序，再點一次反過來。</p>`)+
   gS(5,'點一列直接編輯',`${gIn('← 返回')}<span class="gin" style="color:#b42318">刪除</span>${gBtn('儲存')}`,
-    `<p>點任一列（手機是點卡片）會<b>直接打開編輯表單</b>，改完按最下面的「儲存」。</p><p>儲存後會回到清單。<b>點清單上的小圖可以看大圖</b>（不會進入編輯），同一件有兩張以上用 ◀ ▶ 或鍵盤左右鍵切換，Esc 關閉；上方「刪除」會先問一次，再移到「最近刪除」，30 天內都能救回來。</p>`)+
+    `<p>點任一列（手機是點卡片）會<b>直接打開編輯表單</b>，改完按最下面的「儲存」。</p><p>儲存後會回到清單。<b>點清單上的小圖可以看大圖</b>（不會進入編輯），同一件有兩張以上用 ◀ ▶ 或鍵盤左右鍵切換，Esc 關閉。圖片下方有 <span class="fxl" style="cursor:default">📎 處理 2</span> 的，表示有附<b>處理與結案照片</b>，點一下就能看。上方「刪除」會先問一次，再移到「最近刪除」，30 天內都能救回來。</p>`)+
   gS(6,'從 Excel 匯入、匯出 Excel',`${gIn('從 Excel 匯入')}${gN(1)}${gIn('下載匯入範本')}${gN(2)}</div><div class="gx-row">${gBtn('匯出 Excel')}${gN(3)}${gIn('2026 年 ▾')}${gIn('11 月 ▾')}</div><div class="gx-row"><span class="gin" style="background:#fff6df;border-color:#e8d27a">☑ 已勾選 3 件　📤 匯出勾選的 3 件</span>`,
     `<p>按上方「從 Excel 匯入」${gN(1)}，會先看到<b>匯入表格要放哪些欄位</b>：案件編號、發現日期、工作站、品項、廠商、批號、效期、異常、圖片(1)、圖片(2)、備註、處理辦法、結案日期、分類一、分類二。不確定就按「下載匯入範本」${gN(2)}照著填。</p><p>匯入只會<b>新增</b>，不會覆蓋原本的案件；分好幾個檔案匯入也可以，重複的會自動略過。</p><p>「<b>匯出 Excel</b>」${gN(3)}有三種：<b>勾選匯出</b>（在清單最左邊打勾，表格上方會出現「📤 匯出勾選的 N 件」，表頭的勾選框可以全選），<b>選期間匯出</b>（選年度，例如 2026 年；也可以再選月份，例如 2026 年 11 月，依發現日期、已結案和未結案都會匯出），或<b>匯出目前清單上篩出來的</b>（例：2026 年、未結案、打漿組）。格式跟原本的「事件記錄表」一樣：第一列標題、15 欄表頭、分類一黃底、分類二藍底，<b>圖片(1)、圖片(2) 直接放在格子裡</b>（「圖片清晰度」選<b>清晰</b>會放原圖，在 Excel 把圖片拉大或按右鍵「另存成圖片」都清楚；選<b>一般</b>檔案較小），日期是 Excel 日期格式，A4 橫印、每頁都有表頭，依發現日期排序。匯出的檔案也可以再用「從 Excel 匯入」讀回來（編號重複的會略過）。</p>`)+
   gS(7,'電腦和手機',`<span class="small">電腦：表格　手機：卡片</span>`,
@@ -766,14 +781,16 @@ function formGuide(){ return guideBox('form','新增／編輯案件使用說明'
   gS(1,'最少要填什麼',`${gIn('發現日期 *')}<span class="small">＋</span>${gIn('產品品項')}<span class="small">或</span>${gIn('異常描述')}`,
     `<p>只有<b>發現日期</b>必填，另外「產品品項」或「異常描述」至少填一個。其他欄位可以先空白，之後再回來補。</p><p><b>案件編號</b>：新增時會<b>自動帶出</b>，改發現日期會跟著變；也可以自己改（例如照 Excel 的編號），自己改過就不會再自動換。編號規則是<b>發現日期 YYYYMMDD＋三碼流水號</b>，例如 11/20 發現的第 1 件是 20261120001、第 2 件是 20261120002，依「發現日期」那天編。以前匯入的編號不會改。編號不能跟別的案件重複。</p>`)+
   gS(2,'跟 Excel 一樣的格子',`${gBtn('A')}<span class="small">案件編號～效期</span>${gBtn('B')}<span class="small">異常、圖片(1)(2)</span>${gBtn('C')}<span class="small">備註～分類二＋預計完成日期</span>`,
-    `<p>表單欄位的順序跟 Excel 一樣：案件編號、發現日期、工作站、<b>產品品項</b>、廠商、批號、<b>有效日期</b>、<b>異常描述</b>、圖片(1)、圖片(2)、備註、處理辦法、結案日期、分類一、分類二；只多一格<b>預計完成日期</b>（藍底）。其中產品品項＝Excel 的「品項」、有效日期＝「效期」、異常描述＝「異常」。</p><p>廠商可以從下拉選，也可以直接打字，打過的會自動加進常用選項；<b>工作站、分類二用點選，而且可以選兩個以上</b>（見第 5 步）。</p>`)+
+    `<p>表單欄位的順序跟 Excel 一樣：案件編號、發現日期、工作站、<b>產品品項</b>、廠商、批號、<b>有效日期</b>、<b>異常描述</b>、圖片(1)、圖片(2)、備註、處理辦法、結案日期、分類一、分類二；只多一格<b>預計完成日期</b>（藍底）。其中產品品項＝Excel 的「品項」、有效日期＝「效期」、異常描述＝「異常」。</p><p>廠商可以從下拉選，也可以直接打字，打過的會自動加進常用選項；<b>工作站、分類二用點選，而且可以選兩個以上</b>（見第 6 步）。</p>`)+
   gS(3,'加照片、貼上、刪除',`<span class="gdonut" style="border-radius:6px;-webkit-mask:none;mask:none;background:#cfe3d6;width:40px;height:30px"></span><span class="gin">＋ 加入照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 直接按 Ctrl+V 貼上</span>${gN(2)}`,
-    `<p>「＋ 加入照片」${gN(1)}選照片；電腦上截圖或複製圖片後，<b>在表單任何地方直接按 Ctrl+V</b> 就能貼上，不用先點虛線框${gN(2)}；也可以把照片拖進虛線框。游標在文字欄位、剪貼簿裡又有文字時（例如從 Excel 複製），會照常貼文字。</p><p><b>點照片看大圖</b>；要刪掉就點照片右上角的 <b>✕</b>（按「儲存」才會真的刪除，按「取消」可以復原）。前 2 張就是 Excel 的<b>圖片(1)、圖片(2)</b>，按 ◀ 調整順序。照片只存在這台電腦的瀏覽器裡。</p>`)+
-  gS(4,'日期決定狀態',`${gIn('預計完成日期')}<span class="small">→</span>${gBadge('即將到期','soon')}${gBadge('逾期未結','over')}<br>${gIn('結案日期')}<span class="small">→</span>${gBadge('已結案','done')}`,
+    `<p>「＋ 加入照片」${gN(1)}選照片；電腦上截圖或複製圖片後，<b>在表單任何地方直接按 Ctrl+V</b> 就能貼上，不用先點虛線框（剛點過「C. 處理與結案」的話，會貼到處理照片，見第 4 步）${gN(2)}；也可以把照片拖進虛線框。游標在文字欄位、剪貼簿裡又有文字時（例如從 Excel 複製），會照常貼文字。</p><p><b>點照片看大圖</b>；要刪掉就點照片右上角的 <b>✕</b>（按「儲存」才會真的刪除，按「取消」可以復原）。前 2 張就是 Excel 的<b>圖片(1)、圖片(2)</b>，按 ◀ 調整順序。照片只存在這台電腦的瀏覽器裡。</p>`)+
+  gS(4,'處理與結案也能附照片',`<span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 點這裡後 Ctrl+V</span>${gN(2)}`,
+    `<p>在「C. 處理與結案」的<b>處理辦法</b>下面，按「📎 附加照片」${gN(1)}就能附上處理過程、改善後、矯正單、回覆單等照片，<b>張數不限</b>。</p><p>也可以<b>先點一下 C 區塊</b>（例如點處理辦法的格子或虛線框${gN(2)}）再按 <b>Ctrl+V</b>，截圖就會貼到處理照片；點 A、B 區塊後按 Ctrl+V，則是貼到異常的圖片(1)(2)。刪除一樣點右上角 ✕。</p><p>處理照片<b>不會放進匯出 Excel 的圖片(1)、圖片(2)</b>，只存在系統裡，也會跟著「下載備份」；清單上會顯示「📎 處理 N」，點一下就能看。</p>`)+
+  gS(5,'日期決定狀態',`${gIn('預計完成日期')}<span class="small">→</span>${gBadge('即將到期','soon')}${gBadge('逾期未結','over')}<br>${gIn('結案日期')}<span class="small">→</span>${gBadge('已結案','done')}`,
     `<p><b>預計完成日期</b>預設是發現日期＋15 天（改發現日期會跟著變，也可以自己改）。到期前 3 天會變「即將到期」，過了還沒結案會變「逾期未結」。</p><p>填了<b>結案日期</b>，狀態就會變成「已結案」，旁邊的<b>處理天數</b>會自動算出發現日期到結案日期幾天（<b>工作天</b>：發現日期隔天起算，只算週一～週五，也不算「設定與資料」裡的公司休假日。例：11/2（一）發現、11/13（五）結案＝9 個工作天；同一天結案＝0；還沒結案就顯示已經過幾個工作天）；清單的結案日期下面也會顯示工作天數。結案日期、預計完成日期都不能早於發現日期。</p>`)+
-  gS(5,'工作站、分類二可以選兩個以上',`${gBtn('✓ 打漿組')}${gIn('包裝組')}${gBtn('✓ 倉儲組')}</div><div class="gx-row">${gBtn('✓ 天然異物')}${gBtn('✓ 規格不符')}${gIn('風味口感不良')}</div><div class="gx-row">${gIn('其它：自己打字')}<span class="small">☑ 也加入常用</span>${gIn('＋ 加入')}`,
+  gS(6,'工作站、分類二可以選兩個以上',`${gBtn('✓ 打漿組')}${gIn('包裝組')}${gBtn('✓ 倉儲組')}</div><div class="gx-row">${gBtn('✓ 天然異物')}${gBtn('✓ 規格不符')}${gIn('風味口感不良')}</div><div class="gx-row">${gIn('其它：自己打字')}<span class="small">☑ 也加入常用</span>${gIn('＋ 加入')}`,
     `<p><b>工作站</b>：點選常用的，可以選兩個以上（例：打漿組、倉儲組），再點一次取消。不在清單上的，在「其它」自己打字按「＋ 加入」。</p><p><b>分類二（異常原因）</b>：一件有多個問題時都點起來（例：天然異物、規格不符）；清單上沒有的原因，在「其它異常原因」自己打字按「＋ 加入」。<b>規格不符</b>可為數量／重量／配方。</p><p>勾「也加入常用選項」，下次就能直接點。統計時，兩個工作站、兩個原因都會<b>各算一件</b>。</p>`)+
-  gS(6,'儲存',`${gBtn('儲存')}${gIn('取消')}<span class="dirty small">● 有尚未儲存的修改</span>`,
+  gS(7,'儲存',`${gBtn('儲存')}${gIn('取消')}<span class="dirty small">● 有尚未儲存的修改</span>`,
     `<p>儲存按鈕固定在畫面最下面。改了東西還沒存，會顯示「● 有尚未儲存的修改」；這時離開頁面，系統會先問你確定要離開嗎。儲存後會回到清單（從統計分析點進來的就回到統計分析）。編輯舊案件時，上方有「刪除」。</p>`)); }
 function trashGuide(){ return guideBox('trash','最近刪除使用說明',
   gS(1,'刪除的案件會先放這裡',`<span class="small">保留 <b>30 天</b>・剩 12 天</span>`,
@@ -1314,9 +1331,9 @@ function trashRestore(){ const ids=[...TSEL]; const back_=[]; C.forEach(c=>{ if(
   if(!persist()){ back_.forEach(([c,d])=>{c.deleted=true;c.deletedAt=d;}); return; } TSEL=new Set(); renderTrash(); toast('已還原 ✦'); }
 async function trashPurge(){ const n=TSEL.size; if(!(await ask(`確定要永久刪除選取的 ${n} 件嗎？照片也會一起刪除，無法復原。`,'永久刪除',true))) return;
   const gone=C.filter(c=>TSEL.has(c.id)), old=C; C=C.filter(c=>!TSEL.has(c.id)); if(!persist()){ C=old; return; }
-  for(const c of gone) for(const p of (c.photos||[])){ try{ await PDB.del(p); }catch(e){} delete PHC[p]; } TSEL=new Set(); renderTrash(); toast('已永久刪除'); }
+  for(const c of gone) for(const p of allPh(c)){ try{ await PDB.del(p); }catch(e){} delete PHC[p]; } TSEL=new Set(); renderTrash(); toast('已永久刪除'); }
 async function purgeExpired(){ const lim=addDays(today(),-30), gone=C.filter(c=>c.deleted&&c.deletedAt&&c.deletedAt<lim); if(!gone.length) return;
-  C=C.filter(c=>!gone.includes(c)); if(persist()) for(const c of gone) for(const p of (c.photos||[])){ try{ await PDB.del(p); }catch(e){} } }
+  C=C.filter(c=>!gone.includes(c)); if(persist()) for(const c of gone) for(const p of allPh(c)){ try{ await PDB.del(p); }catch(e){} } }
 
 /* ============ 設定：分類與常用選項 ============ */
 function renderSettings(){ page='settings'; nav();
@@ -1382,7 +1399,7 @@ async function optEdit(k,i){ const old=onm(k,i), cnt=optUse(k,old); let v=await 
   C.forEach(c=>{ if(k==='stations'){ const t=stTok(c.station); if(t.includes(old)) c.station=stJoin(t.map(x=>x===old?v:x)); } else if(k==='cat2'){ const t=c2Tok(c.cat2); if(t.includes(old)) c.cat2=[...new Set(t.map(x=>x===old?v:x))].join('、'); } else { const f=k==='vendors'?'vendor':k; if(c[f]===old) c[f]=v; } });
   if(!persist()){ C=JSON.parse(oC); S=JSON.parse(oS); return; } renderSettings(); toast('已改名 ✦'); }
 /* ============ 備份與還原（照片一起放進備份檔） ============ */
-async function backup(){ toast('正在打包備份…'); const photos={}; const ids=new Set(C.flatMap(c=>c.photos||[]));
+async function backup(){ toast('正在打包備份…'); const photos={}; const ids=new Set(C.flatMap(allPh));
   for(const id of ids){ const v=await phGet(id); if(v) photos[id]=v; }
   const blob=new Blob([JSON.stringify({app:'casevoraCAPA',version:1,exportedAt:new Date().toISOString(),cases:C,settings:S,photos})],{type:'application/json'});
   download(blob,`CAPA_backup_${today()}.json`); }
@@ -1390,7 +1407,7 @@ async function restore(inp){ const f=inp.files[0]; inp.value=''; if(!f) return; 
   try{ d=JSON.parse(await f.text()); if(!d||d.app!=='casevoraCAPA'||!Array.isArray(d.cases)) throw 0; }catch(e){ await say('無法讀取：這不是本系統的備份檔。'); return; }
   const ok=d.cases.every(c=>c&&/^[\w-]{1,40}$/.test(String(c.id))&&/^\d{4}-\d{2}-\d{2}$/.test(String(c.date||''))); if(!ok){ await say('無法還原：備份檔內有格式不正確的案件。'); return; }
   if(!(await ask(`備份檔內有 ${d.cases.filter(c=>!c.deleted).length} 件案件、${Object.keys(d.photos||{}).length} 張照片。\n還原會「取代」這台電腦目前的 ${live().length} 件案件和所有照片，確定嗎？`,'取代並還原',true))) return;
-  const cases=d.cases.map(c=>{ const o={id:String(c.id),no:String(c.no||'').slice(0,30),photos:(Array.isArray(c.photos)?c.photos:[]).filter(p=>/^ph_[\w-]{1,40}$/.test(String(p))),createdAt:String(c.createdAt||''),updatedAt:String(c.updatedAt||'')};
+  const cases=d.cases.map(c=>{ const o={id:String(c.id),no:String(c.no||'').slice(0,30),photos:(Array.isArray(c.photos)?c.photos:[]).filter(p=>/^ph_[\w-]{1,40}$/.test(String(p))),fix:(Array.isArray(c.fix)?c.fix:[]).filter(p=>/^ph_[\w-]{1,40}$/.test(String(p))),createdAt:String(c.createdAt||''),updatedAt:String(c.updatedAt||'')};
     FIELDS.forEach(k=>o[k]=String(c[k]??'')); if(c.deleted){ o.deleted=true; o.deletedAt=/^\d{4}-\d{2}-\d{2}$/.test(String(c.deletedAt))?c.deletedAt:today(); } return o; });
   try{ await PDB.clear(); for(const [id,v] of Object.entries(d.photos||{})){ if(/^ph_[\w-]{1,40}$/.test(id)&&/^data:image\//.test(String(v))) await PDB.put(id,v); } }catch(e){ await say('照片還原失敗，瀏覽器空間可能不夠。'); return; }
   Object.keys(PHC).forEach(k=>delete PHC[k]); Object.keys(PHT).forEach(k=>delete PHT[k]); const oC=C, oS=S; C=cases; S=fixS(Object.assign(defaultS(),d.settings||{}));
