@@ -196,10 +196,18 @@ dl.kv dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .modal{position:fixed;inset:0;background:rgba(22,33,58,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal .box{background:var(--card);border-radius:14px;padding:18px;max-width:520px;width:100%;max-height:88vh;overflow:auto}
 .modal.img .box{max-width:min(1100px,96vw);padding:8px;background:#000}
-.modal.img img{display:block;max-width:100%;max-height:82vh;margin:0 auto}
+.modal.img img{display:block;max-width:100%;max-height:78vh;margin:0 auto}
 .modal.img .box{position:relative}
 .pvbar{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#fff;font-size:13px;padding:0 2px 6px}
 .pvbar button{padding:2px 10px;font-size:13px}
+.pvzb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#pvZ{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.zw{overflow:hidden;touch-action:none;display:flex;justify-content:center;align-items:flex-start;cursor:zoom-in}
+.zw.zoomed{cursor:grab}
+.zw.zoomed:active{cursor:grabbing}
+.zw img{transform-origin:0 0;user-select:none;-webkit-user-drag:none}
+.pvtip{color:#cfd6e4;font-size:11.5px;text-align:center;padding-top:6px}
+@media (hover:none){.pvtip{display:none}}
 .pvn{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;padding:0;border-radius:50%;background:rgba(255,255,255,.88);font-size:16px}
 .pvp{left:12px}.pvq{right:12px}
 img.zoom{cursor:zoom-in}
@@ -429,15 +437,42 @@ async function phThumb(id){ if(PHT[id]) return PHT[id]; const v=await phGet(id);
 async function fillPhotos(root){ const els=[...(root||document).querySelectorAll('img[data-ph]')];
   await Promise.all(els.map(async el=>{ const small=el.classList.contains('th')||!!el.closest('.ccard'); const v=small?await phThumb(el.dataset.ph):await phGet(el.dataset.ph); if(!el.isConnected) return; if(v) el.src=v; else el.alt='（照片遺失）'; })); }
 /* 清單上點小圖：看大圖，同一件有多張可以 ◀ ▶（或鍵盤左右鍵）切換，Esc 或點旁邊關閉 */
-async function viewCasePhotos(cid,i,kind){ const c=C.find(x=>x.id===cid); const L=c&&(kind==='fix'?c.fix:c.photos); if(!L||!L.length) return; let k=Math.max(0,Math.min(i,L.length-1));
+async function viewCasePhotos(cid,i,kind){ const c=C.find(x=>x.id===cid); const L=c&&(kind==='fix'?c.fix:c.photos); if(!L||!L.length) return;
+  photoViewer(L,i,k=>`${esc(c.no)}・${kind==='fix'?`處理照片 ${k+1}`:k<2?`圖片(${k+1})`:`其他圖片 ${k+1}`}`); }
+/* 表單裡點照片：同一區（異常圖片／處理照片）可以切換 */
+function viewPhoto(id){ const A=cur&&[cur.photos,cur.fix].find(a=>a&&a.includes(id)), L=A||[id], fx=cur&&cur.fix===A;
+  photoViewer(L,L.indexOf(id),k=>fx?`處理照片 ${k+1}`:k<2?`圖片(${k+1})`:`其他圖片 ${k+1}`); }
+/* 看大圖：◀ ▶（鍵盤左右鍵）切換；Ctrl＋滾輪（或滾輪、觸控板兩指）放大縮小，放大後按住拖曳移動；
+   點兩下放大／還原；手機用 ＋ － 按鈕或兩指捏合；Esc 或點旁邊關閉 */
+async function photoViewer(L,i,lab){ let k=Math.max(0,Math.min(i,L.length-1)), s=1, tx=0, ty=0;
   const m=document.createElement('div'); m.className='modal img'; document.body.appendChild(m);
   const close=()=>{ m.remove(); document.removeEventListener('keydown',key); };
-  const draw=async()=>{ const v=await phGet(L[k]); m.innerHTML=`<div class="box"><div class="pvbar"><span>${esc(c.no)}・${kind==='fix'?`處理照片 ${k+1}`:k<2?`圖片(${k+1})`:`其他圖片 ${k+1}`}　${k+1} / ${L.length}</span><button id="pvX" aria-label="關閉">✕ 關閉</button></div>${v?`<img src="${v}" alt="圖片 ${k+1}">`:'<div style="color:#fff;padding:40px;text-align:center">（照片遺失）</div>'}${L.length>1?`<button class="pvn pvp" aria-label="上一張">◀</button><button class="pvn pvq" aria-label="下一張">▶</button>`:''}</div>`;
-    m.querySelector('#pvX').onclick=close; const pp=m.querySelector('.pvp'), qq=m.querySelector('.pvq'); if(pp) pp.onclick=e=>{ e.stopPropagation(); go(-1); }; if(qq) qq.onclick=e=>{ e.stopPropagation(); go(1); }; };
+  const img=()=>m.querySelector('.zw img'), pct=()=>{ const el=m.querySelector('#pvZ'); if(el) el.textContent=Math.round(s*100)+'%'; };
+  const apply=()=>{ const im=img(); if(!im) return; const w=im.offsetWidth, h=im.offsetHeight; s=Math.min(8,Math.max(1,s));
+    tx=Math.min(0,Math.max(w*(1-s),tx)); ty=Math.min(0,Math.max(h*(1-s),ty)); im.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;
+    m.querySelector('.zw').classList.toggle('zoomed',s>1); pct(); };
+  /* 以 (cx,cy)（圖片上的位置）為中心縮放 */
+  const zoomAt=(ns,cx,cy)=>{ const im=img(); if(!im) return; if(cx==null){ cx=im.offsetWidth/2; cy=im.offsetHeight/2; }
+    ns=Math.min(8,Math.max(1,ns)); const px=(cx-tx)/s, py=(cy-ty)/s; s=ns; tx=cx-px*s; ty=cy-py*s; apply(); };
+  const local=e=>{ const im=img(), r=m.querySelector('.zw').getBoundingClientRect(); return [e.clientX-r.left-im.offsetLeft, e.clientY-r.top-im.offsetTop]; };
+  const draw=async()=>{ const v=await phGet(L[k]); s=1; tx=0; ty=0;
+    m.innerHTML=`<div class="box"><div class="pvbar"><span>${lab(k)}　${k+1} / ${L.length}</span><span class="pvzb">${v?`<button id="pvM" aria-label="縮小" title="縮小">－</button><span id="pvZ">100%</span><button id="pvP" aria-label="放大" title="放大（也可以 Ctrl＋滾輪）">＋</button><button id="pv1" title="還原大小">還原</button>`:''}<button id="pvX" aria-label="關閉">✕ 關閉</button></span></div>${v?`<div class="zw"><img src="${v}" alt="${lab(k)}" draggable="false"></div><div class="pvtip">Ctrl＋滾輪 放大縮小・放大後按住拖曳・點兩下放大／還原</div>`:'<div style="color:#fff;padding:40px;text-align:center">（照片遺失）</div>'}${L.length>1?`<button class="pvn pvp" aria-label="上一張">◀</button><button class="pvn pvq" aria-label="下一張">▶</button>`:''}</div>`;
+    m.querySelector('#pvX').onclick=close; const pp=m.querySelector('.pvp'), qq=m.querySelector('.pvq'); if(pp) pp.onclick=e=>{ e.stopPropagation(); go(-1); }; if(qq) qq.onclick=e=>{ e.stopPropagation(); go(1); };
+    if(!v) return; const zw=m.querySelector('.zw');
+    m.querySelector('#pvP').onclick=()=>zoomAt(s*1.5); m.querySelector('#pvM').onclick=()=>zoomAt(s/1.5); m.querySelector('#pv1').onclick=()=>{ s=1; tx=0; ty=0; apply(); };
+    zw.addEventListener('wheel',e=>{ e.preventDefault(); const [cx,cy]=local(e); zoomAt(s*Math.exp(-Math.max(-50,Math.min(50,e.deltaY))*0.006),cx,cy); },{passive:false});
+    zw.ondblclick=e=>{ const [cx,cy]=local(e); zoomAt(s>1?1:2.5,cx,cy); };
+    /* 拖曳移動、兩指捏合 */
+    const P=new Map(); let last=null, pinch=null;
+    zw.onpointerdown=e=>{ zw.setPointerCapture(e.pointerId); P.set(e.pointerId,[e.clientX,e.clientY]); last=[e.clientX,e.clientY];
+      if(P.size===2){ const [a,b]=[...P.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s}; } };
+    zw.onpointermove=e=>{ if(!P.has(e.pointerId)) return; P.set(e.pointerId,[e.clientX,e.clientY]);
+      if(P.size===2&&pinch){ const [a,b]=[...P.values()], r=zw.getBoundingClientRect(), im=img(); zoomAt(pinch.s*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,(a[0]+b[0])/2-r.left-im.offsetLeft,(a[1]+b[1])/2-r.top-im.offsetTop); return; }
+      if(s>1&&last){ tx+=e.clientX-last[0]; ty+=e.clientY-last[1]; apply(); } last=[e.clientX,e.clientY]; };
+    zw.onpointerup=zw.onpointercancel=e=>{ P.delete(e.pointerId); if(P.size<2) pinch=null; last=P.size?[...P.values()][0]:null; }; };
   const go=d=>{ k=(k+d+L.length)%L.length; draw(); };
-  const key=e=>{ if(e.key==='Escape') close(); else if(e.key==='ArrowLeft') go(-1); else if(e.key==='ArrowRight') go(1); };
+  const key=e=>{ if(e.key==='Escape') close(); else if(e.key==='ArrowLeft') go(-1); else if(e.key==='ArrowRight') go(1); else if(e.key==='+'||e.key==='=') zoomAt(s*1.5); else if(e.key==='-') zoomAt(s/1.5); else if(e.key==='0'){ s=1; tx=0; ty=0; apply(); } };
   m.onclick=e=>{ if(e.target===m) close(); }; document.addEventListener('keydown',key); await draw(); }
-function viewPhoto(id){ phGet(id).then(v=>{ if(!v) return; const m=document.createElement('div'); m.className='modal img'; m.innerHTML=`<div class="box"><img src="${v}" alt="異常照片"></div>`; m.onclick=()=>m.remove(); document.body.appendChild(m); }); }
 async function savePhotoFile(id,name){ const v=await phGet(id); if(!v) return; const b=await (await fetch(v)).blob(); download(b,name+'.jpg'); }
 
 /* ============ 資料 ============ */
@@ -774,7 +809,7 @@ function listGuide(){ return guideBox('list','異常案件清單使用說明',
   gS(4,'排序',`<span class="small">排序：</span>${gIn('緊急程度（預設） ▾')}${gN(1)}<span class="small">→ 發現日期：新 → 舊</span>`,
     `<p>預設依<b>緊急程度</b>排：逾期未結 → 即將到期 → 其他，最急的在最上面。</p><p>表格上方的「排序」選單${gN(1)}可以改成<b>發現日期（新 → 舊／舊 → 新）</b>、案件編號、預計完成日期，看這一次用。<b>重新打開網頁，或點左邊的「異常案件清單」，就會回到緊急程度（預設）</b>；從案件按「返回」回清單時，維持剛剛選的排序。</p><p>電腦版也可以直接點表格的<b>欄位標題</b>排序，再點一次反過來。</p>`)+
   gS(5,'點一列直接編輯',`${gIn('← 返回')}<span class="gin" style="color:#b42318">刪除</span>${gBtn('儲存')}`,
-    `<p>點任一列（手機是點卡片）會<b>直接打開編輯表單</b>，改完按最下面的「儲存」。</p><p>儲存後會回到清單。<b>點清單上的小圖可以看大圖</b>（不會進入編輯），同一件有兩張以上用 ◀ ▶ 或鍵盤左右鍵切換，Esc 關閉。圖片下方有 <span class="fxl" style="cursor:default">📎 處理 2</span> 的，表示有附<b>處理與結案照片</b>，點一下就能看。上方「刪除」會先問一次，再移到「最近刪除」，30 天內都能救回來。</p>`)+
+    `<p>點任一列（手機是點卡片）會<b>直接打開編輯表單</b>，改完按最下面的「儲存」。</p><p>儲存後會回到清單。<b>點清單上的小圖可以看大圖</b>（不會進入編輯），同一件有兩張以上用 ◀ ▶ 或鍵盤左右鍵切換，Esc 關閉。看大圖時按住 <b>Ctrl＋滾輪</b>可以<b>放大縮小</b>（以滑鼠位置為中心，最大 800%），放大後按住拖曳移動，點兩下放大／還原；手機用上方 <b>＋ －</b> 或兩指捏合，「還原」回到原本大小。圖片下方有 <span class="fxl" style="cursor:default">📎 處理 2</span> 的，表示有附<b>處理與結案照片</b>，點一下就能看。上方「刪除」會先問一次，再移到「最近刪除」，30 天內都能救回來。</p>`)+
   gS(6,'從 Excel 匯入、匯出 Excel',`${gIn('從 Excel 匯入')}${gN(1)}${gIn('下載匯入範本')}${gN(2)}</div><div class="gx-row">${gBtn('匯出 Excel')}${gN(3)}${gIn('2026 年 ▾')}${gIn('11 月 ▾')}</div><div class="gx-row"><span class="gin" style="background:#fff6df;border-color:#e8d27a">☑ 已勾選 3 件　📤 匯出勾選的 3 件</span>`,
     `<p>按上方「從 Excel 匯入」${gN(1)}，會先看到<b>匯入表格要放哪些欄位</b>：案件編號、發現日期、工作站、品項、廠商、批號、效期、異常、圖片(1)、圖片(2)、備註、處理辦法、結案日期、分類一、分類二。不確定就按「下載匯入範本」${gN(2)}照著填。</p><p>匯入只會<b>新增</b>，不會覆蓋原本的案件；分好幾個檔案匯入也可以，重複的會自動略過。</p><p>「<b>匯出 Excel</b>」${gN(3)}有三種：<b>勾選匯出</b>（在清單最左邊打勾，表格上方會出現「📤 匯出勾選的 N 件」，表頭的勾選框可以全選），<b>選期間匯出</b>（選年度，例如 2026 年；也可以再選月份，例如 2026 年 11 月，依發現日期、已結案和未結案都會匯出），或<b>匯出目前清單上篩出來的</b>（例：2026 年、未結案、打漿組）。格式跟原本的「事件記錄表」一樣：第一列標題、15 欄表頭、分類一黃底、分類二藍底，<b>圖片(1)、圖片(2) 直接放在格子裡</b>；有附<b>處理與結案照片</b>的，會在最右邊多出「處理照片(1)、(2)…」欄，照片也放在格子裡（「圖片清晰度」選<b>清晰</b>會放原圖，在 Excel 把圖片拉大或按右鍵「另存成圖片」都清楚；選<b>一般</b>檔案較小），日期是 Excel 日期格式，A4 橫印、每頁都有表頭，依發現日期排序。匯出的檔案也可以再用「從 Excel 匯入」讀回來（編號重複的會略過）。</p>`)+
   gS(7,'電腦和手機',`<span class="small">電腦：表格　手機：卡片</span>`,
@@ -785,7 +820,7 @@ function formGuide(){ return guideBox('form','新增／編輯案件使用說明'
   gS(2,'跟 Excel 一樣的格子',`${gBtn('A')}<span class="small">案件編號～效期</span>${gBtn('B')}<span class="small">異常、圖片(1)(2)</span>${gBtn('C')}<span class="small">備註～分類二＋預計完成日期</span>`,
     `<p>表單欄位的順序跟 Excel 一樣：案件編號、發現日期、工作站、<b>產品品項</b>、廠商、批號、<b>有效日期</b>、<b>異常描述</b>、圖片(1)、圖片(2)、備註、處理辦法、結案日期、分類一、分類二；只多一格<b>預計完成日期</b>（藍底）。其中產品品項＝Excel 的「品項」、有效日期＝「效期」、異常描述＝「異常」。</p><p>廠商可以從下拉選，也可以直接打字，打過的會自動加進常用選項；<b>工作站、分類二用點選，而且可以選兩個以上</b>（見第 6 步）。</p>`)+
   gS(3,'加照片、貼上、刪除',`<span class="gdonut" style="border-radius:6px;-webkit-mask:none;mask:none;background:#cfe3d6;width:40px;height:30px"></span><span class="gin">＋ 加入照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 直接按 Ctrl+V 貼上</span>${gN(2)}`,
-    `<p>「＋ 加入照片」${gN(1)}選照片；電腦上截圖或複製圖片後，<b>在表單任何地方直接按 Ctrl+V</b> 就能貼上，不用先點虛線框（剛點過「C. 處理與結案」的話，會貼到處理照片，見第 4 步）${gN(2)}；也可以把照片拖進虛線框。游標在文字欄位、剪貼簿裡又有文字時（例如從 Excel 複製），會照常貼文字。</p><p><b>點照片看大圖</b>；要刪掉就點照片右上角的 <b>✕</b>（按「儲存」才會真的刪除，按「取消」可以復原）。前 2 張就是 Excel 的<b>圖片(1)、圖片(2)</b>，按 ◀ 調整順序。照片只存在這台電腦的瀏覽器裡。</p>`)+
+    `<p>「＋ 加入照片」${gN(1)}選照片；電腦上截圖或複製圖片後，<b>在表單任何地方直接按 Ctrl+V</b> 就能貼上，不用先點虛線框（剛點過「C. 處理與結案」的話，會貼到處理照片，見第 4 步）${gN(2)}；也可以把照片拖進虛線框。游標在文字欄位、剪貼簿裡又有文字時（例如從 Excel 複製），會照常貼文字。</p><p><b>點照片看大圖</b>，看大圖時 <b>Ctrl＋滾輪</b>可以放大縮小、按住拖曳移動（手機用 ＋ － 或兩指捏合），手寫的矯正單也看得清楚；要刪掉就點照片右上角的 <b>✕</b>（按「儲存」才會真的刪除，按「取消」可以復原）。前 2 張就是 Excel 的<b>圖片(1)、圖片(2)</b>，按 ◀ 調整順序。照片只存在這台電腦的瀏覽器裡。</p>`)+
   gS(4,'處理與結案也能附照片',`<span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 點這裡後 Ctrl+V</span>${gN(2)}`,
     `<p>在「C. 處理與結案」的<b>處理辦法</b>下面，按「📎 附加照片」${gN(1)}就能附上處理過程、改善後、矯正單、回覆單等照片，<b>張數不限</b>。</p><p>也可以<b>先點一下 C 區塊</b>（例如點處理辦法的格子或虛線框${gN(2)}）再按 <b>Ctrl+V</b>，截圖就會貼到處理照片；點 A、B 區塊後按 Ctrl+V，則是貼到異常的圖片(1)(2)。刪除一樣點右上角 ✕。</p><p>附上處理照片時，如果<b>處理辦法還是空白，會自動填「如附件」</b>，不用自己打字；已經有寫內容的不會被蓋掉，自動填的字也可以再改。</p><p><b>匯出 Excel</b> 時，處理照片會放在表格<b>最右邊</b>的「處理照片(1)、處理照片(2)…」欄（有幾張就幾欄；原本的 15 欄和圖片(1)、圖片(2) 都不變），這個檔案再匯入也讀得回來。處理照片也會跟著「下載備份」；清單上會顯示「📎 處理 N」，點一下就能看。</p>`)+
   gS(5,'日期決定狀態',`${gIn('預計完成日期')}<span class="small">→</span>${gBadge('即將到期','soon')}${gBadge('逾期未結','over')}<br>${gIn('結案日期')}<span class="small">→</span>${gBadge('已結案','done')}`,
