@@ -437,6 +437,8 @@ table.mini{font-size:13px}table.mini td{min-width:0}table.mini td.nw{white-space
 .gk.ok{border-top-color:var(--ok)} .gk.warn{border-top-color:var(--warn)} .gk.bad{border-top-color:var(--bad)}
 .gbr{display:flex;align-items:center;gap:6px;font-size:12px;margin:2px 0} .gbr>span:first-child{width:62px} .gbr i{height:10px;background:var(--gold);border-radius:3px}
 .gdonut{width:46px;height:46px;border-radius:50%;background:conic-gradient(#c0392b 0 20%,#d4a017 0 45%,#f97316 0 55%,#7a1010 0 62%,#167a3e 0);-webkit-mask:radial-gradient(circle,transparent 11px,#000 12px);mask:radial-gradient(circle,transparent 11px,#000 12px);flex:none}
+.shbar{position:fixed;right:12px;bottom:12px;z-index:60;display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#16213a;color:#fff;font-size:12px;padding:6px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:calc(100vw - 24px)}.shbar a{color:#f3d28a}.shbar .bad{color:#ffb4a8;font-weight:700}
+@media print{.shbar{display:none}}
 </style>
 </head>
 <body>
@@ -460,7 +462,7 @@ function fmtD(s){if(!s)return '';const [y,m,d]=s.split('-');return `${y}/${+m}/$
 function addDays(ymd,n){const [y,m,d]=ymd.split('-').map(Number);const t=new Date(y,m-1,d+n);return `${t.getFullYear()}-${p2(t.getMonth()+1)}-${p2(t.getDate())}`;}
 function newId(){return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2400);}
-function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);}
+function download(blob,name){ if(MODE==='shared'&&SH.dl){ return SH.dl.save({filename:name,data:blob}).catch(e=>{ if(e&&e.code!=='dismissed'&&e.code!=='declined') say('下載沒有完成：'+(e&&e.message||'請再試一次')); }); } const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);}
 /* 頁面內的確認視窗（不依賴瀏覽器的 confirm） */
 function ask(msg,okText,danger){return new Promise(res=>{const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<div class="box"><div style="white-space:pre-wrap;margin-bottom:14px">${esc(msg)}</div><div class="row" style="justify-content:flex-end"><button id="aN">取消</button><button id="aY" class="${danger?'dng':'pri'}">${esc(okText||'確定')}</button></div></div>`;
@@ -549,7 +551,7 @@ function docSet(d){ d=d&&typeof d==='object'?d:{}; const ps=['left','center','ri
 /* 公司休假日：[{d:'2026-01-01', n:'元旦'}]，算處理天數時跟六日一樣不算（跟衛生追蹤一樣） */
 function holList(a){ if(!Array.isArray(a)) return []; const m=new Map(); a.forEach(x=>{ if(x&&/^\d{4}-\d{2}-\d{2}$/.test(x.d||'')) m.set(x.d,{d:x.d,n:String(x.n||'').slice(0,30)}); }); return [...m.values()].sort((x,y)=>x.d.localeCompare(y.d)); }
 let C=loadC(), S=loadS();
-function persist(){ try{ localStorage.setItem(KEY_C,JSON.stringify(C)); localStorage.setItem(KEY_S,JSON.stringify(S)); return true; }
+function persist(){ if(MODE==='shared') return shPersist(); try{ localStorage.setItem(KEY_C,JSON.stringify(C)); localStorage.setItem(KEY_S,JSON.stringify(S)); return true; }
   catch(e){ say('儲存失敗！瀏覽器的儲存空間可能已滿。請先「下載備份」，再刪除部分案件。'); return false; } }
 /* ============ 模式：local＝這台電腦（GitHub 網址版）；shared＝claude.ai 共用版（登入、權限鎖） ============ */
 let MODE='local'; const ME={uid:null,pid:null,owner:false};
@@ -561,6 +563,125 @@ function canEditMain(c){ if(MODE!=='shared') return true; if(ME.owner) return tr
 function canEditQA(c){ if(MODE!=='shared') return true; return ME.owner||(!!ME.uid&&meRole()==='品研人員'); }
 function canSettings(){ return MODE!=='shared'||ME.owner; }
 async function persistCase(rec,prev){ return persist(); }
+/* ============ claude.ai 共用版：資料放在這個 claude.ai 頁面的共用資料庫 ============
+   路徑（資料庫規則在發布時設定，每個人只能寫自己名下；擁有者可以改全部）：
+   cfg/main                 設定（常用選項、人員、頁尾）＝只有擁有者能寫
+   own/<帳號>/c/<案件>       案件一～四段＋處理照片＝開立人員（建立的人）自己的
+   qa/<帳號>/c/<案件>        第五段（效果確認與結案）＝只有綁定「品研人員」或擁有者寫的才算數
+   blobs/<帳號>/b/<編號>.<n> 照片、附件、簽名圖（分段存）
+   claims/<帳號>            「我是誰」申請，擁有者確認後綁定 */
+/* 誠實提醒：本機版（GitHub 網址）與共用版（claude.ai）各自照實說 */
+const SHARED_NOTE='claude.ai 共用版 · 資料存在這個 claude.ai 頁面的共用資料庫 · 要登入 claude.ai · 開立人員、品研人員依帳號鎖定 · 頁面擁有者可以修改全部 · 定期下載備份';
+const LOCAL_LI=`<li><b>本機儲存 · 僅在此裝置此瀏覽器有效。</b>換電腦、換瀏覽器、用無痕視窗都看不到；清除瀏覽資料會讓案件和照片全部消失，且無法復原。</li>
+       <li>請定期「下載備份」，把備份檔存在這台電腦以外的地方（公司雲端硬碟、隨身碟）。</li>
+       <li>沒有登入與權限控管：坐在這台電腦前的人都能看到、修改。請用電腦本身的開機密碼保護。</li>
+       <li>這是公司內部資料，是否可以存在這台電腦的瀏覽器裡，請依公司規定。</li>`;
+const SHARED_LI=`<li><b>claude.ai 共用版：</b>資料存在這個 claude.ai 頁面的共用資料庫，被分享到這個頁面、而且有「可以使用」權限的同事都看得到。</li>
+       <li>每個人只能改自己開立的案件；第五段只有綁定「品研人員」的人（和頁面擁有者）填的才算數；<b>頁面擁有者可以修改全部</b>。</li>
+       <li>請定期「下載備份」。從備份還原在共用版是「加入」：編號已經存在的案件會略過，不會蓋掉別人的資料。</li>
+       <li>共用資料庫有容量上限，照片、PDF 附件太多可能存不下；存不下時畫面會提醒。</li>
+       <li>這是公司內部資料，是否可以放在 claude.ai，請依公司規定。</li>`;
+const HOST_SHARED=!!(window.claude&&typeof window.claude.use==='function');
+const SH={db:null,dl:null,user:null,ready:false,err:'',docs:{},qa:{},owner:{},sent:{},sentQ:{},sentS:'',ownerUid:'',BU:{},claims:{},mk:{own:new Set(),qa:new Set()},sub:new Set(),q:Promise.resolve(),pend:0,rt:0};
+const QA_K=['qaResult','qaDate','verify','mgrNote'];
+const sj=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
+function qaUids(){ const s=new Set((S.people||[]).filter(p=>p.role==='品研人員'&&p.uid).map(p=>p.uid)); if(SH.ownerUid) s.add(SH.ownerUid); return s; }
+/* 案件拆成：主體（一～四段）、確認（第五段） */
+function mainBody(c){ const o={}; Object.keys(c).forEach(k=>{ if(k[0]!=='_'&&!QA_K.includes(k)&&k!=='closeDate') o[k]=c[k]; });
+  o.sig={}; ['resp','mgr'].forEach(k=>o.sig[k]=c.sig&&c.sig[k]||{n:'',at:'',img:'',by:''}); o._bu={}; allPh(c).forEach(id=>{ if(SH.BU[id]) o._bu[id]=SH.BU[id]; }); return o; }
+function qaBody(c){ const o={}; QA_K.forEach(k=>o[k]=String(c[k]||'')); o.sig={}; ['unit','rev'].forEach(k=>o.sig[k]=c.sig&&c.sig[k]||{n:'',at:'',img:'',by:''});
+  o._bu={}; ['unit','rev'].forEach(k=>{ const id=o.sig[k].img; if(id&&SH.BU[id]) o._bu[id]=SH.BU[id]; }); return o; }
+const fpQ=c=>{ const q=qaBody(c); delete q._bu; return sj(q); };
+/* 把資料庫的內容組成清單用的案件 */
+function shMerge(){ const tr=qaUids(), out=[];
+  for(const uid in SH.docs) for(const id in SH.docs[uid]){ const d=SH.docs[uid][id]; let c; try{ c=JSON.parse(JSON.stringify(d)); }catch(e){ continue; }
+    if(!c||typeof c!=='object'||String(c.id)!==id) continue; Object.assign(SH.BU,c._bu||{}); delete c._bu; delete c._at; c._owner=uid;
+    let best=null, bu=''; for(const qu in SH.qa){ if(!tr.has(qu)) continue; const q=SH.qa[qu][id]; if(q&&(!best||String(q._at||'')>String(best._at||''))){ best=q; bu=qu; } }
+    QA_K.forEach(k=>c[k]=best?String(best[k]||''):''); c.sig=c.sig&&typeof c.sig==='object'?c.sig:{}; ['unit','rev'].forEach(k=>c.sig[k]=best&&best.sig&&best.sig[k]||{n:'',at:'',img:'',by:''});
+    if(best) Object.assign(SH.BU,best._bu||{}); c._qaBy=bu; const u=upgradeCase(c); u.closeDate=deriveClose(u); out.push(u); }
+  /* 不在清單上的人寫的確認，也要知道照片在誰名下 */
+  for(const qu in SH.qa) for(const id in SH.qa[qu]) Object.assign(SH.BU,SH.qa[qu][id]._bu||{});
+  C=out; C.forEach(c=>{ SH.sent[c.id]=sj(stripMain(mainBody(c))); SH.sentQ[c.id]=fpQ(c); SH.owner[c.id]=c._owner; }); }
+const stripMain=b=>{ const o=Object.assign({},b); delete o._bu; delete o._at; return o; };
+/* 資料庫有變動：重新組合、重畫（正在編輯的表單不打擾） */
+function shChanged(){ clearTimeout(SH.rt); SH.rt=setTimeout(()=>{ shMerge(); ME.pid=((S.people||[]).find(p=>p.uid&&p.uid===ME.uid)||{}).id||null;
+  shBar(); if(page==='list') renderList(); else if(page==='stats') renderStats(); else if(page==='trash') renderTrash(); else if(page==='settings'&&!document.activeElement.closest('#app input,#app select,#app textarea')) renderSettings(); else nav(); },120); }
+function shListen(ref,onData,label){ let done=false; const t=setTimeout(()=>{ if(!done){ SH.err='共用資料庫暫時連不上，畫面上的資料可能不是最新的。'; shBar(); } },10000);
+  return ref.onSnapshot(s=>{ if(!s.metadata.fromCache){ done=true; clearTimeout(t); if(SH.err){ SH.err=''; shBar(); } } onData(s); },e=>{ done=true; clearTimeout(t); SH.err='共用資料庫連線中斷（'+(e&&e.code||'錯誤')+'），請重新整理頁面。'; shBar(); }); }
+function shSubCases(kind,uid){ const key=kind+'/'+uid; if(SH.sub.has(key)||!/^[\w.~:@+-]{1,200}$/.test(uid)) return; SH.sub.add(key);
+  shListen(SH.db.collection(`${kind}/${uid}/c`),s=>{ const m={}; s.docs.forEach(d=>{ if(d.exists){ const v=d.data(); if(v&&typeof v==='object') m[d.id]=v; } }); (kind==='own'?SH.docs:SH.qa)[uid]=m; shChanged(); }); }
+async function shStart(){
+  const wait=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
+  const db=await wait(claude.use('db'),20000); if(!db) return false;
+  MODE='shared'; SH.db=db; C=[]; S=fixS(defaultS()); Object.assign(PDB,SHPDB);
+  try{ SH.user=await claude.use('user'); SH.dl=await claude.use('downloads'); }catch(e){}
+  if(SH.user){ ME.uid=await SH.user.id(); ME.owner=!!(await SH.user.isOwner()); }
+  renderList(); shBar();
+  shListen(db.doc('cfg/main'),s=>{ const d=s.exists?s.data():null; if(d&&d.s&&typeof d.s==='object'){ try{ S=fixS(Object.assign(defaultS(),JSON.parse(JSON.stringify(d.s)))); }catch(e){} }
+    SH.ownerUid=d&&typeof d.ownerUid==='string'?d.ownerUid:''; SH.sentS=sj(S); if(!s.metadata.fromCache) SH.ready=true; shChanged(); shBar(); });
+  ['own','qa'].forEach(kind=>shListen(db.collection(kind),s=>{ s.docs.forEach(d=>{ if(d.exists){ SH.mk[kind].add(d.id); shSubCases(kind,d.id); } }); }));
+  if(ME.uid){ shSubCases('own',ME.uid); shSubCases('qa',ME.uid); }
+  shListen(db.collection('claims'),s=>{ SH.claims={}; s.docs.forEach(d=>{ const v=d.exists&&d.data(); if(v&&typeof v.pid==='string') SH.claims[d.id]={pid:v.pid,at:String(v.at||'')}; }); if(page==='settings') renderSettings(); shBar(); });
+  return true; }
+/* 寫入排隊：一次一筆，失敗就告訴使用者 */
+function shJob(fn,what){ SH.pend++; shBar(); SH.q=SH.q.then(fn).catch(e=>{ console.error(e); const c=e&&e.code;
+  say(`共用資料庫寫入失敗（${what}）：`+(c==='quota_exceeded'?'空間已滿，請先下載備份，再刪掉不需要的照片或附件。':c==='invalid_argument'?'你沒有權限改這筆資料（只有開立人員、品研人員或擁有者可以改）。':'請檢查網路後再試一次。')); })
+  .finally(()=>{ SH.pend--; shBar(); }); return SH.q; }
+const nowISO=()=>new Date().toISOString();
+function shPersist(){
+  if(!SH.ready){ say('還在連線共用資料庫，請稍候幾秒再試一次。'); return false; }
+  if(!ME.uid){ say('目前沒有登入 claude.ai 帳號（或帳號只有檢視權限），不能修改資料。'); return false; }
+  const db=SH.db; let skipped=0;
+  /* 設定：只有擁有者能存；其他人改的會還原 */
+  const sNow=sj(S); if(sNow!==SH.sentS||(ME.owner&&SH.ownerUid!==ME.uid)){ if(ME.owner){ SH.sentS=sNow; SH.ownerUid=ME.uid; const body={s:JSON.parse(JSON.stringify(S)),ownerUid:ME.uid,_at:nowISO()}; shJob(()=>db.doc('cfg/main').set(body),'設定'); }
+    else { try{ S=fixS(Object.assign(defaultS(),JSON.parse(SH.sentS||'{}'))); }catch(e){} toast('常用選項與人員只有擁有者能修改，這次沒有存進設定'); } }
+  const ids=new Set();
+  for(const c of C){ ids.add(c.id); const own=c._owner||SH.owner[c.id]||ME.uid, b=mainBody(c), f=sj(stripMain(b));
+    if(f!==SH.sent[c.id]){ if(own===ME.uid||ME.owner){ c._owner=own; SH.sent[c.id]=f; SH.owner[c.id]=own; b._at=nowISO(); const path=`own/${own}/c/${c.id}`;
+        if(own===ME.uid&&!SH.mk.own.has(own)){ SH.mk.own.add(own); shJob(()=>db.doc('own/'+own).set({_at:nowISO()}),'名冊'); }
+        shJob(()=>db.doc(path).set(b),'案件 '+(c.no||'')); } else skipped++; }
+    const fq=fpQ(c); if(fq!==SH.sentQ[c.id]){ if(canEditQA(c)){ SH.sentQ[c.id]=fq; const q=qaBody(c); q._at=nowISO(); q.id=c.id;
+        if(!SH.mk.qa.has(ME.uid)){ SH.mk.qa.add(ME.uid); shJob(()=>db.doc('qa/'+ME.uid).set({_at:nowISO()}),'名冊'); }
+        shJob(()=>db.doc(`qa/${ME.uid}/c/${c.id}`).set(q),'確認結果 '+(c.no||'')); } else skipped++; } }
+  for(const id of Object.keys(SH.sent)) if(!ids.has(id)){ const own=SH.owner[id]; if(own===ME.uid||ME.owner){ shJob(()=>db.doc(`own/${own}/c/${id}`).delete(),'永久刪除');
+      if(SH.qa[ME.uid]&&SH.qa[ME.uid][id]) shJob(()=>db.doc(`qa/${ME.uid}/c/${id}`).delete(),'永久刪除'); } else skipped++; delete SH.sent[id]; delete SH.sentQ[id]; }
+  if(skipped){ toast(`有 ${skipped} 筆是別人開立的案件，你沒有權限修改，那部分沒有存`); shChanged(); }
+  return true; }
+/* 照片、附件、簽名圖：分段存在 blobs/<帳號>/b/ */
+const CH=200000;
+const SHPDB={
+  async put(id,v){ if(!ME.uid) throw new Error('沒有登入'); v=String(v); const n=Math.max(1,Math.ceil(v.length/CH)); SH.BU[id]=ME.uid;
+    for(let i=0;i<n;i++){ const part=v.slice(i*CH,(i+1)*CH); await shJob(()=>SH.db.doc(`blobs/${ME.uid}/b/${id}.${i}`).set({d:part,n,i}),'照片'); } },
+  async get(id){ const uid=SH.BU[id]; if(!uid) return undefined; const r=p=>SH.db.doc(`blobs/${uid}/b/${id}.${p}`).get();
+    const s0=await r(0); if(!s0.exists) return undefined; const d0=s0.data(), n=Math.min(200,+d0.n||1); const rest=await Promise.all(Array.from({length:n-1},(_,i)=>r(i+1)));
+    return [d0,...rest.map(s=>s.exists?s.data():{d:''})].map(x=>String(x.d||'')).join(''); },
+  async del(id){ const uid=SH.BU[id]; if(!uid||!(uid===ME.uid||ME.owner)) return; const s0=await SH.db.doc(`blobs/${uid}/b/${id}.0`).get(); const n=s0.exists?Math.min(200,+s0.data().n||1):1;
+    for(let i=0;i<n;i++) shJob(()=>SH.db.doc(`blobs/${uid}/b/${id}.${i}`).delete(),'刪除照片'); },
+  async keys(){ return Object.keys(SH.BU); }, async clear(){} };
+/* 狀態列：連線、存檔中、還沒綁定身分 */
+function shBar(){ if(MODE!=='shared') return; let el=$('#shbar'); if(!el){ el=document.createElement('div'); el.id='shbar'; el.className='shbar'; document.body.appendChild(el); }
+  const me=mePerson(), cl=ME.uid&&SH.claims[ME.uid];
+  const who=!ME.uid?'未登入（只能看）':ME.owner?'擁有者'+(me?'・'+esc(me.n):''):me?esc(me.n)+'・'+esc(me.role):cl?'已送出身分申請，等擁有者確認':'<a href="#" onclick="navGo(\'settings\');return false">尚未綁定身分 → 到設定頁選你是誰</a>';
+  const pend=Object.keys(SH.claims).filter(u=>!(S.people||[]).some(p=>p.uid===u)).length;
+  el.innerHTML=`<span>☁ 共用版</span><span>${who}</span>${ME.owner&&pend?`<a href="#" onclick="navGo('settings');return false">👥 ${pend} 筆身分申請待確認</a>`:''}<span class="${SH.err?'bad':''}">${SH.err?esc(SH.err):!SH.ready?'連線中…':SH.pend?'儲存中…':'✓ 已同步'}</span>`; }
+/* 設定頁：身分申請（非擁有者選自己是誰；擁有者確認） */
+function claimBox(){ if(MODE!=='shared') return ''; const P=S.people||[];
+  if(ME.owner){ const me=P.find(p=>p.uid===ME.uid), L=Object.entries(SH.claims).filter(([u])=>!P.some(p=>p.uid===u));
+    return `<div class="note" style="margin-top:10px"><b>身分綁定（只有擁有者看得到這裡）</b><br>同事打開這個頁面後，會在設定頁選「我是誰」，你在這裡確認，他就能用那個身分（例：品研人員才能填第五段）。
+     <div style="margin-top:6px">你自己：${me?'已綁定「'+esc(me.n)+'」':`<select id="ownSel">${P.map((p,i)=>`<option value="${i}">${esc(p.n||'（未填名字）')}・${esc(p.role)}</option>`).join('')}</select> <button class="sm" onclick="pplBind(+$('#ownSel').value,ME.uid)" ${P.length?'':'disabled'}>這是我</button>`}</div>
+     ${L.length?`<div style="margin-top:6px">待確認：</div>`+L.map(([u,c])=>{ const p=P.find(x=>x.id===c.pid); return `<div class="row" style="margin:4px 0"><span class="who" data-uid="${esc(u)}">（讀取名字中）</span> 說自己是 <b>${esc(p?p.n:'（已刪除的人員）')}</b>${p?`・${esc(p.role)}`:''} <button class="sm pri" ${p?'':'disabled'} onclick="pplBind(${P.indexOf(p)},'${esc(u)}')">確認綁定</button></div>`; }).join(''):'<div class="small muted" style="margin-top:4px">目前沒有待確認的申請。</div>'}</div>`; }
+  if(!ME.uid) return '<div class="note warn" style="margin-top:10px">目前沒有登入 claude.ai（或只有檢視權限），只能看，不能填寫。</div>';
+  const me=mePerson(), cl=SH.claims[ME.uid], cp=cl&&P.find(p=>p.id===cl.pid);
+  if(me) return `<div class="note" style="margin-top:10px">你的身分：<b>${esc(me.n)}</b>・${esc(me.role)}（擁有者已確認）。</div>`;
+  return `<div class="note warn" style="margin-top:10px"><b>你是誰？</b>選你的名字送出，擁有者確認後就綁定（品研人員才能填第五段）。${cp?`<br>已申請：<b>${esc(cp.n)}</b>，等擁有者確認中。`:''}
+    <div class="row" style="margin-top:6px"><select id="clSel">${P.filter(p=>!p.uid).map(p=>`<option value="${esc(p.id)}">${esc(p.n||'（未填名字）')}・${esc(p.role)}</option>`).join('')}</select><button class="pri" onclick="sendClaim($('#clSel').value)" ${P.some(p=>!p.uid)?'':'disabled'}>送出申請</button></div>
+    ${P.some(p=>!p.uid)?'':'<div class="small muted">名單上沒有可選的名字，請擁有者先在「👥 人員設定」把你加進去。</div>'}</div>`; }
+async function sendClaim(pid){ if(!pid||!ME.uid) return; await shJob(()=>SH.db.doc('claims/'+ME.uid).set({pid,at:nowISO()}),'身分申請'); toast('已送出，等擁有者確認 ✦'); }
+function pplBind(i,uid){ const p=S.people[i]; if(!p||!ME.owner) return; S.people.forEach(x=>{ if(x.uid===uid) x.uid=''; }); p.uid=uid; if(uid===ME.uid) ME.pid=p.id; if(persist()){ toast(`已綁定「${p.n}」✦`); renderSettings(); shBar(); } }
+function pplUnbind(i){ const p=S.people[i]; if(!p||!ME.owner) return; p.uid=''; if(persist()) renderSettings(); }
+/* 設定頁上把帳號換成名字（名字由 claude.ai 提供，不存進資料庫） */
+async function shNames(){ if(MODE!=='shared'||!SH.user) return; const els=[...document.querySelectorAll('[data-uid]')].filter(e=>e.dataset.uid); if(!els.length) return;
+  const ps=await SH.user.profiles([...new Set(els.map(e=>e.dataset.uid))]); els.forEach(e=>{ const p=ps[e.dataset.uid]; if(e.classList.contains('who')) e.textContent=p&&p.name||'某位同事'; else e.textContent='✅ '+(p&&p.name||'已綁定'); }); }
 const live=()=>C.filter(c=>!c.deleted);
 /* 案件編號：發現日期 YYYYMMDD ＋ 當天三碼流水號，例如 20261120001、20261120002（依發現日期編碼；以前匯入的編號不改） */
 function genNo(date){ const pre=(date||today()).replace(/-/g,''); let mx=0; C.forEach(c=>{ if(String(c.no||'').startsWith(pre)){ const n=+String(c.no).slice(pre.length)||0; if(n>mx) mx=n; } }); return pre+String(mx+1).padStart(3,'0'); }
@@ -598,12 +719,12 @@ const NAV=[['list','📋','異常案件清單'],['new','➕','新增異常案件
 function nav(){ const lg=(document.querySelector('header .logo')||{}).src||'';
   $('#nav').innerHTML=`<div class="sbrand"><img src="${lg}" alt="Casevoras 標誌" width="44" height="44"><div><div class="sbn">Casevoras</div><div class="sbs">FOOD QUALITY TOOLS</div></div></div><div class="slab">工作台 WORKSPACE</div>`+
   NAV.map(([k,i,n])=>`<button class="${(page===k||(k==='new'&&page==='edit'&&cur&&cur._isNew))?'on':''}" onclick="navGo('${k}')"><span class="ic">${i}</span>${n}</button>`).join('')+
-  `<span class="spacer"></span><button onclick="openGuide()"><span class="ic">?</span>使用說明</button><div class="sfoot"><b>CASEVORAS CAPA</b><br>個人工作站・本機資料模式<br>v1.3</div>`; }
+  `<span class="spacer"></span><button onclick="openGuide()"><span class="ic">?</span>使用說明</button><div class="sfoot"><b>CASEVORAS CAPA</b><br>${MODE==='shared'?'claude.ai 共用版':'個人工作站・本機資料模式'}<br>v1.4</div>`; }
 /* 每頁共用的頁首：標題、英文小標、說明、本機資料模式、誠實提醒、麵包屑、工具按鈕（與衛生追蹤、文件追蹤一致） */
 function headHTML(title,eb,desc,crumb,tools){
   return `<div class="hcard">
-    <div class="hc-top"><div class="ptitle"><h1>${title}</h1><div class="eyebrow">${eb}</div><span class="muted">${desc}</span></div><span class="lbadge">● 本機資料模式</span></div>
-    <div class="alert" role="note"><span class="atag">重要</span><div class="a1">本機儲存 · 僅在此裝置此瀏覽器有效 · 無登入權限控管 · 請勿用無痕視窗 · 定期下載備份</div><button class="alink" onclick="openGuide()">查看使用說明</button></div>
+    <div class="hc-top"><div class="ptitle"><h1>${title}</h1><div class="eyebrow">${eb}</div><span class="muted">${desc}</span></div><span class="lbadge">${MODE==='shared'?'● claude.ai 共用版':'● 本機資料模式'}</span></div>
+    <div class="alert" role="note"><span class="atag">重要</span><div class="a1">${MODE==='shared'?SHARED_NOTE:'本機儲存 · 僅在此裝置此瀏覽器有效 · 無登入權限控管 · 請勿用無痕視窗 · 定期下載備份'}</div><button class="alink" onclick="openGuide()">查看使用說明</button></div>
     <div class="hc-bot"><div class="hcrumb">Casevoras / <b>${crumb}</b></div><div class="ptools">${tools||''}</div></div>
   </div>`; }
 const backupTools=()=>`<button class="lite" onclick="backup()" title="下載所有案件與照片的備份檔">下載備份</button><button class="lite" onclick="$('#rsGlobal').click()" title="用備份檔還原；會取代目前資料">從備份還原</button>`;
@@ -931,12 +1052,12 @@ function setF(k,v){ cur[k]=v; if(k==='qaResult'||k==='qaDate'){ if(k==='qaResult
 function markDirty(v){ if(v) dirty=true; const el=$('#dm'); if(el) el.innerHTML=dirty?'<span class="dirty">● 有尚未儲存的修改</span>':''; }
 /* t：'ph'＝異常圖片（Excel 圖片(1)(2)）；'fix'＝處理與結案照片 */
 const phArr=t=>t==='fix'?cur.fix:cur.photos;
-function drawPhotos(){ [['ph','#phbox'],['fix','#fxbox']].forEach(([t,sel])=>{ const box=$(sel); if(!box) return; const A=phArr(t);
-  box.innerHTML=A.map((p,i)=>`<div class="ph"><img data-ph="${p}" alt="${t==='fix'?'處理照片':'照片'} ${i+1}" onclick="viewPhoto('${p}')" title="點一下看大圖"><button class="x" title="刪除這張" aria-label="刪除${t==='fix'?'處理照片':'圖片'} ${i+1}" onclick="rmPhoto(${i},'${t}')">✕</button>
-    <div class="cap"><span>${t==='fix'?`處理 ${i+1}`:i<2?`圖片(${i+1})`:`其他 ${i+1}`}</span>${i>0?`<button title="往前移" aria-label="往前移" onclick="movePh(${i},'${t}')">◀</button>`:''}</div></div>`).join('')||(t==='fix'?'<span class="small muted">還沒有處理照片</span>':'');
+function drawPhotos(){ [['ph','#phbox'],['fix','#fxbox']].forEach(([t,sel])=>{ const box=$(sel); if(!box) return; const A=phArr(t), ro=!canEditMain(cur);
+  box.innerHTML=A.map((p,i)=>`<div class="ph"><img data-ph="${p}" alt="${t==='fix'?'處理照片':'照片'} ${i+1}" onclick="viewPhoto('${p}')" title="點一下看大圖">${ro?'':`<button class="x" title="刪除這張" aria-label="刪除${t==='fix'?'處理照片':'圖片'} ${i+1}" onclick="rmPhoto(${i},'${t}')">✕</button>`}
+    <div class="cap"><span>${t==='fix'?`處理 ${i+1}`:i<2?`圖片(${i+1})`:`其他 ${i+1}`}</span>${i>0&&!ro?`<button title="往前移" aria-label="往前移" onclick="movePh(${i},'${t}')">◀</button>`:''}</div></div>`).join('')||(t==='fix'?'<span class="small muted">還沒有處理照片</span>':'');
   fillPhotos(box); }); }
 async function addPhotos(inpEl,t){ const files=[...inpEl.files]; inpEl.value=''; await addPhotoFiles(files,t); }
-async function addPhotoFiles(files,t){ if(!files.length||!cur) return 0; let bad=0, n=0; const A=phArr(t);
+async function addPhotoFiles(files,t){ if(!files.length||!cur||!canEditMain(cur)) return 0; let bad=0, n=0; const A=phArr(t);
   for(const f of files){ if(!/^image\//.test(f.type)){bad++;continue;} try{ const data=await compress(f), id='ph_'+newId(); await PDB.put(id,data); PHC[id]=data; A.push(id); cur._added.push(id); n++; }catch(e){ bad++; } }
   /* 附了處理照片、處理辦法還空白 → 自動填「如附件」（可以再改） */
   if(t==='fix'&&n&&!String(cur.method||'').trim()){ cur.method='如附件'; const el=$('#f_method'); if(el) el.value=cur.method; toast('已附上處理照片，處理辦法自動填「如附件」 ✦'); }
@@ -1022,26 +1143,32 @@ function listGuide(){ return guideBox('list','異常案件清單使用說明',
   gS(4,'排序',`<span class="small">排序：</span>${gIn('緊急程度（預設） ▾')}${gN(1)}<span class="small">→ 發現日期：新 → 舊</span>`,
     `<p>預設依<b>緊急程度</b>排：逾期未結 → 即將到期 → 其他，最急的在最上面。</p><p>表格上方的「排序」選單${gN(1)}可以改成<b>發現日期（新 → 舊／舊 → 新）</b>、案件編號、預計完成日期，看這一次用。<b>重新打開網頁，或點左邊的「異常案件清單」，就會回到緊急程度（預設）</b>；從案件按「返回」回清單時，維持剛剛選的排序。</p><p>電腦版也可以直接點表格的<b>欄位標題</b>排序，再點一次反過來。</p>`)+
   gS(5,'點一列直接編輯',`${gIn('← 返回')}<span class="gin" style="color:#b42318">刪除</span>${gBtn('儲存')}`,
-    `<p>點任一列（手機是點卡片）會<b>直接打開編輯表單</b>，改完按最下面的「儲存」。</p><p>儲存後會回到清單。<b>點清單上的小圖可以看大圖</b>（不會進入編輯），同一件有兩張以上用 ◀ ▶ 或鍵盤左右鍵切換，Esc 關閉。看大圖時按住 <b>Ctrl＋滾輪</b>可以<b>放大縮小</b>（以滑鼠位置為中心，最大 800%），放大後按住拖曳移動，點兩下放大／還原；手機用上方 <b>＋ －</b> 或兩指捏合，「還原」回到原本大小。圖片下方有 <span class="fxl" style="cursor:default">📎 處理 2</span> 的，表示有附<b>處理與結案照片</b>，點一下就能看。上方「刪除」會先問一次，再移到「最近刪除」，30 天內都能救回來。</p>`)+
+    `<p>點任一列（手機是點卡片）會<b>直接打開表單</b>（跟紙本「異常矯正與處理記錄表」一樣的五段），改完按最下面的「儲存」；表單上方可以 ⬇ PDF、⬇ Word 匯出這一件。共用版裡別人開立的案件會是唯讀（🔒），品研人員只能填第五段。</p><p>儲存後會回到清單。<b>點清單上的小圖可以看大圖</b>（不會進入編輯），同一件有兩張以上用 ◀ ▶ 或鍵盤左右鍵切換，Esc 關閉。看大圖時按住 <b>Ctrl＋滾輪</b>可以<b>放大縮小</b>（以滑鼠位置為中心，最大 800%），放大後按住拖曳移動，點兩下放大／還原；手機用上方 <b>＋ －</b> 或兩指捏合，「還原」回到原本大小。圖片下方有 <span class="fxl" style="cursor:default">📎 處理 2</span> 的，表示有附<b>處理與結案照片</b>，點一下就能看。上方「刪除」會先問一次，再移到「最近刪除」，30 天內都能救回來。</p>`)+
   gS(6,'從 Excel 匯入、匯出 Excel',`${gIn('從 Excel 匯入')}${gN(1)}${gIn('下載匯入範本')}${gN(2)}</div><div class="gx-row">${gBtn('匯出 Excel')}${gN(3)}${gIn('2026 年 ▾')}${gIn('11 月 ▾')}</div><div class="gx-row"><span class="gin" style="background:#fff6df;border-color:#e8d27a">☑ 已勾選 3 件　📤 匯出勾選的 3 件</span>`,
     `<p>按上方「從 Excel 匯入」${gN(1)}，會先看到<b>匯入表格要放哪些欄位</b>：案件編號、發現日期、工作站、品項、廠商、批號、效期、異常、圖片(1)、圖片(2)、備註、處理辦法、結案日期、分類一、分類二。不確定就按「下載匯入範本」${gN(2)}照著填。</p><p>匯入只會<b>新增</b>，不會覆蓋原本的案件；分好幾個檔案匯入也可以，重複的會自動略過。</p><p>「<b>匯出 Excel</b>」${gN(3)}有三種：<b>勾選匯出</b>（在清單最左邊打勾，表格上方會出現「📤 匯出勾選的 N 件」，表頭的勾選框可以全選），<b>選期間匯出</b>（選年度，例如 2026 年；也可以再選月份，例如 2026 年 11 月，依發現日期、已結案和未結案都會匯出），或<b>匯出目前清單上篩出來的</b>（例：2026 年、未結案、打漿組）。格式跟原本的「事件記錄表」一樣：第一列標題、15 欄表頭、分類一黃底、分類二藍底，<b>圖片(1)、圖片(2) 直接放在格子裡</b>；有附<b>處理與結案照片</b>的，會在最右邊多出「處理照片(1)、(2)…」欄，照片也放在格子裡（「圖片清晰度」選<b>清晰</b>會放原圖，在 Excel 把圖片拉大或按右鍵「另存成圖片」都清楚；選<b>一般</b>檔案較小），日期是 Excel 日期格式，A4 橫印、每頁都有表頭，依發現日期排序。匯出的檔案也可以再用「從 Excel 匯入」讀回來（編號重複的會略過）。</p>`)+
   gS(7,'電腦和手機',`<span class="small">電腦：表格　手機：卡片</span>`,
     `<p>電腦版表格最左邊、手機版卡片左上角有<b>勾選框</b>，勾起來可以匯出；點勾選框不會打開編輯。</p><p>電腦看到的是表格，表頭跟 Excel 同一個順序，最後多了「預計完成日期」和「狀態」；欄寬固定，一般螢幕一頁就看得完。每一列看最右邊的<b>狀態</b>標籤：<span class="st over">逾期未結</span>、<span class="st soon">即將到期</span>…。手機會自動改成卡片，左邊的色條代表一樣的意思。</p>`)); }
 function formGuide(){ return guideBox('form','新增／編輯案件使用說明',
-  gS(1,'最少要填什麼',`${gIn('發現日期 *')}<span class="small">＋</span>${gIn('產品品項')}<span class="small">或</span>${gIn('異常描述')}`,
-    `<p>只有<b>發現日期</b>必填，另外「產品品項」或「異常描述」至少填一個。其他欄位可以先空白，之後再回來補。</p><p><b>案件編號</b>：新增時會<b>自動帶出</b>，改發現日期會跟著變；也可以自己改（例如照 Excel 的編號），自己改過就不會再自動換。編號規則是<b>發現日期 YYYYMMDD＋三碼流水號</b>，例如 11/20 發現的第 1 件是 20261120001、第 2 件是 20261120002，依「發現日期」那天編。以前匯入的編號不會改。編號不能跟別的案件重複。</p>`)+
-  gS(2,'跟 Excel 一樣的格子',`${gBtn('A')}<span class="small">案件編號～效期</span>${gBtn('B')}<span class="small">異常、圖片(1)(2)</span>${gBtn('C')}<span class="small">備註～分類二＋預計完成日期</span>`,
-    `<p>表單欄位的順序跟 Excel 一樣：案件編號、發現日期、工作站、<b>產品品項</b>、廠商、批號、<b>有效日期</b>、<b>異常描述</b>、圖片(1)、圖片(2)、備註、處理辦法、結案日期、分類一、分類二；只多一格<b>預計完成日期</b>（藍底）。其中產品品項＝Excel 的「品項」、有效日期＝「效期」、異常描述＝「異常」。</p><p>廠商可以從下拉選，也可以直接打字，打過的會自動加進常用選項；<b>工作站、分類二用點選，而且可以選兩個以上</b>（見第 6 步）。</p>`)+
-  gS(3,'加照片、貼上、刪除',`<span class="gdonut" style="border-radius:6px;-webkit-mask:none;mask:none;background:#cfe3d6;width:40px;height:30px"></span><span class="gin">＋ 加入照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 直接按 Ctrl+V 貼上</span>${gN(2)}`,
-    `<p>「＋ 加入照片」${gN(1)}選照片；電腦上截圖或複製圖片後，<b>在表單任何地方直接按 Ctrl+V</b> 就能貼上，不用先點虛線框（剛點過「C. 處理與結案」的話，會貼到處理照片，見第 4 步）${gN(2)}；也可以把照片拖進虛線框。游標在文字欄位、剪貼簿裡又有文字時（例如從 Excel 複製），會照常貼文字。</p><p><b>點照片看大圖</b>，看大圖時 <b>Ctrl＋滾輪</b>可以放大縮小、按住拖曳移動（手機用 ＋ － 或兩指捏合），手寫的矯正單也看得清楚；要刪掉就點照片右上角的 <b>✕</b>（按「儲存」才會真的刪除，按「取消」可以復原）。前 2 張就是 Excel 的<b>圖片(1)、圖片(2)</b>，按 ◀ 調整順序。照片只存在這台電腦的瀏覽器裡。</p>`)+
-  gS(4,'處理與結案也能附照片',`<span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 點這裡後 Ctrl+V</span>${gN(2)}`,
-    `<p>在「C. 處理與結案」的<b>處理辦法</b>下面，按「📎 附加照片」${gN(1)}就能附上處理過程、改善後、矯正單、回覆單等照片，<b>張數不限</b>。</p><p>也可以<b>先點一下 C 區塊</b>（例如點處理辦法的格子或虛線框${gN(2)}）再按 <b>Ctrl+V</b>，截圖就會貼到處理照片；點 A、B 區塊後按 Ctrl+V，則是貼到異常的圖片(1)(2)。刪除一樣點右上角 ✕。</p><p>附上處理照片時，如果<b>處理辦法還是空白，會自動填「如附件」</b>，不用自己打字；已經有寫內容的不會被蓋掉，自動填的字也可以再改。</p><p><b>匯出 Excel</b> 時，處理照片會放在表格<b>最右邊</b>的「處理照片(1)、處理照片(2)…」欄（有幾張就幾欄；原本的 15 欄和圖片(1)、圖片(2) 都不變），這個檔案再匯入也讀得回來。處理照片也會跟著「下載備份」；清單上會顯示「📎 處理 N」，點一下就能看。</p>`)+
-  gS(5,'日期決定狀態',`${gIn('預計完成日期')}<span class="small">→</span>${gBadge('即將到期','soon')}${gBadge('逾期未結','over')}<br>${gIn('結案日期')}<span class="small">→</span>${gBadge('已結案','done')}`,
-    `<p><b>預計完成日期</b>預設是發現日期＋15 天（改發現日期會跟著變，也可以自己改）。到期前 3 天會變「即將到期」，過了還沒結案會變「逾期未結」。</p><p>填了<b>結案日期</b>，狀態就會變成「已結案」，旁邊的<b>處理天數</b>會自動算出發現日期到結案日期幾天（<b>工作天</b>：發現日期隔天起算，只算週一～週五，也不算「設定與資料」裡的公司休假日。例：11/2（一）發現、11/13（五）結案＝9 個工作天；同一天結案＝0；還沒結案就顯示已經過幾個工作天）；清單的結案日期下面也會顯示工作天數。結案日期、預計完成日期都不能早於發現日期。</p>`)+
-  gS(6,'工作站、分類二可以選兩個以上',`${gBtn('✓ 打漿組')}${gIn('包裝組')}${gBtn('✓ 倉儲組')}</div><div class="gx-row">${gBtn('✓ 天然異物')}${gBtn('✓ 規格不符')}${gIn('風味口感不良')}</div><div class="gx-row">${gIn('其它：自己打字')}<span class="small">☑ 也加入常用</span>${gIn('＋ 加入')}`,
-    `<p><b>工作站</b>：點選常用的，可以選兩個以上（例：打漿組、倉儲組），再點一次取消。不在清單上的，在「其它」自己打字按「＋ 加入」。</p><p><b>分類二（異常原因）</b>：一件有多個問題時都點起來（例：天然異物、規格不符）；清單上沒有的原因，在「其它異常原因」自己打字按「＋ 加入」。<b>規格不符</b>可為數量／重量／配方。</p><p>勾「也加入常用選項」，下次就能直接點。統計時，兩個工作站、兩個原因都會<b>各算一件</b>。</p>`)+
-  gS(7,'儲存',`${gBtn('儲存')}${gIn('取消')}<span class="dirty small">● 有尚未儲存的修改</span>`,
-    `<p>儲存按鈕固定在畫面最下面。改了東西還沒存，會顯示「● 有尚未儲存的修改」；這時離開頁面，系統會先問你確定要離開嗎。儲存後會回到清單（從統計分析點進來的就回到統計分析）。編輯舊案件時，上方有「刪除」。</p>`)); }
+  gS(1,'最少要填什麼',`${gIn('開立日期 *')}<span class="small">＋</span>${gIn('異常品名')}<span class="small">或</span>${gIn('異常描述')}`,
+    `<p>只有<b>開立日期</b>必填，另外「異常品名」或「異常描述」至少填一個。其他欄位可以先空白，之後再回來補。</p><p><b>案件編號</b>（表單右上角）：新增時會<b>自動帶出</b>，改開立日期會跟著變；也可以自己改，自己改過就不會再自動換。規則是<b>開立日期 YYYYMMDD＋三碼流水號</b>，例如 11/20 的第 1 件是 20261120001。以前匯入的編號不會改，編號不能重複。</p>`)+
+  gS(2,'跟紙本「異常矯正與處理記錄表」一樣',`${gBtn('一')}<span class="small">基本資料</span>${gBtn('二')}<span class="small">異常類別</span>${gBtn('三')}<span class="small">描述與緊急處置</span></div><div class="gx-row">${gBtn('四')}<span class="small">原因分析與改善</span>${gBtn('五')}<span class="small">效果確認（品研）</span>`,
+    `<p>表單照紙本的五段排：一、異常基本資料；二、異常類別；三、異常描述與緊急處置；四、原因分析與改善回復；五、效果確認與結案。</p><p>跟清單、Excel 的對應：<b>責任歸屬＝分類一</b>、<b>異常類別＝分類二</b>、異常品名＝產品品項、開立日期＝發現日期、權責單位＝工作站（廠內）、供應商＝廠商、<b>矯正／預防再發措施＝處理辦法</b>、確認日期（有效）＝結案日期。清單和匯出 Excel 還是原本的 15 欄。</p><p>以前的舊欄位（矯正措施、預防措施、改善進度…）有資料的話，會唯讀顯示在「其他（舊欄位）」，不會不見。</p>`)+
+  gS(3,'用點的，以快為主',`${gBtn('☑ 供應商')}${gIn('☐ 廠內異常')}</div><div class="gx-row">${gBtn('☑ 隔離')}${gBtn('☑ 退貨')}${gIn('☐ 報廢')}`,
+    `<p>有 ☐ 的地方點一下就勾 ☑，再點一次取消：責任歸屬、異常環節、緊急處置、供應商回復、原因分析（人、機、料、法、環）、確認結果。可以複選的（異常類別、緊急處置、原因分析…）會一起算。</p><p>沒有的選項在旁邊「其它」格子自己打字。<b>權責單位</b>點常用的工作站（可以選兩個以上）；<b>供應商</b>可以從清單選或直接打字，打過的會自動加進常用。開立人員、簽名欄的名字可以從「👥 人員設定」的名單選。</p>`)+
+  gS(4,'異常照片：放在異常描述旁邊',`<span class="gdonut" style="border-radius:6px;-webkit-mask:none;mask:none;background:#cfe3d6;width:40px;height:30px"></span><span class="gin">＋ 加入照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 Ctrl+V 貼上</span>${gN(2)}`,
+    `<p>照片跟紙本一樣，放在<b>三、異常描述</b>的同一格（圖片(1)、圖片(2)）。按「＋ 加入照片」${gN(1)}、拖進虛線框，或截圖後<b>在表單任何地方按 Ctrl+V</b>${gN(2)}（剛點過第四段的話會貼到處理照片）。</p><p><b>點照片看大圖</b>：Ctrl＋滾輪放大縮小、按住拖曳、點兩下放大／還原（手機用 ＋ － 或兩指捏合）。刪除點照片右上角 ✕，按「儲存」才會真的刪除。</p>`)+
+  gS(5,'處理照片、附件（PDF 也可以）',`<span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加照片</span><span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加檔案（PDF／圖片）</span>`,
+    `<p>第四段「矯正／預防再發措施」下面按 <b>📎 附加照片</b>，附處理過程、改善後的照片，張數不限；處理辦法空白時會自動填「如附件」。</p><p>供應商回覆單、簽核過的 PDF，用 <b>📎 附加檔案（PDF／圖片）</b>附在這件案件裡（每個檔案 20 MB 以內），<b>原始檔留在案件上</b>，對方不能說沒有；點檔名可以看、可以下載。匯出 PDF、Word 時，處理照片和附件（PDF 每一頁）會放在最後面的「附件」頁。</p>`)+
+  gS(6,'簽名欄：名字、簽名圖、日期時間',`<span class="small">負責人員：</span>${gIn('作業員 A')}${gBtn('✍ 簽名圖')}<span class="small">🕒 2026/12/9 14:05</span>`,
+    `<p>負責人員、部門主管（第四段）、單位主管、複查人員（第五段）都可以打名字，也可以放<b>電子簽名圖</b>：按「✍ 簽名圖」選簽名的圖片或 <b>PDF</b>（例如對方簽好回傳的檔案），用滑鼠<b>框出簽名的位置</b>，可以勾「去掉白底」，選要放到哪一欄。原本的檔案也會一起附在案件上當證明。</p><p>按「儲存」時，<b>有改到的那一段</b>，簽名欄會自動記下<b>日期、時間</b>；沒改到的維持原本的時間。</p>`)+
+  gS(7,'第五段：確認結果＝結案',`${gBtn('☑ 有效')}${gIn('確認日期')}<span class="small">→</span>${gBadge('已結案','done')}`,
+    `<p>確認結果選<b>「有效」並填確認日期</b>，這件就是<b>已結案</b>（結案日期＝確認日期，選有效時會自動帶今天）；「無效」「追蹤中」不算結案。</p><p><b>預計完成日期</b>（系統欄位）預設開立日期＋15 天，到期前 3 天變「即將到期」，過了沒結案變「逾期未結」。<b>處理天數</b>自動算<b>工作天</b>（隔天起算、只算週一～週五、不算公司休假日）。</p>`)+
+  gS(8,'匯出 PDF、Word、通知',`${gIn('⬇ PDF')}${gIn('⬇ Word')}${gIn('✉ 通知')}`,
+    `<p>已存過的案件，上方有 <b>⬇ PDF</b>、<b>⬇ Word</b>：照「異常矯正與處理記錄表」的格式產生，含照片、勾選、簽名（名字、簽名圖、日期時間），最下面有文件編號、版次、頁次（位置在「設定與資料 → 📄 表單頁尾」設定）。匯出的是<b>上次儲存</b>的內容。第一次產生 PDF 需要網路下載工具。</p><p><b>✉ 通知</b>會用你電腦的 Email 程式開一封寫好的信，收件人從人員設定的 Email 勾選，確認後自己按寄出。</p>`)+
+  gS(9,'誰可以改',`<span class="small">🔒 開立人員：一～四段</span></div><div class="gx-row"><span class="small">🔒 品研人員：第五段</span>`,
+    `<p><b>claude.ai 共用版</b>：每個人要先在「設定與資料」選自己是誰，擁有者確認後綁定。<b>案件開立之後，一～四段只有開立人員能改</b>；<b>第五段只有品研人員能填</b>，其他人看得到但改不了（格子是灰的）。頁面擁有者可以修改全部。</p><p><b>網址版（本機）</b>沒有登入，坐在這台電腦前的人都能改，所以不會鎖。</p>`)+
+  gS(10,'儲存',`${gBtn('儲存')}${gIn('取消')}<span class="dirty small">● 有尚未儲存的修改</span>`,
+    `<p>儲存按鈕固定在畫面最下面。改了還沒存會顯示「● 有尚未儲存的修改」，離開前系統會先問你。儲存後回到清單（從統計分析點進來的就回到統計分析）。編輯舊案件時，上方有「刪除」。</p>`)); }
 function trashGuide(){ return guideBox('trash','最近刪除使用說明',
   gS(1,'刪除的案件會先放這裡',`<span class="small">保留 <b>30 天</b>・剩 12 天</span>`,
     `<p>在案件裡按「刪除」，不會馬上消失，會先移到這裡保留 30 天，按錯了還能救回來。超過 30 天的會在下次打開系統時永久刪除，照片一起刪除。</p>`)+
@@ -1062,8 +1189,11 @@ function settingsGuide(){ return guideBox('settings','設定與資料使用說�
     `<p>「下載備份」${gN(1)}會存成一個檔案（CAPA_backup_日期.json），裡面有全部案件、照片、分類和常用選項，包含「最近刪除」裡的。請存到<b>這台電腦以外的地方</b>，例如公司雲端硬碟或隨身碟。</p><p>「從備份還原」${gN(2)}會<b>取代</b>這台電腦目前所有資料，按之前會再問一次。換電腦時也是用這個方法搬資料。</p><p><b>備份和匯出不一樣</b>：「下載備份」是給系統自己還原用的完整檔案（含照片、常用選項、休假日、最近刪除）；要給主管看或歸檔的表格，請到清單頁按「<b>匯出 Excel</b>」。</p>`)+
   gS(5,'從 Excel 匯入（匯出在清單頁）',`${gBtn('從 Excel 匯入（.xlsx）')}${gN(1)}${gIn('下載匯入範本')}${gN(2)}`,
     `<p>按「從 Excel 匯入」${gN(1)}，先看匯入表格說明，再選 .xlsx 檔；系統會先列出「Excel 欄名 → 系統欄位」和可以匯入幾件，確認後才存。清單頁上方也有同一個按鈕。</p><p>欄名只看<b>括號、冒號外面的字</b>，例如「品項」→產品品項、「效期（或校期）」→有效日期、「異常」→異常描述、「圖片(1)」「圖片(2)」→圖片 2 格；工作站會自動統一名稱，分類二一格寫兩個原因（用「、」隔開）也會分開記錄。案件編號照 Excel，重複的會略過；沒填發現日期就用當天。匯入只會<b>新增</b>，分好幾個檔案匯入也不會覆蓋原本的案件。不確定格式就按「下載匯入範本」${gN(2)}。</p><p>要<b>匯出</b>成 Excel（事件記錄表格式），到「異常案件清單」上方按「匯出 Excel」：可以選年度、年度＋月份、目前清單，或在清單最左邊打勾只匯出勾選的案件。匯出的檔案也能再從這裡匯入回來。</p>`)+
-  gS(6,'資料存在哪裡',`<span class="small" style="color:#8a1c12;font-weight:700">本機儲存 · 僅在此裝置此瀏覽器有效</span>`,
-    `<p>所有資料只存在<b>這台電腦、這個瀏覽器</b>：換電腦、換瀏覽器、用無痕視窗都看不到；清除瀏覽資料會全部消失。</p><p>沒有登入和權限控管，請用電腦的開機密碼保護。下面會顯示目前用了多少空間。</p>`)); }
+  gS(6,'👥 人員設定、📄 表單頁尾',`${gIn('王小明')}${gIn('品研人員')}${gIn('品研課')}${gIn('Email')}</div><div class="gx-row"><span class="small">文件編號</span>${gBtn('靠左')}<span class="small">版次</span>${gBtn('置中')}<span class="small">頁次</span>${gBtn('靠右')}`,
+    `<p><b>👥 人員設定</b>：名字（隨時可以改）、身分（開立人員、品研人員、部門主管…）、單位、Email（「✉ 通知」用）。表單上的開立人員、簽名欄可以從這份名單選。</p><p><b>📄 表單頁尾</b>：匯出 PDF、Word 時最下面的<b>文件編號、版次、頁次</b>，可以各自選<b>靠左、置中、靠右</b>，表單名稱也可以改；下面有預覽。</p>`)+
+  gS(7,'資料存在哪裡',MODE==='shared'?`<span class="small" style="color:#1a3a6b;font-weight:700">☁ claude.ai 共用版</span>`:`<span class="small" style="color:#8a1c12;font-weight:700">本機儲存 · 僅在此裝置此瀏覽器有效</span>`,
+    MODE==='shared'?`<p>資料存在<b>這個 claude.ai 頁面的共用資料庫</b>，被分享、而且有「可以使用」權限的同事都看得到。右下角狀態列會顯示你的身分和「✓ 已同步」。</p><p><b>第一次使用</b>：擁有者先在「👥 人員設定」把大家的名字、身分加好；同事打開頁面後在這裡選「你是誰？」送出申請，擁有者在「身分綁定」按「確認綁定」。綁定後：開立的案件只有本人能改一～四段、品研人員才能填第五段；<b>擁有者可以修改全部</b>，常用選項、人員也只有擁有者能改。</p><p>「從備份還原」在共用版是<b>加入</b>（已經有的案件略過），可以把網址版的備份搬進來；搬進來的案件算在搬的人名下。</p>`
+    :`<p>所有資料只存在<b>這台電腦、這個瀏覽器</b>：換電腦、換瀏覽器、用無痕視窗都看不到；清除瀏覽資料會全部消失。</p><p>沒有登入和權限控管，請用電腦的開機密碼保護。下面會顯示目前用了多少空間。要多人一起用、鎖定開立人員和品研人員，請用 claude.ai 共用版。</p>`)); }
 /* ============ 統計分析（月／季／年），版面比照衛生追蹤 ============ */
 let stV='month', stY=null, stM=null, stQ=null, STB=[];
 const lastDay=(y,m)=>new Date(y,m,0).getDate();
@@ -1593,7 +1723,7 @@ async function purgeExpired(){ const lim=addDays(today(),-30), gone=C.filter(c=>
 /* ============ 設定：分類與常用選項 ============ */
 function renderSettings(){ page='settings'; nav();
   $('#app').innerHTML=`${headHTML('設定與資料','SETTINGS &amp; DATA','設定常用資料（工作站、廠商、分類），以及匯入、備份與還原。','設定與資料',backupTools())}
-   <div class="note">把常用的工作站、廠商、分類加進來，填案件時就能直接點選或用下拉選單選。常用選項只存在此裝置此瀏覽器，「下載備份」會一起備份。<b>刪除選項不會改到已經存好的案件</b>；「編輯」改名時，用到這個名稱的案件會一起改。</div>
+   <div class="note">把常用的工作站、廠商、分類加進來，填案件時就能直接點選或用下拉選單選。${MODE==='shared'?(ME.owner?'共用版的常用選項大家一起用，只有頁面擁有者能修改；':'<b>共用版的常用選項、人員只有頁面擁有者能修改</b>，你在這裡改的不會存；'):'常用選項只存在此裝置此瀏覽器，'}「下載備份」會一起備份。<b>刪除選項不會改到已經存好的案件</b>；「編輯」改名時，用到這個名稱的案件會一起改。</div>
    ${peopleCard()}${docCard()}
    <div class="ogrid4">${['stations','vendors','cat1','cat2'].map(optCard).join('')}${holCard()}</div>
    ${impCard()}
@@ -1601,12 +1731,11 @@ function renderSettings(){ page='settings'; nav();
      <div class="row"><button class="pri" onclick="backup()">下載備份（含照片）</button><button onclick="$('#rsIn').click()">從備份還原</button><input type="file" id="rsIn" accept=".json" hidden onchange="restore(this)"></div>
      <div class="small muted" style="margin-top:8px" id="usage">正在計算使用空間…</div>
      <ul class="small" style="margin:8px 0 0;padding-left:18px">
-       <li><b>本機儲存 · 僅在此裝置此瀏覽器有效。</b>換電腦、換瀏覽器、用無痕視窗都看不到；清除瀏覽資料會讓案件和照片全部消失，且無法復原。</li>
-       <li>請定期「下載備份」，把備份檔存在這台電腦以外的地方（公司雲端硬碟、隨身碟）。</li>
-       <li>沒有登入與權限控管：坐在這台電腦前的人都能看到、修改。請用電腦本身的開機密碼保護。</li>
-       <li>這是公司內部資料，是否可以存在這台電腦的瀏覽器裡，請依公司規定。</li></ul></div>
+       ${MODE==='shared'?SHARED_LI:LOCAL_LI}</ul></div>
    ${settingsGuide()}`;
-  if(navigator.storage&&navigator.storage.estimate) navigator.storage.estimate().then(e=>{ const el=$('#usage'); if(el) el.textContent=`這個網站目前用了約 ${(e.usage/1048576).toFixed(1)} MB（瀏覽器允許約 ${(e.quota/1048576/1024).toFixed(1)} GB）。`; }).catch(()=>{});
+  shNames();
+  if(MODE==='shared'){ const el=$('#usage'); if(el) el.textContent=`共用資料庫：${live().length} 件案件、${Object.keys(SH.BU).length} 個照片／附件。`; }
+  else if(navigator.storage&&navigator.storage.estimate) navigator.storage.estimate().then(e=>{ const el=$('#usage'); if(el) el.textContent=`這個網站目前用了約 ${(e.usage/1048576).toFixed(1)} MB（瀏覽器允許約 ${(e.quota/1048576/1024).toFixed(1)} GB）。`; }).catch(()=>{});
   else { const el=$('#usage'); if(el) el.textContent=''; } }
 
 /* ============ 常用選項（跟衛生追蹤一樣：↑ ↓ 編輯 刪除、新增） ============ */
@@ -1623,7 +1752,7 @@ function peopleCard(){ const P=S.people||[], ro=!canSettings();
      <td><select ${ro?'disabled':''} onchange="pplSet(${i},'role',this.value)">${ROLES.map(r=>`<option ${r===x.role?'selected':''}>${r}</option>`).join('')}</select></td>
      <td><input value="${esc(x.unit)}" ${ro?'disabled':''} onchange="pplSet(${i},'unit',this.value)" placeholder="例：品研課"></td>
      <td><input type="email" value="${esc(x.email)}" ${ro?'disabled':''} onchange="pplSet(${i},'email',this.value)" placeholder="name@example.com"></td>
-     ${MODE==='shared'?`<td class="small" data-uid="${esc(x.uid)}">${x.uid?'✅ 已綁定':'—'}</td>`:''}
+     ${MODE==='shared'?`<td class="small" style="white-space:nowrap"><span data-uid="${esc(x.uid)}">${x.uid?'✅ 已綁定':'—'}</span>${x.uid&&ME.owner?` <button class="sm" onclick="pplUnbind(${i})">解除</button>`:''}</td>`:''}
      <td style="white-space:nowrap">${ro?'':`<button class="sm" onclick="pplMove(${i},-1)" ${i?'':'disabled'} aria-label="上移">↑</button><button class="sm" onclick="pplMove(${i},1)" ${i<P.length-1?'':'disabled'} aria-label="下移">↓</button><button class="sm" onclick="pplDel(${i})">刪除</button>`}</td></tr>`).join('')||`<tr><td colspan="6" class="small muted">還沒有人員，按下面「＋ 新增人員」。</td></tr>`}
    </tbody></table></div>
    ${ro?'<div class="small muted" style="margin-top:6px">只有擁有者可以修改人員設定。</div>':`<div class="row" style="margin-top:8px"><button class="pri" onclick="pplAdd()">＋ 新增人員</button></div>`}
@@ -1684,7 +1813,6 @@ async function optEdit(k,i){ const old=onm(k,i), cnt=optUse(k,old); let v=await 
   if(isCat(k)) S[k][i].n=v; else S[k][i]=v;
   C.forEach(c=>{ if(k==='stations'){ const t=stTok(c.station); if(t.includes(old)) c.station=stJoin(t.map(x=>x===old?v:x)); } else if(k==='cat2'){ const t=c2Tok(c.cat2); if(t.includes(old)) c.cat2=[...new Set(t.map(x=>x===old?v:x))].join('、'); } else { const f=k==='vendors'?'vendor':k; if(c[f]===old) c[f]=v; } });
   if(!persist()){ C=JSON.parse(oC); S=JSON.parse(oS); return; } renderSettings(); toast('已改名 ✦'); }
-function claimBox(){ return ''; }
 /* ============ 單一案件匯出：PDF、Word（照「異常矯正與處理記錄表」格式） ============ */
 const ckBox=(opts,v)=>{ const sel=tok(v,opts); return [...opts,...sel.filter(x=>!opts.includes(x))].map(o=>(sel.includes(o)?'■':'□')+o).join('　'); };
 /* 表單內容整理成一列一列（PDF、Word 共用） */
@@ -1837,12 +1965,25 @@ async function backup(){ toast('正在打包備份…'); const photos={}; const 
   const blob=new Blob([JSON.stringify({app:'casevoraCAPA',version:1,exportedAt:new Date().toISOString(),cases:C,settings:S,photos})],{type:'application/json'});
   download(blob,`CAPA_backup_${today()}.json`); }
 function cleanSig(g){ const o={}; Object.keys(SIGS).forEach(k=>{ const x=g&&g[k]; o[k]={n:String(x&&x.n||'').slice(0,40),at:String(x&&x.at||'').slice(0,40),img:/^ph_[\w-]{1,40}$/.test(String(x&&x.img||''))?x.img:'',by:String(x&&x.by||'').slice(0,80)}; }); return o; }
+function cleanCases(L){ return L.map(c=>{ const o={id:String(c.id),no:String(c.no||'').slice(0,30),photos:(Array.isArray(c.photos)?c.photos:[]).filter(p=>/^ph_[\w-]{1,40}$/.test(String(p))),fix:(Array.isArray(c.fix)?c.fix:[]).filter(p=>/^ph_[\w-]{1,40}$/.test(String(p))),atts:(Array.isArray(c.atts)?c.atts:[]).filter(a=>a&&/^ph_[\w-]{1,40}$/.test(String(a.id))).map(a=>({id:String(a.id),name:String(a.name||'附件').slice(0,120),type:/^(application\/pdf|image\/[\w.+-]+)$/.test(String(a.type))?String(a.type):'application/octet-stream',size:+a.size||0,at:String(a.at||'')})),sig:cleanSig(c.sig),createdAt:String(c.createdAt||''),updatedAt:String(c.updatedAt||'')};
+    FIELDS.forEach(k=>o[k]=String(c[k]??'')); if(c.deleted){ o.deleted=true; o.deletedAt=/^\d{4}-\d{2}-\d{2}$/.test(String(c.deletedAt))?c.deletedAt:today(); } return o; }) }
+/* 共用版的還原＝「加入」：已經有的案件（同一個 id 或同一個編號）略過，不蓋掉別人的資料 */
+async function restoreShared(d){ if(!ME.uid) return say('目前沒有登入 claude.ai，不能加入資料。');
+  const have=new Set(C.map(c=>c.id)), nos=new Set(C.map(c=>String(c.no))), add=cleanCases(d.cases).filter(c=>!have.has(c.id)&&!nos.has(String(c.no)));
+  const wantS=ME.owner&&d.settings&&(await ask('要不要也套用備份檔裡的設定（常用選項、人員、公司休假日、頁尾）？\n選「取消」只加入案件。','也套用設定'));
+  if(!add.length&&!wantS) return say('備份檔裡的案件這裡都已經有了，沒有要加入的。');
+  if(add.length&&!(await ask(`要加入 ${add.length} 件案件（已經有的 ${d.cases.length-add.length} 件會略過）。\n加入的案件會算在你名下（你是開立這些資料的人）。確定嗎？`,'加入'))) return;
+  toast('正在上傳照片…'); const need=new Set(add.flatMap(allPh));
+  for(const [id,v] of Object.entries(d.photos||{})){ if(need.has(id)&&/^ph_[\w-]{1,40}$/.test(id)&&/^data:(image\/|application\/pdf)/.test(String(v))){ await PDB.put(id,v); PHC[id]=v; } }
+  add.forEach(c=>{ c._owner=ME.uid; C.push(upgradeCase(c)); });
+  if(wantS) S=fixS(Object.assign(defaultS(),d.settings||{}));
+  if(persist()){ toast(`已加入 ${add.length} 件 ✦`); page='list'; renderList(); } }
 async function restore(inp){ const f=inp.files[0]; inp.value=''; if(!f) return; let d;
   try{ d=JSON.parse(await f.text()); if(!d||d.app!=='casevoraCAPA'||!Array.isArray(d.cases)) throw 0; }catch(e){ await say('無法讀取：這不是本系統的備份檔。'); return; }
   const ok=d.cases.every(c=>c&&/^[\w-]{1,40}$/.test(String(c.id))&&/^\d{4}-\d{2}-\d{2}$/.test(String(c.date||''))); if(!ok){ await say('無法還原：備份檔內有格式不正確的案件。'); return; }
+  if(MODE==='shared') return restoreShared(d);
   if(!(await ask(`備份檔內有 ${d.cases.filter(c=>!c.deleted).length} 件案件、${Object.keys(d.photos||{}).length} 張照片。\n還原會「取代」這台電腦目前的 ${live().length} 件案件和所有照片，確定嗎？`,'取代並還原',true))) return;
-  const cases=d.cases.map(c=>{ const o={id:String(c.id),no:String(c.no||'').slice(0,30),photos:(Array.isArray(c.photos)?c.photos:[]).filter(p=>/^ph_[\w-]{1,40}$/.test(String(p))),fix:(Array.isArray(c.fix)?c.fix:[]).filter(p=>/^ph_[\w-]{1,40}$/.test(String(p))),atts:(Array.isArray(c.atts)?c.atts:[]).filter(a=>a&&/^ph_[\w-]{1,40}$/.test(String(a.id))).map(a=>({id:String(a.id),name:String(a.name||'附件').slice(0,120),type:/^(application\/pdf|image\/[\w.+-]+)$/.test(String(a.type))?String(a.type):'application/octet-stream',size:+a.size||0,at:String(a.at||'')})),sig:cleanSig(c.sig),createdAt:String(c.createdAt||''),updatedAt:String(c.updatedAt||'')};
-    FIELDS.forEach(k=>o[k]=String(c[k]??'')); if(c.deleted){ o.deleted=true; o.deletedAt=/^\d{4}-\d{2}-\d{2}$/.test(String(c.deletedAt))?c.deletedAt:today(); } return o; });
+  const cases=cleanCases(d.cases);
   try{ await PDB.clear(); for(const [id,v] of Object.entries(d.photos||{})){ if(/^ph_[\w-]{1,40}$/.test(id)&&/^data:(image\/|application\/pdf)/.test(String(v))) await PDB.put(id,v); } }catch(e){ await say('照片還原失敗，瀏覽器空間可能不夠。'); return; }
   Object.keys(PHC).forEach(k=>delete PHC[k]); Object.keys(PHT).forEach(k=>delete PHT[k]); const oC=C, oS=S; C=cases; S=fixS(Object.assign(defaultS(),d.settings||{}));
   if(!persist()){ C=oC; S=oS; return; } toast('還原完成 ✦'); page='list'; renderList(); }
@@ -1854,6 +1995,7 @@ function migrateStations(){ let n=0; C.forEach(c=>{ const v=stJoin(stTok(c.stati
   if(n||stCh||catCh){ if(persist()&&n) toast(`已把 ${n} 件的工作站名稱統一（例：生產包裝組 → 包裝組）`); } }
 /* ============ 啟動 ============ */
 (async function init(){
+  if(HOST_SHARED){ $('#app').innerHTML='<div class="card" style="margin:40px auto;max-width:520px;text-align:center">☁ 正在連線共用資料庫…</div>'; if(await shStart()) return; MODE='local'; }
   let ok=true; try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); await PDB.open(); }catch(e){ ok=false; }
   if(!ok) say('注意：目前瀏覽器無法保存資料（可能是無痕模式或已封鎖網站資料），關閉後資料會遺失。');
   await purgeExpired(); migrateStations(); renderList();
