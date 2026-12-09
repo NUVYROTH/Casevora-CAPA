@@ -218,7 +218,7 @@ table.lt td.desc{min-width:0;max-width:none}
 table.lt td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
 table.lt img.th{width:38px;height:30px}
 table.lt .ths{display:flex;gap:3px;flex-wrap:wrap}
-table.lt th.ck,table.lt td.ck{padding:7px 4px;text-align:center;cursor:default}
+table.lt th.ck,table.lt td.ck{display:table-cell;padding:7px 4px;text-align:center;cursor:default}
 table.lt input[type=checkbox],.cck{width:17px;height:17px;cursor:pointer;accent-color:var(--brand)}
 table.lt tr.sel td{background:#fff6df}.ccard.sel{background:#fff6df}
 .cck{flex:none;margin-top:2px}
@@ -565,9 +565,9 @@ function fixS(s){ const ol=a=>Array.isArray(a)?a.filter(x=>x&&String(x.n||'').tr
   s.cat1=ol(s.cat1); s.cat2=ol(s.cat2).map(x=>({...x,n:C2_RENAME[x.n]||x.n})).filter((x,i,a)=>a.findIndex(y=>y.n===x.n)===i); if(!s.cat1.length) s.cat1=defaultS().cat1; if(!s.cat2.length) s.cat2=defaultS().cat2;
   s.stations=sl(s.stations); if(!s.stations.length) s.stations=ST_DEF.slice(); s.vendors=sl(s.vendors); s.units=sl(s.units); s.holidays=holList(s.holidays); s.people=peopleList(s.people); s.doc=docSet(s.doc); return s; }
 /* 👥 人員：名字（可以改）、身分、區域（組長、管衛人員的標示）、單位、Email（通知用）；uid＝共用版綁定的 claude.ai 帳號
-   身分：管理者＝頁面擁有者（不用選）；被授權人＝除了管理者的資料，什麼都能改；品研人員＝全部選單，看不到人員設定；
-   品研組長、組長、管衛人員、其他＝只能新增、編輯案件；還沒設定身分的登入者＝只看得到等候畫面（管理者在「👥 人員設定」的「待設定」設定身分） */
-const ROLES=['被授權人','品研人員','品研組長','組長','管衛人員','其他'];
+   身分：管理者＝頁面擁有者（不用選）；被授權人＝除了管理者的資料，什麼都能改；品研人員＝新增、匯出、設定與資料；
+   品研組長、組長、管衛人員、課長、其他＝只能新增、匯出；還沒設定身分的登入者＝只看得到等候畫面（管理者在「👥 人員設定」的「待設定」設定身分） */
+const ROLES=['被授權人','品研人員','品研組長','組長','管衛人員','課長','其他'];
 function peopleList(a){ if(!Array.isArray(a)) return []; return a.filter(x=>x&&typeof x==='object').map(x=>({id:/^p[\w-]{1,40}$/.test(String(x.id))?String(x.id):'p'+newId(),n:String(x.n||'').slice(0,40),role:ROLES.includes(x.role)?x.role:'其他',area:String(x.area||'').slice(0,40),unit:String(x.unit||'').slice(0,40),email:String(x.email||'').slice(0,120),uid:String(x.uid||'').slice(0,120)})); }
 /* 文件編號、版次、頁次：內容與位置（左／中／右），匯出 PDF、Word 的頁尾用 */
 function docSet(d){ d=d&&typeof d==='object'?d:{}; const ps=['left','center','right'], pos=d.pos||{}; return {title:String(d.title||'異常矯正與處理記錄表').slice(0,40),code:String(d.code??'4Q-07-01').slice(0,30),ver:String(d.ver??'1.3').slice(0,20),pos:{code:ps.includes(pos.code)?pos.code:'left',ver:ps.includes(pos.ver)?pos.ver:'center',page:ps.includes(pos.page)?pos.page:'right'}}; }
@@ -588,9 +588,11 @@ function myLvl(){ if(MODE!=='shared'||ME.owner) return 'admin'; if(!ME.uid||!meP
   if(r==='被授權人'&&SH.auth.has(ME.uid)) return 'admin'; if(r==='品研人員') return 'qa'; return 'basic'; }
 const lvlName=()=>MODE!=='shared'?'':ME.owner?'管理者':mePerson()?(meRole()+(mePerson().area?'・'+mePerson().area:'')):ME.uid?'待設定身分':'沒有身分';
 /* 每一頁誰可以看：人員設定只有管理者、被授權人；品研組長、組長、管衛人員、其他只能用清單、新增、最近刪除；還沒設定身分的什麼都不能看 */
-function canPage(k){ const l=myLvl(); if(k==='people') return l==='admin'; if(l==='none') return false; if(l==='admin'||l==='qa') return true; return ['list','new','edit','trash'].includes(k); }
-const canTools=()=>['admin','qa'].includes(myLvl());   /* Excel 匯入／匯出、備份 */
-const canSettings=()=>myLvl()==='admin';               /* 修改常用選項、頁尾、休假日 */
+/* 2026-12-09 擁有者：被授權人＝全部；品研人員＝新增、匯出、設定與資料；品研組長、組長、管衛人員、課長、其他＝新增、匯出 */
+function canPage(k){ const l=myLvl(); if(l==='admin') return true; if(l==='none') return false; if(l==='qa') return ['list','new','edit','settings'].includes(k); return ['list','new','edit'].includes(k); }
+const canTools=()=>myLvl()==='admin';                  /* Excel 匯入、備份與還原：管理者、被授權人 */
+const canExport=()=>myLvl()!=='none';                  /* 匯出 Excel：有身分的人都可以 */
+const canSettings=()=>['admin','qa'].includes(myLvl()); /* 修改常用選項、頁尾、休假日：管理者、被授權人、品研人員 */
 const canPeople=()=>myLvl()==='admin';                 /* 👥 人員設定（品研人員看不到） */
 const sigOk=s=>!!(s&&s.ok);
 /* 一～三段：開立的人（和管理者、被授權人）；本機版沒有登入，不鎖 */
@@ -646,6 +648,10 @@ function shCfg(){ const m=SH.cfgMain; SH.ownerUid=m&&typeof m.ownerUid==='string
   for(const u in SH.cfgW){ const d=SH.cfgW[u]; if(SH.auth.has(u)&&d&&d.s&&typeof d.s==='object'&&(!best||String(d._at||'')>best.at)) best={s:d.s,at:String(d._at||'')}; }
   let s; try{ s=fixS(Object.assign(defaultS(),clone(best?best.s:{}))); }catch(e){ s=fixS(defaultS()); }
   if(ownS&&best&&best.s!==ownS){ const op=peopleList(ownS.people||[]); s.people=s.people.map(p=>{ const o=op.find(x=>x.id===p.id); if(o&&(o.uid===SH.ownerUid||o.role==='被授權人')) return o; return p.role==='被授權人'?{...p,role:o&&o.role!=='被授權人'?o.role:'其他'}:p; }); }
+  /* 品研人員改的常用選項（工作站、廠商、分類、休假日、頁尾）：比上面那份新的就用它的；人員名單不採用 */
+  const qa=new Set(s.people.filter(p=>p.uid&&p.role==='品研人員').map(p=>p.uid)); let qb=null;
+  for(const u in SH.cfgW){ const d=SH.cfgW[u]; if(qa.has(u)&&d&&d.s&&typeof d.s==='object'&&String(d._at||'')>(best?best.at:'')&&(!qb||String(d._at||'')>qb.at)) qb={s:d.s,at:String(d._at||'')}; }
+  if(qb){ try{ const q=fixS(Object.assign(defaultS(),clone(qb.s))); ['stations','vendors','cat1','cat2','units','holidays','doc'].forEach(k=>{ s[k]=q[k]; }); }catch(e){} }
   S=s; SH.sentS=sj(S); }
 /* 把每個人寫的內容組成清單用的案件 */
 function shMerge(){ const byCase={};
@@ -720,8 +726,8 @@ function shPersist(){
   const sNow=sj(S);
   if(sNow!==SH.sentS||(ME.owner&&SH.ownerUid!==ME.uid)){
     if(ME.owner){ SH.sentS=sNow; SH.ownerUid=ME.uid; const body={s:clone(S),ownerUid:ME.uid,_at:nowISO()}; SH.cfgMain=body; shJob(()=>SH.db.doc('cfg/main').set(body),'設定'); }
-    else if(myLvl()==='admin'){ SH.sentS=sNow; const body={s:clone(S),_at:nowISO()}; SH.cfgW[ME.uid]=body; shJob(()=>SH.db.doc('cfgw/'+ME.uid).set(body),'設定'); }
-    else { shCfg(); toast('常用選項與人員只有管理者、被授權人能修改，這次沒有存進設定'); } }
+    else if(['admin','qa'].includes(myLvl())){ SH.sentS=sNow; const body={s:clone(S),_at:nowISO()}; SH.cfgW[ME.uid]=body; shJob(()=>SH.db.doc('cfgw/'+ME.uid).set(body),'設定'); }
+    else { shCfg(); toast('常用選項只有管理者、被授權人、品研人員能修改，這次沒有存進設定'); } }
   const ids=new Set();
   for(const c of C){ ids.add(c.id); const sec=secOf(c), prev=SH.sent[c.id], isNew=!prev, cur0=prev||{};
     const ch=['main','fixs','qa'].filter(k=>sj(sec[k])!==cur0[k]); if(!ch.length) continue;
@@ -893,7 +899,7 @@ function renderList(){
   const cntOf=(f,x)=>all.filter(c=>valsOf(c,f).includes(x)).length, wc=(f,arr)=>arr.map(x=>[x,`${x}（${cntOf(f,x)}）`]);
   const chip=(k,n)=>`<button class="${F.status===k?'on':''}" onclick="F.status='${k}';renderList()">${n}</button>`;
   $('#app').innerHTML=`${headHTML('異常矯正工作台','CORRECTIVE &amp; PREVENTIVE ACTION','從發現異常、原因分析、矯正預防到成效確認，讓每一件異常都有紀錄、有對策、有結案。','異常案件清單',
-     `<button class="pri pnew" onclick="go('new')">＋ 新增異常案件</button>${canTools()?`<button class="lite" onclick="impIntro()">從 Excel 匯入</button><button class="lite" onclick="expIntro()">匯出 Excel</button>`:''}<button class="lite" onclick="go('trash')">最近刪除（${C.filter(c=>c.deleted).length}）</button>${canTools()?backupTools():''}`)}
+     `<button class="pri pnew" onclick="go('new')">＋ 新增異常案件</button>${canTools()?`<button class="lite" onclick="impIntro()">從 Excel 匯入</button>`:''}${canExport()?`<button class="lite" onclick="expIntro()">匯出 Excel</button>`:''}${canPage('trash')?`<button class="lite" onclick="go('trash')">最近刪除（${C.filter(c=>c.deleted).length}）</button>`:''}${canTools()?backupTools():''}`)}
    ${listKpis()}
    <div class="card"><div class="phd"><b>異常案件清單</b><span class="small muted">共 ${all.length} 件・未結 ${all.length-cnt('done')} 件</span></div>
     <div class="chips">${chip('notdone','未結案（'+(all.length-cnt('done'))+'）')}${chip('open','未處理（'+cnt('open')+'）')}${chip('track','改善追蹤中（'+cnt('track')+'）')}${chip('over','逾期未結（'+cnt('over')+'）')}${chip('soon','即將到期（'+cnt('soon')+'）')}${chip('done','已結案（'+cnt('done')+'）')}${chip('','全部（'+all.length+'）')}</div>
@@ -932,15 +938,15 @@ function drawList(){
   const anyF=F.q||F.year!==curYear()||F.month||F.station||F.vendor||F.cat1||F.cat2||F.status!=='notdone';
   const oy=F.year; let other=0; if(oy){ F.year=''; other=filtered().length-rows.length; F.year=oy; }
   el.innerHTML=`${other>0?`<div class="yearnote">⚠ 其他年份還有 <b>${other}</b> 件符合目前條件的案件${F.status==='notdone'||F.status==='over'?'（可能有去年還沒結案的）':''}。<a href="#" onclick="F.year='';renderList();return false">看全部年度</a></div>`:''}<div class="row small muted" style="margin-bottom:6px"><span>符合 <b>${rows.length}</b> 件</span><span class="sp"></span><span class="row" style="gap:6px"><label for="srtSel">排序：</label>${sortSel()}${F.sort==='urgent'?`<span>（<span class="st over">逾期未結</span> → <span class="st soon">即將到期</span> → 其他）</span>`:''}</span>${anyF?'・<a href="#" onclick="clearF();return false">清除篩選</a>':''}</div>
-   ${SEL.size?`<div class="selbar">☑ 已勾選 <b>${SEL.size}</b> 件<span class="sp"></span><button class="pri sm" onclick="expSelected()" ${canTools()?'':'hidden'}>📤 匯出勾選的 ${SEL.size} 件</button><button class="sm" onclick="SEL=new Set();drawList()">取消勾選</button></div>`:''}
+   ${SEL.size?`<div class="selbar">☑ 已勾選 <b>${SEL.size}</b> 件<span class="sp"></span><button class="pri sm" onclick="expSelected()" ${canExport()?'':'hidden'}>📤 匯出勾選的 ${SEL.size} 件</button><button class="sm" onclick="SEL=new Set();drawList()">取消勾選</button></div>`:''}
    ${rows.length?`<div class="tw"><table class="lt"><colgroup><col style="width:30px">${COLS.map(([k])=>`<col style="width:${COLW[k]||'auto'}">`).join('')}</colgroup><thead><tr><th class="ns ck"><input type="checkbox" aria-label="全選" title="全選／全不選" ${rows.every(c=>SEL.has(c.id))?'checked':''} onclick="event.stopPropagation();selAll(this.checked)"></th>
      ${COLS.map(([k,n])=>k.startsWith('ph')?`<th class="ns">${n}</th>`:`<th onclick="sortBy('${k}')">${n}${ar(k)}</th>`).join('')}</tr></thead><tbody>
      ${rows.map(c=>`<tr class="r-${statusOf(c)} ${SEL.has(c.id)?'sel':''}" onclick="openForm('${c.id}')"><td class="ck" onclick="event.stopPropagation()"><input type="checkbox" aria-label="勾選 ${esc(c.no)}" ${SEL.has(c.id)?'checked':''} onchange="tog('${c.id}',this.checked)"></td>
        <td style="white-space:nowrap;font-variant-numeric:tabular-nums">${esc(c.no)}</td><td style="white-space:nowrap">${fmtD(c.date)}</td><td>${esc(c.station)}</td><td>${esc(c.item)}</td><td>${esc(c.vendor)}</td><td>${esc(c.lot)}</td><td style="white-space:nowrap">${fmtD(c.expiry)}</td>
-       <td class="desc"><div class="clip">${esc(c.desc)}</div></td><td><div class="ths">${(c.photos||[]).slice(0,2).map((p,i)=>`<img class="th zoom" data-ph="${p}" alt="圖片(${i+1})" title="點一下看大圖" onclick="event.stopPropagation();viewCasePhotos('${c.id}',${i})">`).join('')}</div>${fxTag(c)}</td>
+       <td class="desc"><div class="clip">${esc(c.desc)}</div></td><td><div class="ths">${(c.photos||[]).slice(0,2).map((p,i)=>`<img class="th zoom" data-ph="${p}" alt="圖片(${i+1})" title="點一下看大圖" onclick="event.stopPropagation();viewCasePhotos('${c.id}',${i})">`).join('')}</div>${(c.photos||[]).length>2?`<div class="small muted">另有 ${c.photos.length-2} 張</div>`:''}${fxTag(c)}</td>
        <td class="desc"><div class="clip">${esc(c.note)}</div></td><td class="desc"><div class="clip">${esc(c.method)}</div></td><td style="white-space:nowrap">${fmtD(c.closeDate)}${procDays(c)!=null?`<div class="small muted">${procDays(c)} 工作天</div>`:''}</td>
        <td>${c.cat1?`<span class="tag ${c.cat1==='供應商'?'sup':'fac'}">${esc(c.cat1)}</span>`:''}</td><td>${c2Tok(c.cat2).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</td>
-       <td style="white-space:nowrap">${fmtD(dueOf(c))}</td><td>${stBadge(c)}${(c.photos||[]).length>2?`<div class="small muted">另有 ${c.photos.length-2} 張圖</div>`:''}</td></tr>`).join('')}
+       <td style="white-space:nowrap">${fmtD(dueOf(c))}</td><td>${stBadge(c)}</td></tr>`).join('')}
      </tbody></table></div>
      <div class="cards">${rows.map(c=>`<div class="ccard r-${statusOf(c)} ${SEL.has(c.id)?'sel':''}" onclick="openForm('${c.id}')"><input type="checkbox" class="cck" aria-label="勾選 ${esc(c.no)}" ${SEL.has(c.id)?'checked':''} onclick="event.stopPropagation()" onchange="tog('${c.id}',this.checked)">${(c.photos||[]).length?`<img class="zoom" data-ph="${c.photos[0]}" alt="異常照片" title="點一下看大圖" onclick="event.stopPropagation();viewCasePhotos('${c.id}',0)">`:''}<div class="m">${fxTag(c)}
        <div class="row" style="gap:6px"><b class="small" style="font-variant-numeric:tabular-nums">${esc(c.no)}</b>${stBadge(c)}</div>
@@ -1378,9 +1384,9 @@ function peopleGuide(){ return guideBox('people','人員設定使用說明',
   gS(2,'指定身分',`${gIn('王小明（假）')}${gBtn('組長')}${gN(1)}${gBtn('包裝組')}${gN(2)}${gBtn('確定')}${gN(3)}`,
     `<p>在「⏳ 等待設定」選身分${gN(1)}（被授權人只有管理者能指定）；組長、管衛人員再選區域${gN(2)}，按「確定」${gN(3)}。對方的畫面會自動打開（沒有的話請他重新整理）。</p><p>以前手動加過他的名字的話，可以用「對應到：」選那個名字，名字和 Email 就沿用。不認識的人按「不是同事，忽略」。</p><p>選錯了：在「✅ 已設定」按「<b>重新設定</b>」，對方回到等待設定，再選一次。要完全不讓他打開，請到右上角「分享」把他刪掉。還沒設定身分的人<b>看不到任何案件</b>（這是畫面上的限制，不是防駭）。</p>`)+
   gS(3,'名字、Email、各身分能做什麼',`${gIn('王小明')}${gIn('公司信箱')}`,
-    `<p>「✅ 已設定」的<b>名字</b>可以直接改成公司裡的稱呼，簽名欄、開立人員會用這個名字；<b>Email</b> 用在案件上方的「✉ 通知」，請填公司信箱。第一列是管理者自己。</p><p><b>管理者</b>＝頁面擁有者，全部功能；<b>被授權人</b>＝什麼都能改，但不能改管理者，也不能指定被授權人；<b>品研人員</b>＝全部選單、可填第五段，看不到人員設定；<b>品研組長、組長、管衛人員、其他</b>＝只能新增、編輯案件，看不到統計和設定。</p>`)
+    `<p>「✅ 已設定」的<b>名字</b>可以直接改成公司裡的稱呼，簽名欄、開立人員會用這個名字；<b>Email</b> 用在案件上方的「✉ 通知」，請填公司信箱。第一列是管理者自己。</p><p><b>管理者</b>＝頁面擁有者，全部功能；<b>被授權人</b>＝什麼都能改，但不能改管理者，也不能指定被授權人；<b>品研人員</b>＝新增、編輯案件、匯出 Excel、設定與資料（常用選項、頁尾、休假日），可填第五段；<b>品研組長、組長、管衛人員、課長、其他</b>＝只能新增、編輯案件、匯出 Excel。統計分析、最近刪除、人員設定、Excel 匯入、備份與還原只有管理者、被授權人。</p>`)
   :gS(1,'人員名單',`${gIn('王小明')}${gIn('品研人員')}${gIn('包裝組')}${gIn('品研課')}${gIn('Email')}`,
-    `<p>名字（隨時可以改，已簽名的名字不會跟著變）、身分、區域（例：包裝組，只是標示）、單位、Email（案件上方「✉ 通知」用）。簽名欄、開立人員的名字從這份名單選。</p><p><b>身分</b>：管理者＝頁面擁有者（不用選）；被授權人＝什麼都能改，但不能改管理者，也只有管理者能指定被授權人；品研人員＝全部選單、可填第五段，看不到人員設定；品研組長、組長、管衛人員、其他＝只能新增、編輯案件，看不到統計和設定。</p>`))); }
+    `<p>名字（隨時可以改，已簽名的名字不會跟著變）、身分、區域（例：包裝組，只是標示）、單位、Email（案件上方「✉ 通知」用）。簽名欄、開立人員的名字從這份名單選。</p><p><b>身分</b>：管理者＝頁面擁有者（不用選）；被授權人＝什麼都能改，但不能改管理者，也只有管理者能指定被授權人；品研人員＝新增、編輯案件、匯出 Excel、設定與資料（常用選項、頁尾、休假日），可填第五段；品研組長、組長、管衛人員、課長、其他＝只能新增、編輯案件、匯出 Excel（統計、最近刪除、人員設定、匯入、備份只有管理者、被授權人）。</p>`))); }
 function trashGuide(){ return guideBox('trash','最近刪除使用說明',
   gS(1,'刪除的案件會先放這裡',`<span class="small">保留 <b>30 天</b>・剩 12 天</span>`,
     `<p>在案件裡按「刪除」，不會馬上消失，會先移到這裡保留 30 天，按錯了還能救回來。超過 30 天的會在下次打開系統時永久刪除，照片一起刪除。</p>`)+
@@ -1939,12 +1945,12 @@ function renderPeople(){ if(!canPage('people')){ page='list'; return renderList(
    ${MODE==='shared'?pendCard()+teamCard():peopleCard()}${peopleGuide()}`;
   shNames(); }
 function renderSettings(){ if(!canPage('settings')){ page='list'; return renderList(); } page='settings'; nav();
-  $('#app').innerHTML=`${headHTML('設定與資料','SETTINGS &amp; DATA','設定常用資料（工作站、廠商、分類），以及匯入、備份與還原。','設定與資料',backupTools())}
-   <div class="note">把常用的工作站、廠商、分類加進來，填案件時就能直接點選或用下拉選單選。${MODE==='shared'?(canSettings()?'共用版的常用選項大家一起用，只有管理者、被授權人能修改；':'<b>共用版的常用選項只有管理者、被授權人能修改</b>（你看得到、改不了）；'):'常用選項只存在此裝置此瀏覽器，'}「下載備份」會一起備份。<b>刪除選項不會改到已經存好的案件</b>；「編輯」改名時，用到這個名稱的案件會一起改。</div>
+  $('#app').innerHTML=`${headHTML('設定與資料','SETTINGS &amp; DATA','設定常用資料（工作站、廠商、分類），以及匯入、備份與還原。','設定與資料',canTools()?backupTools():'')}
+   <div class="note">把常用的工作站、廠商、分類加進來，填案件時就能直接點選或用下拉選單選。${MODE==='shared'?(canSettings()?'共用版的常用選項大家一起用，只有管理者、被授權人、品研人員能修改；':'<b>共用版的常用選項只有管理者、被授權人、品研人員能修改</b>（你看得到、改不了）；'):'常用選項只存在此裝置此瀏覽器，'}「下載備份」會一起備份。<b>刪除選項不會改到已經存好的案件</b>；「編輯」改名時，用到這個名稱的案件會一起改。</div>
    <fieldset class="rofs" ${canSettings()?'':'disabled'}>${docCard()}
    <div class="ogrid4">${['stations','vendors','cat1','cat2'].map(optCard).join('')}${holCard()}</div></fieldset>
-   ${impCard()}
-   <div class="card" style="margin-top:14px"><h2>📦 備份與還原</h2>
+   ${canTools()?impCard():''}
+   <div class="card" style="margin-top:14px" ${canTools()?'':'hidden'}><h2>📦 備份與還原</h2>
      <div class="row"><button class="pri" onclick="backup()">下載備份（含照片）</button><button onclick="$('#rsIn').click()">從備份還原</button><input type="file" id="rsIn" accept=".json" hidden onchange="restore(this)"></div>
      <div class="small muted" style="margin-top:8px" id="usage">正在計算使用空間…</div>
      <ul class="small" style="margin:8px 0 0;padding-left:18px">
@@ -1965,7 +1971,7 @@ const isOwnerRow=x=>MODE==='shared'&&!!x.uid&&x.uid===SH.ownerUid;
 const pplLock=x=>!canPeople()||(MODE==='shared'&&!ME.owner&&(isOwnerRow(x)||x.role==='被授權人'));
 function peopleCard(){ const P=S.people||[], ro=!canPeople(), stl=[...new Set(['包裝組','打漿組','蒸煮組','儲運組',...S.stations])];
   return `<div class="card" id="pplCard" style="margin-top:14px"><h2>👥 人員名單</h2>
-   <div class="small muted" style="margin-bottom:8px">簽名欄、開立人員從這裡選；Email 用在案件上方的「✉ 通知」。名字隨時可以改（已簽名的名字不會跟著變）。<b>身分</b>：被授權人＝什麼都能改（管理者的資料除外，只有管理者能指定被授權人）；品研人員＝全部選單、可填第五段，看不到人員設定；品研組長、組長、管衛人員＝只能新增、編輯案件，看不到統計和設定；<b>區域</b>只是標示（例：包裝組）。${MODE==='shared'?'還沒設定身分的同事會出現在上面「⏳ 待設定」，設定前只看得到等候畫面。':''}</div>
+   <div class="small muted" style="margin-bottom:8px">簽名欄、開立人員從這裡選；Email 用在案件上方的「✉ 通知」。名字隨時可以改（已簽名的名字不會跟著變）。<b>身分</b>：被授權人＝什麼都能改（管理者的資料除外，只有管理者能指定被授權人）；品研人員＝新增、編輯案件、匯出 Excel、設定與資料（常用選項、頁尾、休假日），可填第五段；品研組長、組長、管衛人員、課長、其他＝只能新增、編輯案件、匯出 Excel；<b>區域</b>只是標示（例：包裝組）。${MODE==='shared'?'還沒設定身分的同事會出現在上面「⏳ 待設定」，設定前只看得到等候畫面。':''}</div>
    <datalist id="dlArea">${stl.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
    <div class="tw" style="display:block"><table class="ppl"><thead><tr><th class="ns">名字</th><th class="ns">身分</th><th class="ns">區域</th><th class="ns">單位</th><th class="ns">Email（通知用）</th>${MODE==='shared'?'<th class="ns">claude.ai 帳號</th>':''}<th class="ns"></th></tr></thead><tbody>
    ${P.map((x,i)=>{ const lk=pplLock(x), own=isOwnerRow(x), rl=lk||(MODE==='shared'&&!ME.owner); return `<tr style="cursor:default"><td><input value="${esc(x.n)}" ${lk?'disabled':''} onchange="pplSet(${i},'n',this.value)" placeholder="姓名"></td>
