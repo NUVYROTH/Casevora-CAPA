@@ -2176,13 +2176,15 @@ function cleanCases(L){ return L.map(c=>{ const o={id:String(c.id),no:String(c.n
 /* 共用版的還原＝「加入」：已經有的案件（同一個 id 或同一個編號）略過，不蓋掉別人的資料 */
 async function restoreShared(d){ if(!ME.uid) return say('目前沒有登入 claude.ai，不能加入資料。');
   const have=new Set(C.map(c=>c.id)), nos=new Set(C.map(c=>String(c.no))), add=cleanCases(d.cases).filter(c=>!have.has(c.id)&&!nos.has(String(c.no)));
-  const wantS=ME.owner&&d.settings&&(await ask('要不要也套用備份檔裡的設定（常用選項、人員、公司休假日、頁尾）？\n選「取消」只加入案件。','也套用設定'));
+  const wantS=ME.owner&&d.settings&&(await ask('要不要也套用備份檔裡的常用選項（工作站、廠商、分類）？\n人員名單、身分綁定會保留，備份裡的公司休假日會加進來。選「取消」只加入案件。','也套用設定'));
   if(!add.length&&!wantS) return say('備份檔裡的案件這裡都已經有了，沒有要加入的。');
   if(add.length&&!(await ask(`要加入 ${add.length} 件案件（已經有的 ${d.cases.length-add.length} 件會略過）。\n加入的案件會算在你名下（你是開立這些資料的人）。確定嗎？`,'加入'))) return;
   toast('正在上傳照片…'); const need=new Set(add.flatMap(allPh));
   for(const [id,v] of Object.entries(d.photos||{})){ if(need.has(id)&&/^ph_[\w-]{1,40}$/.test(id)&&/^data:(image\/|application\/pdf)/.test(String(v))){ await PDB.put(id,v); PHC[id]=v; } }
   add.forEach(c=>{ c._owner=ME.uid; Object.values(c.sig||{}).forEach(g=>{ if(g) g.ok=false; }); C.push(upgradeCase(c)); });
-  if(wantS) S=fixS(Object.assign(defaultS(),d.settings||{}));
+  /* 套用設定：常用選項用備份的，但人員名單（含綁定、身分）、頁尾保留這裡的，備份裡多的人員、休假日加進來 */
+  if(wantS){ const o=S, b=d.settings||{}, n=fixS(Object.assign(defaultS(),b)); const names=new Set(o.people.map(p=>p.n));
+    n.people=[...o.people,...n.people.filter(p=>p.n&&!names.has(p.n)).map(p=>Object.assign(p,{uid:''}))]; n.holidays=holList([...o.holidays,...n.holidays]); if(!b.doc) n.doc=o.doc; S=n; }
   if(persist()){ toast(`已加入 ${add.length} 件 ✦`); page='list'; renderList(); } }
 async function restore(inp){ const f=inp.files[0]; inp.value=''; if(!f) return; let d;
   try{ d=JSON.parse(await f.text()); if(!d||d.app!=='casevoraCAPA'||!Array.isArray(d.cases)) throw 0; }catch(e){ await say('無法讀取：這不是本系統的備份檔。'); return; }
