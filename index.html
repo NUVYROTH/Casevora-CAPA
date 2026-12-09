@@ -723,7 +723,7 @@ function shPersist(){
   const ids=new Set();
   for(const c of C){ ids.add(c.id); const sec=secOf(c), prev=SH.sent[c.id], isNew=!prev, cur0=prev||{};
     const ch=['main','fixs','qa'].filter(k=>sj(sec[k])!==cur0[k]); if(!ch.length) continue;
-    const d=clone(SH.mine[c.id]||{id:c.id}); if(isNew&&!c._owner){ c._owner=ME.uid; d.created=c.createdAt||nowISO(); }
+    const d=clone(SH.mine[c.id]||{id:c.id}); if(isNew){ if(!c._owner) c._owner=ME.uid; if(c._owner===ME.uid&&!d.created) d.created=c.createdAt||nowISO(); }
     const allow={main:canEditMain(c),fixs:canEditFix(c),qa:canEditQA(c)}; let wrote=false; const sent=Object.assign({},cur0);
     ch.forEach(k=>{ if(allow[k]){ d[k]=Object.assign(clone(sec[k]),{_at:nowISO()}); sent[k]=sj(sec[k]); wrote=true; } else skipped++; });
     if(wrote){ SH.sent[c.id]=sent; shWriteMine(c.id,d,'案件 '+(c.no||'')); } }
