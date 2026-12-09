@@ -54,6 +54,11 @@ main{max-width:1440px;margin:0 auto;padding:20px 16px 100px}
 .snav button.on,.snav button.on:hover{background:var(--brand);color:#fffdf8}
 .snav .ic{width:26px;height:26px;border-radius:8px;background:#efe6d5;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none;color:var(--ink)}
 .snav button.on .ic{background:var(--gold)}
+.nbadge{margin-left:auto;background:#b42318;color:#fff;border-radius:10px;font-size:11px;padding:1px 7px;font-weight:700}
+@media(max-width:700px){#pendCard table,#pendCard tbody,#pendCard tr,#pendCard td{display:block;width:auto}#pendCard thead{display:none}#pendCard tr{border-bottom:1px solid var(--line);padding:8px 0}#pendCard td{padding:3px 10px;border:0}#pendCard td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted)}#pendCard td input,#pendCard td select{width:100%}}
+.waiting #nav{display:none}.waiting .appg{display:block}
+.waitc{max-width:560px;margin:60px auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:34px 28px;text-align:center;line-height:1.8}
+.waitc .wico{font-size:44px}.waitc h1{margin:8px 0 14px;font-size:26px}.waitc p{margin:6px 0}
 .sbrand,.slab,.sfoot{display:none}
 .alert{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#fdecea;color:#8a1c12;border:1px solid #e3a59c;border-left:5px solid #8a1c12;border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.7}
 .alert .a1{flex:1 1 260px;font-weight:700}
@@ -559,7 +564,7 @@ function fixS(s){ const ol=a=>Array.isArray(a)?a.filter(x=>x&&String(x.n||'').tr
   s.stations=sl(s.stations); if(!s.stations.length) s.stations=ST_DEF.slice(); s.vendors=sl(s.vendors); s.units=sl(s.units); s.holidays=holList(s.holidays); s.people=peopleList(s.people); s.doc=docSet(s.doc); return s; }
 /* 👥 人員：名字（可以改）、身分、區域（組長、管衛人員的標示）、單位、Email（通知用）；uid＝共用版綁定的 claude.ai 帳號
    身分：管理者＝頁面擁有者（不用選）；被授權人＝除了管理者的資料，什麼都能改；品研人員＝全部選單，看不到人員設定；
-   品研組長、組長、管衛人員、其他＝只能新增、編輯案件；沒有綁定的登入者＝開立人員 */
+   品研組長、組長、管衛人員、其他＝只能新增、編輯案件；還沒設定身分的登入者＝只看得到等候畫面（管理者在「👥 人員設定」的「待設定」設定身分） */
 const ROLES=['被授權人','品研人員','品研組長','組長','管衛人員','其他'];
 function peopleList(a){ if(!Array.isArray(a)) return []; return a.filter(x=>x&&typeof x==='object').map(x=>({id:/^p[\w-]{1,40}$/.test(String(x.id))?String(x.id):'p'+newId(),n:String(x.n||'').slice(0,40),role:ROLES.includes(x.role)?x.role:'其他',area:String(x.area||'').slice(0,40),unit:String(x.unit||'').slice(0,40),email:String(x.email||'').slice(0,120),uid:String(x.uid||'').slice(0,120)})); }
 /* 文件編號、版次、頁次：內容與位置（左／中／右），匯出 PDF、Word 的頁尾用 */
@@ -576,12 +581,12 @@ let MODE='local'; const ME={uid:null,pid:null,owner:false,name:''};
 const mePerson=()=>(S.people||[]).find(p=>p.id===ME.pid)||null;
 const meName=()=>{ const p=mePerson(); return p?p.n:(MODE==='shared'?ME.name:''); };
 const meRole=()=>{ const p=mePerson(); return p?p.role:''; };
-/* 身分等級：admin＝管理者（頁面擁有者）、被授權人；qa＝品研人員；basic＝品研組長、組長、管衛人員、其他，以及還沒綁定的登入者（＝開立人員）；none＝沒有身分 */
-function myLvl(){ if(MODE!=='shared'||ME.owner) return 'admin'; if(!ME.uid) return 'none'; const r=meRole();
+/* 身分等級：admin＝管理者（頁面擁有者）、被授權人；qa＝品研人員；basic＝品研組長、組長、管衛人員、其他；none＝還沒設定身分（只看得到等候畫面） */
+function myLvl(){ if(MODE!=='shared'||ME.owner) return 'admin'; if(!ME.uid||!mePerson()) return 'none'; const r=meRole();
   if(r==='被授權人'&&SH.auth.has(ME.uid)) return 'admin'; if(r==='品研人員') return 'qa'; return 'basic'; }
-const lvlName=()=>MODE!=='shared'?'':ME.owner?'管理者':mePerson()?(meRole()+(mePerson().area?'・'+mePerson().area:'')):ME.uid?'開立人員（尚未綁定身分）':'沒有身分';
-/* 每一頁誰可以看：品研組長、組長、管衛人員、其他、開立人員只能用清單、新增、最近刪除 */
-function canPage(k){ const l=myLvl(); if(l==='admin'||l==='qa') return true; if(l==='none') return k==='list'; return ['list','new','edit','trash'].includes(k); }
+const lvlName=()=>MODE!=='shared'?'':ME.owner?'管理者':mePerson()?(meRole()+(mePerson().area?'・'+mePerson().area:'')):ME.uid?'待設定身分':'沒有身分';
+/* 每一頁誰可以看：人員設定只有管理者、被授權人；品研組長、組長、管衛人員、其他只能用清單、新增、最近刪除；還沒設定身分的什麼都不能看 */
+function canPage(k){ const l=myLvl(); if(k==='people') return l==='admin'; if(l==='none') return false; if(l==='admin'||l==='qa') return true; return ['list','new','edit','trash'].includes(k); }
 const canTools=()=>['admin','qa'].includes(myLvl());   /* Excel 匯入／匯出、備份 */
 const canSettings=()=>myLvl()==='admin';               /* 修改常用選項、頁尾、休假日 */
 const canPeople=()=>myLvl()==='admin';                 /* 👥 人員設定（品研人員看不到） */
@@ -593,14 +598,14 @@ function canEditFix(c){ const r=c&&c.sig&&c.sig.resp; if(sigOk(r)) return MODE==
 /* 五段：單位主管簽名確認後，只有他能改；簽名前只有品研人員（和管理者、被授權人） */
 function canEditQA(c){ const u=c&&c.sig&&c.sig.unit; if(sigOk(u)) return MODE==='shared'&&!!ME.uid&&u.by===ME.uid; if(MODE!=='shared') return true; return ['admin','qa'].includes(myLvl()); }
 async function persistCase(rec,prev){ return persist(); }
-/* 誠實提醒：本機版（GitHub 網址）與共用版（claude.ai）各自照實說 */
+/* 誠實提醒：本機版（GitHub 網址）每頁上方紅框照實說；共用版擁有者要求頁首不要列這個紅框（2026-12-09），照實說明放在「設定與資料」的備份卡和使用說明（SHARED_LI） */
 const SHARED_NOTE='claude.ai 共用版 · 資料存在這個 claude.ai 頁面的共用資料庫 · 要登入 claude.ai · 依帳號與身分鎖定、簽名確認後鎖定（防止平常誤改） · 頁面擁有者（管理者）技術上可以修改全部，受邀的「編輯者」技術上也能改頁面 · 定期下載備份';
 const LOCAL_LI=`<li><b>本機儲存 · 僅在此裝置此瀏覽器有效。</b>換電腦、換瀏覽器、用無痕視窗都看不到；清除瀏覽資料會讓案件和照片全部消失，且無法復原。</li>
        <li>請定期「下載備份」，把備份檔存在這台電腦以外的地方（公司雲端硬碟、隨身碟）。</li>
        <li>沒有登入與權限控管：坐在這台電腦前的人都能看到、修改。請用電腦本身的開機密碼保護。</li>
        <li>這是公司內部資料，是否可以存在這台電腦的瀏覽器裡，請依公司規定。</li>`;
 const SHARED_LI=`<li><b>claude.ai 共用版：</b>資料存在這個 claude.ai 頁面的共用資料庫，被分享到這個頁面、而且有「可以使用」權限的同事都看得到。</li>
-       <li>登入的人都能開立案件，一～三段只有開立的人（和管理者、被授權人）能改；第四段由負責人員「簽名確認」後只有他能改，第五段由單位主管「簽名確認」後只有他能改；簽名只有簽的人自己能撤回。<b>頁面擁有者（管理者）技術上可以修改全部資料</b>。</li>
+       <li>管理者（或被授權人）在「👥 人員設定」設定身分後才能使用；還沒設定身分的人只看得到等候畫面（這是畫面上的限制，不是防駭）。一～三段只有開立的人（和管理者、被授權人）能改；第四段由負責人員「簽名確認」後只有他能改，第五段由單位主管「簽名確認」後只有他能改；簽名只有簽的人自己能撤回。<b>頁面擁有者（管理者）技術上可以修改全部資料</b>。</li>
        <li>同事要能填寫，擁有者要在 claude.ai 的「分享」用 Email 邀請他（個人帳號要選「編輯者」）。編輯者技術上可以發布新版頁面，所以這個鎖是防止平常誤改、留下紀錄，不是防駭；重要文件請另外下載備份、保存 PDF。</li>
        <li>請定期「下載備份」。從備份還原在共用版是「加入」：編號已經存在的案件會略過，不會蓋掉別人的資料。</li>
        <li>共用資料庫有容量上限，照片、PDF 附件太多可能存不下；存不下時畫面會提醒。</li>
@@ -611,9 +616,9 @@ const SHARED_LI=`<li><b>claude.ai 共用版：</b>資料存在這個 claude.ai �
    cfgw/<帳號>              被授權人改的設定（取最新的一份）
    w/<帳號>/c/<案件>         這個人對這件案件寫的內容：created、main（一～三段）、fixs（四段）、qa（五段）、sig（簽名）
    blobs/<帳號>/b/<編號>.<n> 照片、附件、簽名圖（分段存）
-   claims/<帳號>            「我是誰」申請，管理者或被授權人確認後綁定 */
+   claims/<帳號>            「我打開過這一頁」：還沒設定身分的人打開頁面時自動寫，管理者在人員設定的「待設定」看到 */
 const HOST_SHARED=!!(window.claude&&typeof window.claude.use==='function');
-const SH={db:null,dl:null,user:null,ready:false,err:'',W:{},mine:{},sent:{},cfgMain:null,cfgW:{},ownerUid:'',auth:new Set(),BU:{},claims:{},mk:new Set(),sub:new Set(),q:Promise.resolve(),pend:0,rt:0,sentS:''};
+const SH={db:null,dl:null,user:null,ready:false,err:'',W:{},mine:{},sent:{},cfgMain:null,cfgW:{},ownerUid:'',auth:new Set(),BU:{},claims:{},clReady:false,seen:false,jumped:false,pendN:-1,mk:new Set(),sub:new Set(),q:Promise.resolve(),pend:0,rt:0,sentS:''};
 const QA_K=['qaResult','qaDate','verify','mgrNote'], FIX_K=['rJudge','rScope','rStage','rSug','rSugOther','rBy','cause4m','cause','method'];
 const sj=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -663,8 +668,24 @@ function shMerge(){ const byCase={};
   C=out; }
 /* 資料庫有變動：重新組合、重畫（正在編輯的表單不打擾） */
 function shChanged(){ clearTimeout(SH.rt); SH.rt=setTimeout(()=>{ shCfg(); shMerge(); ME.pid=((S.people||[]).find(p=>p.uid&&p.uid===ME.uid)||{}).id||null;
-  shBar(); if(!canPage(page)&&page!=='edit'){ page='list'; }
-  if(page==='list') renderList(); else if(page==='stats') renderStats(); else if(page==='trash') renderTrash(); else if(page==='settings'&&!document.activeElement.closest('#app input,#app select,#app textarea')) renderSettings(); else nav(); },120); }
+  shBar(); shGate(); if(waitGate()) return; if(!canPage(page)&&page!=='edit'){ page='list'; }
+  if(page==='list') renderList(); else if(page==='stats') renderStats(); else if(page==='trash') renderTrash(); else if((page==='settings'||page==='people')&&!document.activeElement.closest('#app input,#app select,#app textarea')) (page==='people'?renderPeople:renderSettings)(); else nav(); },120); }
+/* 還沒設定身分：打開頁面時自動在 claims/<自己> 記一筆（管理者的「待設定」會出現）；管理者打開頁面時有待設定的人就自動跳到人員設定 */
+const pendList=()=>Object.entries(SH.claims).filter(([u])=>u!==SH.ownerUid&&!(S.people||[]).some(p=>p.uid===u)).sort((a,b)=>String(b[1].at).localeCompare(String(a[1].at)));
+function shGate(){ if(MODE!=='shared'||!SH.ready||!SH.clReady) return;
+  if(myLvl()!=='none') SH.seen=false;
+  if(ME.uid&&myLvl()==='none'&&!SH.claims[ME.uid]&&!SH.seen){ SH.seen=true; shJob(()=>SH.db.doc('claims/'+ME.uid).set({at:nowISO()}),'通知管理者'); }
+  if(!canPeople()) return; const n=pendList().length;
+  if(n&&!SH.jumped&&page==='list'&&!dirty){ SH.jumped=true; SH.pendN=n; go('people'); toast(`有 ${n} 位同事等你設定身分 ✦`); return; }
+  SH.jumped=true; if(SH.pendN>=0&&n>SH.pendN) toast('有新同事打開了這一頁，等你在「👥 人員設定」設定身分'); SH.pendN=n; }
+/* 等候畫面：還沒設定身分（或還在連線）就只顯示這個 */
+function waitGate(){ if(MODE!=='shared'||ME.owner) return false; if(SH.ready&&myLvl()!=='none') return false; renderWait(); return true; }
+function renderWait(){ page='wait'; document.body.classList.add('waiting'); const lg=(document.querySelector('header .logo')||{}).src||'';
+  $('#nav').innerHTML=`<div class="sbrand"><img src="${lg}" alt="Casevoras 標誌" width="44" height="44"><div><div class="sbn">Casevoras</div><div class="sbs">FOOD QUALITY TOOLS</div></div></div>`;
+  const nm=esc(ME.name||'同事');
+  $('#app').innerHTML=`<div class="waitc"><div class="wico">${SH.ready?'👋':'⏳'}</div>${!SH.ready?'<h1>連線中…</h1><p>正在讀取共用資料庫，請稍候。</p>':!ME.uid?
+   `<h1>你好</h1><p>這是公司內部的異常矯正工作台。</p><p><b>這個帳號在這個頁面上沒有身分</b>（可能沒有登入、只有檢視權限，或是用外部帳號受邀）。請管理者在 claude.ai 的「分享」用 Email 邀請你、權限選「編輯者」，再重新打開這一頁。</p>`:
+   `<h1>你好，${nm}</h1><p>這是公司內部的異常矯正工作台。</p><p><b>請等管理者幫你設定身分（品研人員、組長、管衛人員…）</b>，設定好之後這一頁會自動打開（沒有的話請重新整理）。</p><p class="small muted">${SH.claims[ME.uid]||SH.seen?'已通知管理者你打開過這一頁。':'正在通知管理者…'}</p>`}</div>`; }
 function shListen(ref,onData){ let done=false; const t=setTimeout(()=>{ if(!done){ SH.err='共用資料庫暫時連不上，畫面上的資料可能不是最新的。'; shBar(); } },10000);
   return ref.onSnapshot(s=>{ if(!s.metadata.fromCache){ done=true; clearTimeout(t); if(SH.err){ SH.err=''; shBar(); } } onData(s); },e=>{ done=true; clearTimeout(t); SH.err='共用資料庫連線中斷（'+(e&&e.code||'錯誤')+'），請重新整理頁面。'; shBar(); }); }
 function shSubCases(uid){ if(SH.sub.has(uid)||!/^[\w.~:@+-]{1,200}$/.test(uid)) return; SH.sub.add(uid);
@@ -675,13 +696,13 @@ async function shStart(){
   MODE='shared'; SH.db=db; C=[]; S=fixS(defaultS()); Object.assign(PDB,SHPDB);
   try{ SH.user=await claude.use('user'); SH.dl=await claude.use('downloads'); }catch(e){}
   if(SH.user){ ME.uid=await SH.user.id(); ME.owner=!!(await SH.user.isOwner()); try{ ME.name=String((await SH.user.me()).name||''); }catch(e){} }
-  renderList(); shBar();
-  let gotCfg=false, gotW=false; const rdy=()=>{ if(gotCfg&&gotW&&!SH.ready){ SH.ready=true; shBar(); } };
+  if(!waitGate()) renderList(); shBar();
+  let gotCfg=false, gotW=false; const rdy=()=>{ if(gotCfg&&gotW&&!SH.ready){ SH.ready=true; shBar(); shChanged(); } };
   shListen(db.doc('cfg/main'),s=>{ SH.cfgMain=s.exists?s.data():null; if(!s.metadata.fromCache){ gotCfg=true; rdy(); } shChanged(); });
   shListen(db.collection('cfgw'),s=>{ SH.cfgW={}; s.docs.forEach(d=>{ if(d.exists) SH.cfgW[d.id]=d.data(); }); shChanged(); });
   shListen(db.collection('w'),s=>{ s.docs.forEach(d=>{ if(d.exists){ SH.mk.add(d.id); shSubCases(d.id); } }); if(!s.metadata.fromCache){ gotW=true; rdy(); } });
   if(ME.uid) shSubCases(ME.uid);
-  shListen(db.collection('claims'),s=>{ SH.claims={}; s.docs.forEach(d=>{ const v=d.exists&&d.data(); if(v&&typeof v.pid==='string') SH.claims[d.id]={pid:v.pid,at:String(v.at||'')}; }); if(page==='settings') renderSettings(); shBar(); });
+  shListen(db.collection('claims'),s=>{ SH.claims={}; s.docs.forEach(d=>{ const v=d.exists&&d.data(); if(v&&typeof v==='object') SH.claims[d.id]={pid:typeof v.pid==='string'?v.pid:'',at:String(v.at||'')}; }); if(!s.metadata.fromCache) SH.clReady=true; shChanged(); });
   return true; }
 /* 寫入排隊：一次一筆，失敗就告訴使用者；strict＝失敗時讓呼叫的地方知道 */
 function shJob(fn,what,strict){ SH.pend++; shBar(); const job=SH.q.then(fn); SH.q=job.catch(e=>{ console.error(e); const c=e&&e.code;
@@ -729,31 +750,41 @@ const SHPDB={
   async keys(){ return Object.keys(SH.BU); }, async clear(){} };
 /* 狀態列：身分、連線、存檔中 */
 function shBar(){ if(MODE!=='shared') return; let el=$('#shbar'); if(!el){ el=document.createElement('div'); el.id='shbar'; el.className='shbar'; document.body.appendChild(el); }
-  const me=mePerson(), cl=ME.uid&&SH.claims[ME.uid];
-  const who=!ME.uid?'沒有身分（只能看）':esc((me?me.n+'・':'')+lvlName())+(!me&&!ME.owner?(cl?'・已送出申請':` <a href="#" onclick="openClaim();return false">選你是誰</a>`):'');
-  const pend=canPeople()?Object.keys(SH.claims).filter(u=>!(S.people||[]).some(p=>p.uid===u)).length:0;
-  el.innerHTML=`<span>☁ 共用版</span><span>${who}</span>${pend?`<a href="#" onclick="navGo('settings');return false">👥 ${pend} 筆身分申請待確認</a>`:''}<span class="${SH.err?'bad':''}">${SH.err?esc(SH.err):!SH.ready?'連線中…':SH.pend?'儲存中…':'✓ 已同步'}</span>`; }
-/* 身分綁定：管理者、被授權人在人員設定確認；其他人在這裡選自己是誰 */
-function claimBox(){ if(MODE!=='shared') return ''; const P=S.people||[];
-  if(canPeople()){ const me=P.find(p=>p.uid===ME.uid), L=Object.entries(SH.claims).filter(([u])=>!P.some(p=>p.uid===u));
-    return `<div class="note" style="margin-top:10px"><b>身分綁定</b><br>同事打開這個頁面後，按右下角「選你是誰」送出申請，你在這裡確認，他就用那個身分（例：品研人員才能填第五段）。沒有綁定的人＝開立人員（可以新增案件、改自己開的）。
-     <div style="margin-top:6px">你自己：${me?'已綁定「'+esc(me.n)+'」':`<select id="ownSel">${P.map((p,i)=>`<option value="${i}">${esc(p.n||'（未填名字）')}・${esc(p.role)}</option>`).join('')}</select> <button class="sm" onclick="pplBind(+$('#ownSel').value,ME.uid)" ${P.length?'':'disabled'}>這是我</button>`}</div>
-     ${L.length?`<div style="margin-top:6px">待確認：</div>`+L.map(([u,c])=>{ const p=P.find(x=>x.id===c.pid); return `<div class="row" style="margin:4px 0"><span class="who" data-uid="${esc(u)}">（讀取名字中）</span> 說自己是 <b>${esc(p?p.n:'（已刪除的人員）')}</b>${p?`・${esc(p.role)}`:''} <button class="sm pri" ${p&&(p.uid!==SH.ownerUid)?'':'disabled'} onclick="pplBind(${P.indexOf(p)},'${esc(u)}')">確認綁定</button></div>`; }).join(''):'<div class="small muted" style="margin-top:4px">目前沒有待確認的申請。</div>'}</div>`; }
-  return ''; }
-function openClaim(){ if(!ME.uid) return say('這個帳號在這個頁面上沒有身分，請管理者用 Email 邀請你、權限選「編輯者」，再重新打開頁面。');
-  const P=(S.people||[]).filter(p=>!p.uid), cl=SH.claims[ME.uid], cp=cl&&(S.people||[]).find(p=>p.id===cl.pid);
-  const m=document.createElement('div'); m.className='modal'; document.body.appendChild(m);
-  m.innerHTML=`<div class="box"><b>你是誰？</b><div class="small muted" style="margin:6px 0">選你的名字送出，管理者（或被授權人）確認後就綁定。沒有綁定也可以新增案件（算開立人員）。${cp?`<br>已申請：<b>${esc(cp.n)}</b>，等確認中。`:''}</div>
-    ${P.length?`<select id="clSel">${P.map(p=>`<option value="${esc(p.id)}">${esc(p.n||'（未填名字）')}・${esc(p.role)}${p.area?'・'+esc(p.area):''}</option>`).join('')}</select>`:'<div class="small muted">名單上沒有可選的名字，請管理者先在「👥 人員設定」把你加進去。</div>'}
-    <div class="row" style="justify-content:flex-end;margin-top:10px"><button id="clX">取消</button><button class="pri" id="clOk" ${P.length?'':'disabled'}>送出申請</button></div></div>`;
-  m.querySelector('#clX').onclick=()=>m.remove(); const ok=m.querySelector('#clOk'); if(ok) ok.onclick=async()=>{ const pid=m.querySelector('#clSel').value; m.remove(); await sendClaim(pid); }; }
-async function sendClaim(pid){ if(!pid||!ME.uid) return; await shJob(()=>SH.db.doc('claims/'+ME.uid).set({pid,at:nowISO()}),'身分申請'); toast('已送出，等管理者確認 ✦'); }
+  const me=mePerson();
+  const who=!ME.uid?'沒有身分':esc((me?me.n+'・':'')+lvlName());
+  const pend=canPeople()?pendList().length:0;
+  el.innerHTML=`<span>☁ 共用版</span><span>${who}</span>${pend?`<a href="#" onclick="navGo('people');return false">👥 ${pend} 位待設定身分</a>`:''}<span class="${SH.err?'bad':''}">${SH.err?esc(SH.err):!SH.ready?'連線中…':SH.pend?'儲存中…':'✓ 已同步'}</span>`; }
+/* ⏳ 待設定：被邀請的同事打開頁面後自動出現；選身分按「設定」就加進人員名單並綁定他的帳號（也可以綁定到名單上已經有的人） */
+function pendCard(){ if(MODE!=='shared') return ''; const P=S.people||[], L=pendList(), me=P.find(p=>p.uid===ME.uid), free=P.filter(p=>!p.uid);
+  const roles=ROLES.filter(r=>ME.owner||r!=='被授權人');
+  return `<div class="card" id="pendCard"><h2>⏳ 待設定${L.length?`（${L.length}）`:''}</h2>
+   <div class="small muted" style="margin-bottom:8px">在 claude.ai 的「分享」用 Email 邀請同事（權限選「編輯者」），他打開這一頁後會<b>自動出現在這裡</b>。還沒設定身分的人只看得到等候畫面；選好身分按「設定」，他的畫面就會打開。名字預設是他的 claude.ai 名字，可以改。</div>
+   ${L.length?`<div class="tw" style="display:block"><table class="ppl"><thead><tr><th class="ns">claude.ai 帳號</th><th class="ns">名字</th><th class="ns">身分</th><th class="ns">區域</th><th class="ns">單位</th><th class="ns">打開時間</th><th class="ns"></th></tr></thead><tbody>
+   ${L.map(([u,c],i)=>{ const want=c.pid&&P.find(p=>p.id===c.pid&&!p.uid); return `<tr style="cursor:default" data-pend="${esc(u)}"><td class="small"><span class="who" data-uid="${esc(u)}">（讀取名字中）</span></td>
+     <td data-l="名字"><input class="pd_n whoin" data-uid="${esc(u)}" placeholder="姓名" value="${want?esc(want.n):''}"></td>
+     <td data-l="身分"><select class="pd_r">${roles.map(r=>`<option ${r===(want?want.role:'其他')?'selected':''}>${r}</option>`).join('')}</select></td>
+     <td data-l="區域"><input class="pd_a" list="dlArea" placeholder="例：包裝組" style="min-width:90px" value="${want?esc(want.area):''}"></td>
+     <td data-l="單位"><input class="pd_u" placeholder="例：品研課" value="${want?esc(want.unit):''}"></td>
+     <td class="small" style="white-space:nowrap">${c.at?esc(fmtD(c.at.slice(0,10)))+' '+esc(c.at.slice(11,16)):''}</td>
+     <td style="min-width:170px"><button class="sm pri" onclick="pendSet(${i})">設定</button>${ME.owner?` <button class="sm" onclick="pendDrop(${i})" title="從待設定拿掉（他再打開頁面會再出現）">忽略</button>`:''}${free.length?`<div style="margin-top:4px;display:flex;gap:4px"><select class="pd_b" aria-label="綁定到名單上的人" style="flex:1;min-width:0"><option value="">或綁定到名單上的…</option>${free.map(p=>`<option value="${esc(p.id)}" ${want&&want.id===p.id?'selected':''}>${esc(p.n||'（未填名字）')}・${esc(p.role)}</option>`).join('')}</select><button class="sm" onclick="pendBind(${i})">綁定</button></div>`:''}</td></tr>`; }).join('')}
+   </tbody></table></div>`:'<div class="small muted">目前沒有待設定的同事。</div>'}
+   ${me?'':`<div class="small" style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)">你自己（${ME.owner?'管理者':'被授權人'}）還沒對應到名單上的名字（簽名欄會用到）：${P.length?`<select id="ownSel">${P.map((p,i)=>`<option value="${i}">${esc(p.n||'（未填名字）')}・${esc(p.role)}</option>`).join('')}</select> <button class="sm" onclick="pplBind(+$('#ownSel').value,ME.uid)">這是我</button>`:'先在下面「＋ 新增人員」把自己加進去。'}</div>`}</div>`; }
+function pendRow(i){ const L=pendList(), e=L[i]; if(!e) return null; const tr=document.querySelector(`#pendCard tr[data-pend="${CSS.escape(e[0])}"]`); return tr&&{uid:e[0],tr}; }
+function pendSet(i){ const r=pendRow(i); if(!r||!canPeople()) return; const q=c=>r.tr.querySelector(c).value.trim();
+  const n=q('.pd_n').slice(0,40), role=q('.pd_r'); if(!n) return say('請先填名字。');
+  if(role==='被授權人'&&!ME.owner) return say('只有管理者能指定被授權人。');
+  S.people.forEach(x=>{ if(x.uid===r.uid) x.uid=''; }); S.people.push({id:'p'+newId(),n,role:ROLES.includes(role)?role:'其他',area:q('.pd_a').slice(0,40),unit:q('.pd_u').slice(0,40),email:'',uid:r.uid});
+  if(persist()){ pendClean(r.uid); toast(`已設定「${n}」為${role} ✦`); renderPeople(); shBar(); } }
+function pendBind(i){ const r=pendRow(i); if(!r) return; const pid=r.tr.querySelector('.pd_b').value; if(!pid) return say('請先選名單上的人。'); const k=S.people.findIndex(p=>p.id===pid); if(k<0) return; pplBind(k,r.uid); pendClean(r.uid); }
+async function pendDrop(i){ const r=pendRow(i); if(!r||!ME.owner) return; if(!(await ask('從待設定拿掉這位同事嗎？（他再打開這一頁會再出現）','拿掉'))) return; shJob(()=>SH.db.doc('claims/'+r.uid).delete(),'待設定'); }
+/* 設定好了就把「打開過」的紀錄刪掉（只有管理者能刪別人的；被授權人設定的留著也沒關係，已綁定的不會再出現） */
+function pendClean(uid){ if(ME.owner&&SH.claims[uid]) shJob(()=>SH.db.doc('claims/'+uid).delete(),'待設定'); }
 function pplBind(i,uid){ const p=S.people[i]; if(!p||!canPeople()) return; if(pplLock(p)||(!ME.owner&&uid===SH.ownerUid)) return say('管理者、被授權人的資料只有管理者能改。');
-  S.people.forEach(x=>{ if(x.uid===uid) x.uid=''; }); p.uid=uid; if(uid===ME.uid) ME.pid=p.id; if(persist()){ toast(`已綁定「${p.n}」✦`); renderSettings(); shBar(); } }
-function pplUnbind(i){ const p=S.people[i]; if(!p||!canPeople()) return; if(pplLock(p)) return say('管理者、被授權人的資料只有管理者能改。'); p.uid=''; if(persist()) renderSettings(); }
+  S.people.forEach(x=>{ if(x.uid===uid) x.uid=''; }); p.uid=uid; if(uid===ME.uid) ME.pid=p.id; if(persist()){ toast(`已綁定「${p.n}」✦`); renderPeople(); shBar(); } }
+function pplUnbind(i){ const p=S.people[i]; if(!p||!canPeople()) return; if(pplLock(p)) return say('管理者、被授權人的資料只有管理者能改。'); p.uid=''; if(persist()) renderPeople(); }
 /* 設定頁上把帳號換成名字（名字由 claude.ai 提供，不存進資料庫） */
 async function shNames(){ if(MODE!=='shared'||!SH.user) return; const els=[...document.querySelectorAll('[data-uid]')].filter(e=>e.dataset.uid); if(!els.length) return;
-  const ps=await SH.user.profiles([...new Set(els.map(e=>e.dataset.uid))]); els.forEach(e=>{ const p=ps[e.dataset.uid]; if(e.classList.contains('who')) e.textContent=p&&p.name||'某位同事'; else e.textContent='✅ '+(p&&p.name||'已綁定'); }); }
+  const ps=await SH.user.profiles([...new Set(els.map(e=>e.dataset.uid))]); els.forEach(e=>{ const p=ps[e.dataset.uid]; if(e.classList.contains('whoin')){ if(!e.value&&p&&p.name) e.value=String(p.name).slice(0,40); } else if(e.classList.contains('who')) e.textContent=p&&p.name||'某位同事'; else e.textContent='✅ '+(p&&p.name||'已綁定'); }); }
 const live=()=>C.filter(c=>!c.deleted);
 /* 案件編號：發現日期 YYYYMMDD ＋ 當天三碼流水號，例如 20261120001、20261120002（依發現日期編碼；以前匯入的編號不改） */
 function genNo(date){ const pre=(date||today()).replace(/-/g,''); let mx=0; C.forEach(c=>{ if(String(c.no||'').startsWith(pre)){ const n=+String(c.no).slice(pre.length)||0; if(n>mx) mx=n; } }); return pre+String(mx+1).padStart(3,'0'); }
@@ -787,16 +818,16 @@ function openDays(c){ return !c.closeDate&&c.date?workDays(c.date,today()):null;
 
 /* ============ 版面 ============ */
 let page='list', back='list', cur=null, dirty=false, viewId=null;
-const NAV=[['list','📋','異常案件清單'],['new','➕','新增異常案件'],['stats','📊','統計分析'],['trash','🗑️','最近刪除'],['settings','⚙️','設定與資料']];
-function nav(){ const lg=(document.querySelector('header .logo')||{}).src||'';
+const NAV=[['list','📋','異常案件清單'],['new','➕','新增異常案件'],['stats','📊','統計分析'],['trash','🗑️','最近刪除'],['people','👥','人員設定'],['settings','⚙️','設定與資料']];
+function nav(){ document.body.classList.remove('waiting'); const lg=(document.querySelector('header .logo')||{}).src||'';
   $('#nav').innerHTML=`<div class="sbrand"><img src="${lg}" alt="Casevoras 標誌" width="44" height="44"><div><div class="sbn">Casevoras</div><div class="sbs">FOOD QUALITY TOOLS</div></div></div><div class="slab">工作台 WORKSPACE</div>`+
-  NAV.filter(([k])=>canPage(k)).map(([k,i,n])=>`<button class="${(page===k||(k==='new'&&page==='edit'&&cur&&cur._isNew))?'on':''}" onclick="navGo('${k}')"><span class="ic">${i}</span>${n}</button>`).join('')+
+  NAV.filter(([k])=>canPage(k)).map(([k,i,n])=>`<button class="${(page===k||(k==='new'&&page==='edit'&&cur&&cur._isNew))?'on':''}" onclick="navGo('${k}')"><span class="ic">${i}</span>${n}${k==='people'&&MODE==='shared'&&pendList().length?`<span class="nbadge">${pendList().length}</span>`:''}</button>`).join('')+
   `<span class="spacer"></span><button onclick="openGuide()"><span class="ic">?</span>使用說明</button><div class="sfoot"><b>CASEVORAS CAPA</b><br>${MODE==='shared'?'claude.ai 共用版':'個人工作站・本機資料模式'}<br>v1.4</div>`; }
 /* 每頁共用的頁首：標題、英文小標、說明、本機資料模式、誠實提醒、麵包屑、工具按鈕（與衛生追蹤、文件追蹤一致） */
 function headHTML(title,eb,desc,crumb,tools){
   return `<div class="hcard">
     <div class="hc-top"><div class="ptitle"><h1>${title}</h1><div class="eyebrow">${eb}</div><span class="muted">${desc}</span></div><span class="lbadge">${MODE==='shared'?'● claude.ai 共用版':'● 本機資料模式'}</span></div>
-    <div class="alert" role="note"><span class="atag">重要</span><div class="a1">${MODE==='shared'?SHARED_NOTE:'本機儲存 · 僅在此裝置此瀏覽器有效 · 無登入權限控管 · 請勿用無痕視窗 · 定期下載備份'}</div><button class="alink" onclick="openGuide()">查看使用說明</button></div>
+    ${MODE==='shared'?'':`<div class="alert" role="note"><span class="atag">重要</span><div class="a1">本機儲存 · 僅在此裝置此瀏覽器有效 · 無登入權限控管 · 請勿用無痕視窗 · 定期下載備份</div><button class="alink" onclick="openGuide()">查看使用說明</button></div>`}
     <div class="hc-bot"><div class="hcrumb">Casevoras / <b>${crumb}</b></div><div class="ptools">${tools||''}</div></div>
   </div>`; }
 const backupTools=()=>`<button class="lite" onclick="backup()" title="下載所有案件與照片的備份檔">下載備份</button><button class="lite" onclick="$('#rsGlobal').click()" title="用備份檔還原；會取代目前資料">從備份還原</button>`;
@@ -804,8 +835,8 @@ const backupTools=()=>`<button class="lite" onclick="backup()" title="下載所�
 async function openGuide(){ let g=document.querySelector('#app details[id^="guide_"],#sguide');
   if(!g){ await go('list'); g=document.querySelector('#guide_list'); if(!g) return; toast('這一頁沒有使用說明，已打開清單的使用說明'); }
   g.open=true; g.closest('.card').scrollIntoView({behavior:'smooth',block:'start'}); }
-async function go(k){ if(!canPage(k)){ toast('你的身分不能使用這一頁'); k='list'; } if(dirty&&!(await ask('有尚未儲存的修改，確定要離開嗎？','離開，不儲存',true))) return; await dropNewPhotos(); dirty=false; cur=null; page=k;
-  ({list:renderList,new:()=>openForm(null),stats:renderStats,trash:renderTrash,settings:renderSettings}[k])(); window.scrollTo(0,0); }
+async function go(k){ if(waitGate()) return; if(!canPage(k)){ toast('你的身分不能使用這一頁'); k='list'; } if(dirty&&!(await ask('有尚未儲存的修改，確定要離開嗎？','離開，不儲存',true))) return; await dropNewPhotos(); dirty=false; cur=null; page=k;
+  ({list:renderList,new:()=>openForm(null),stats:renderStats,trash:renderTrash,people:renderPeople,settings:renderSettings}[k])(); window.scrollTo(0,0); }
 window.addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
 
 /* ============ 清單 ============ */
@@ -1313,6 +1344,11 @@ function formGuide(){ return guideBox('form','新增／編輯案件使用說明'
     `<p><b>claude.ai 共用版</b>：登入的人都能開立案件。<b>一～三段</b>只有開立的人（和管理者、被授權人）能改；<b>第四段</b>簽名前登入的人都能填，負責人員簽名確認後只有他能改；<b>第五段</b>簽名前只有品研人員（和管理者、被授權人）能填，單位主管簽名確認後只有他能改。不能改的格子是灰的。</p><p><b>網址版（本機）</b>沒有登入，坐在這台電腦前的人都能改；只有「簽名確認」後那一段會鎖住，撤回簽名才能再改。</p>`)+
   gS(10,'儲存',`${gBtn('儲存')}${gIn('取消')}<span class="dirty small">● 有尚未儲存的修改</span>`,
     `<p>儲存按鈕固定在畫面最下面。改了還沒存會顯示「● 有尚未儲存的修改」，離開前系統會先問你。儲存後回到清單（從統計分析點進來的就回到統計分析）。編輯舊案件時，上方有「刪除」。</p>`)); }
+function peopleGuide(){ return guideBox('people','人員設定使用說明',
+  (MODE==='shared'?gS(1,'邀請同事 → 待設定 → 設定身分',`${gIn('分享')}<span class="small">→</span>${gIn('⏳ 待設定')}<span class="small">→</span>${gBtn('設定')}${gN(1)}`,
+    `<p>在 claude.ai 右上角「分享」用 Email 邀請同事，權限選「<b>編輯者</b>」。同事打開這一頁時，畫面只會顯示「請等管理者幫你設定身分」，同時<b>自動出現在這裡的「⏳ 待設定」</b>（左邊選單「👥 人員設定」旁邊會有數字，你打開頁面時有待設定的人也會自動跳到這一頁）。</p><p>名字預設是他的 claude.ai 名字（可以改），選<b>身分</b>、區域、單位後按「設定」${gN(1)}，他就加進人員名單，畫面自動打開。名單上已經有他的名字的話，用旁邊「或綁定到名單上的…」選好按「綁定」。</p><p>還沒設定身分的人<b>看不到任何案件</b>；這是畫面上的限制，不是防駭。</p>`):'')+
+  gS(MODE==='shared'?2:1,'人員名單',`${gIn('王小明')}${gIn('品研人員')}${gIn('包裝組')}${gIn('品研課')}${gIn('Email')}`,
+    `<p>名字（隨時可以改，已簽名的名字不會跟著變）、身分、區域（例：包裝組，只是標示）、單位、Email（案件上方「✉ 通知」用）。簽名欄、開立人員的名字從這份名單選。</p><p><b>身分</b>：管理者＝頁面擁有者（不用選）；被授權人＝什麼都能改，但不能改管理者，也只有管理者能指定被授權人；品研人員＝全部選單、可填第五段，看不到人員設定；品研組長、組長、管衛人員、其他＝只能新增、編輯案件，看不到統計和設定。</p>${MODE==='shared'?'<p>「claude.ai 帳號」欄顯示他綁定的帳號；按「解除」他就回到等候畫面。</p>':''}`)); }
 function trashGuide(){ return guideBox('trash','最近刪除使用說明',
   gS(1,'刪除的案件會先放這裡',`<span class="small">保留 <b>30 天</b>・剩 12 天</span>`,
     `<p>在案件裡按「刪除」，不會馬上消失，會先移到這裡保留 30 天，按錯了還能救回來。超過 30 天的會在下次打開系統時永久刪除，照片一起刪除。</p>`)+
@@ -1333,10 +1369,10 @@ function settingsGuide(){ return guideBox('settings','設定與資料使用說�
     `<p>「下載備份」${gN(1)}會存成一個檔案（CAPA_backup_日期.json），裡面有全部案件、照片、分類和常用選項，包含「最近刪除」裡的。請存到<b>這台電腦以外的地方</b>，例如公司雲端硬碟或隨身碟。</p><p>「從備份還原」${gN(2)}會<b>取代</b>這台電腦目前所有資料，按之前會再問一次。換電腦時也是用這個方法搬資料。</p><p><b>備份和匯出不一樣</b>：「下載備份」是給系統自己還原用的完整檔案（含照片、常用選項、休假日、最近刪除）；要給主管看或歸檔的表格，請到清單頁按「<b>匯出 Excel</b>」。</p>`)+
   gS(5,'從 Excel 匯入（匯出在清單頁）',`${gBtn('從 Excel 匯入（.xlsx）')}${gN(1)}${gIn('下載匯入範本')}${gN(2)}`,
     `<p>按「從 Excel 匯入」${gN(1)}，先看匯入表格說明，再選 .xlsx 檔；系統會先列出「Excel 欄名 → 系統欄位」和可以匯入幾件，確認後才存。清單頁上方也有同一個按鈕。</p><p>欄名只看<b>括號、冒號外面的字</b>，例如「品項」→產品品項、「效期（或校期）」→有效日期、「異常」→異常描述、「圖片(1)」「圖片(2)」→圖片 2 格；工作站會自動統一名稱，分類二一格寫兩個原因（用「、」隔開）也會分開記錄。案件編號照 Excel，重複的會略過；沒填發現日期就用當天。匯入只會<b>新增</b>，分好幾個檔案匯入也不會覆蓋原本的案件。不確定格式就按「下載匯入範本」${gN(2)}。</p><p>要<b>匯出</b>成 Excel（事件記錄表格式），到「異常案件清單」上方按「匯出 Excel」：可以選年度、年度＋月份、目前清單，或在清單最左邊打勾只匯出勾選的案件。匯出的檔案也能再從這裡匯入回來。</p>`)+
-  gS(6,'👥 人員設定、📄 表單頁尾',`${gIn('王小明')}${gIn('品研人員')}${gIn('品研課')}${gIn('Email')}</div><div class="gx-row"><span class="small">文件編號</span>${gBtn('靠左')}<span class="small">版次</span>${gBtn('置中')}<span class="small">頁次</span>${gBtn('靠右')}`,
-    `<p><b>👥 人員設定</b>：名字（隨時可以改）、身分（被授權人、品研人員、品研組長、組長、管衛人員、其他）、區域（例：包裝組，只是標示）、單位、Email（「✉ 通知」用）。被授權人＝什麼都能改，但不能改管理者，也只有管理者能指定被授權人；品研人員看得到全部選單、看不到人員設定；品研組長、組長、管衛人員只能新增、編輯案件。</p><p><b>📄 表單頁尾</b>：匯出 PDF、Word 時最下面的<b>文件編號、版次、頁次</b>，可以各自選<b>靠左、置中、靠右</b>，表單名稱也可以改；下面有預覽。</p>`)+
+  gS(6,'📄 表單頁尾',`<span class="small">文件編號</span>${gBtn('靠左')}<span class="small">版次</span>${gBtn('置中')}<span class="small">頁次</span>${gBtn('靠右')}`,
+    `<p>人員名單、身分改到左邊選單的「<b>👥 人員設定</b>」（只有管理者、被授權人看得到）。</p><p><b>📄 表單頁尾</b>：匯出 PDF、Word 時最下面的<b>文件編號、版次、頁次</b>，可以各自選<b>靠左、置中、靠右</b>，表單名稱也可以改；下面有預覽。</p>`)+
   gS(7,'資料存在哪裡',MODE==='shared'?`<span class="small" style="color:#1a3a6b;font-weight:700">☁ claude.ai 共用版</span>`:`<span class="small" style="color:#8a1c12;font-weight:700">本機儲存 · 僅在此裝置此瀏覽器有效</span>`,
-    MODE==='shared'?`<p>資料存在<b>這個 claude.ai 頁面的共用資料庫</b>，被分享、而且有「可以使用」權限的同事都看得到。右下角狀態列會顯示你的身分和「✓ 已同步」。</p><p><b>第一次使用</b>：管理者（頁面擁有者）先在「👥 人員設定」把大家的名字、身分加好，並在「身分綁定」按「這是我」；同事打開頁面後按右下角「選你是誰」送出申請，管理者（或被授權人）按「確認綁定」。沒有綁定的人＝開立人員，可以新增案件、改自己開的。常用選項只有管理者、被授權人能改；<b>頁面擁有者（管理者）技術上可以修改全部資料</b>。</p><p>「從備份還原」在共用版是<b>加入</b>（已經有的案件略過），可以把網址版的備份搬進來；搬進來的案件算在搬的人名下。</p>`
+    MODE==='shared'?`<p>資料存在<b>這個 claude.ai 頁面的共用資料庫</b>，被分享、而且有「可以使用」權限的同事都看得到。右下角狀態列會顯示你的身分和「✓ 已同步」。</p><p><b>第一次使用</b>：管理者（頁面擁有者）在 claude.ai 的「分享」用 Email 邀請同事（選「編輯者」）；同事打開頁面後會自動出現在「👥 人員設定」的「⏳ 待設定」，選好身分按「設定」他就能使用（設定前只看得到等候畫面）。常用選項只有管理者、被授權人能改；<b>頁面擁有者（管理者）技術上可以修改全部資料</b>。</p><p>「從備份還原」在共用版是<b>加入</b>（已經有的案件略過），可以把網址版的備份搬進來；搬進來的案件算在搬的人名下。</p>`
     :`<p>所有資料只存在<b>這台電腦、這個瀏覽器</b>：換電腦、換瀏覽器、用無痕視窗都看不到；清除瀏覽資料會全部消失。</p><p>沒有登入和權限控管，請用電腦的開機密碼保護。下面會顯示目前用了多少空間。要多人一起用、依登入帳號鎖定，請用 claude.ai 共用版。</p>`)); }
 /* ============ 統計分析（月／季／年），版面比照衛生追蹤 ============ */
 let stV='month', stY=null, stM=null, stQ=null, STB=[];
@@ -1865,10 +1901,15 @@ async function purgeExpired(){ const lim=addDays(today(),-30), gone=C.filter(c=>
   C=C.filter(c=>!gone.includes(c)); if(persist()) for(const c of gone) for(const p of allPh(c)){ try{ await PDB.del(p); }catch(e){} } }
 
 /* ============ 設定：分類與常用選項 ============ */
+/* ============ 👥 人員設定（獨立一頁；只有管理者、被授權人看得到） ============ */
+function renderPeople(){ if(!canPage('people')){ page='list'; return renderList(); } page='people'; nav();
+  $('#app').innerHTML=`${headHTML('人員設定','PEOPLE','人員名單、身分、區域、單位、Email；共用版在這裡幫被邀請的同事設定身分。','人員設定','')}
+   ${MODE==='shared'?pendCard():''}${peopleCard()}${peopleGuide()}`;
+  shNames(); }
 function renderSettings(){ if(!canPage('settings')){ page='list'; return renderList(); } page='settings'; nav();
   $('#app').innerHTML=`${headHTML('設定與資料','SETTINGS &amp; DATA','設定常用資料（工作站、廠商、分類），以及匯入、備份與還原。','設定與資料',backupTools())}
    <div class="note">把常用的工作站、廠商、分類加進來，填案件時就能直接點選或用下拉選單選。${MODE==='shared'?(canSettings()?'共用版的常用選項大家一起用，只有管理者、被授權人能修改；':'<b>共用版的常用選項只有管理者、被授權人能修改</b>（你看得到、改不了）；'):'常用選項只存在此裝置此瀏覽器，'}「下載備份」會一起備份。<b>刪除選項不會改到已經存好的案件</b>；「編輯」改名時，用到這個名稱的案件會一起改。</div>
-   ${canPeople()?peopleCard():''}<fieldset class="rofs" ${canSettings()?'':'disabled'}>${docCard()}
+   <fieldset class="rofs" ${canSettings()?'':'disabled'}>${docCard()}
    <div class="ogrid4">${['stations','vendors','cat1','cat2'].map(optCard).join('')}${holCard()}</div></fieldset>
    ${impCard()}
    <div class="card" style="margin-top:14px"><h2>📦 備份與還原</h2>
@@ -1891,8 +1932,8 @@ const optUse=(k,n)=>live().filter(c=>k==='stations'?stTok(c.station).includes(n)
 const isOwnerRow=x=>MODE==='shared'&&!!x.uid&&x.uid===SH.ownerUid;
 const pplLock=x=>!canPeople()||(MODE==='shared'&&!ME.owner&&(isOwnerRow(x)||x.role==='被授權人'));
 function peopleCard(){ const P=S.people||[], ro=!canPeople(), stl=[...new Set(['包裝組','打漿組','蒸煮組','儲運組',...S.stations])];
-  return `<div class="card" id="pplCard"><h2>👥 人員設定</h2>
-   <div class="small muted" style="margin-bottom:8px">簽名欄、開立人員從這裡選；Email 用在案件上方的「✉ 通知」。名字隨時可以改（已簽名的名字不會跟著變）。<b>身分</b>：被授權人＝什麼都能改（管理者的資料除外，只有管理者能指定被授權人）；品研人員＝全部選單、可填第五段，看不到人員設定；品研組長、組長、管衛人員＝只能新增、編輯案件，看不到統計和設定；<b>區域</b>只是標示（例：包裝組）。${MODE==='shared'?'沒有綁定的登入者＝開立人員（可以新增案件、改自己開的）。':''}</div>
+  return `<div class="card" id="pplCard" style="margin-top:14px"><h2>👥 人員名單</h2>
+   <div class="small muted" style="margin-bottom:8px">簽名欄、開立人員從這裡選；Email 用在案件上方的「✉ 通知」。名字隨時可以改（已簽名的名字不會跟著變）。<b>身分</b>：被授權人＝什麼都能改（管理者的資料除外，只有管理者能指定被授權人）；品研人員＝全部選單、可填第五段，看不到人員設定；品研組長、組長、管衛人員＝只能新增、編輯案件，看不到統計和設定；<b>區域</b>只是標示（例：包裝組）。${MODE==='shared'?'還沒設定身分的同事會出現在上面「⏳ 待設定」，設定前只看得到等候畫面。':''}</div>
    <datalist id="dlArea">${stl.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
    <div class="tw" style="display:block"><table class="ppl"><thead><tr><th class="ns">名字</th><th class="ns">身分</th><th class="ns">區域</th><th class="ns">單位</th><th class="ns">Email（通知用）</th>${MODE==='shared'?'<th class="ns">claude.ai 帳號</th>':''}<th class="ns"></th></tr></thead><tbody>
    ${P.map((x,i)=>{ const lk=pplLock(x), own=isOwnerRow(x), rl=lk||(MODE==='shared'&&!ME.owner); return `<tr style="cursor:default"><td><input value="${esc(x.n)}" ${lk?'disabled':''} onchange="pplSet(${i},'n',this.value)" placeholder="姓名"></td>
@@ -1904,14 +1945,14 @@ function peopleCard(){ const P=S.people||[], ro=!canPeople(), stl=[...new Set(['
      <td style="white-space:nowrap">${ro?'':`<button class="sm" onclick="pplMove(${i},-1)" ${i?'':'disabled'} aria-label="上移">↑</button><button class="sm" onclick="pplMove(${i},1)" ${i<P.length-1?'':'disabled'} aria-label="下移">↓</button>${lk?'':`<button class="sm" onclick="pplDel(${i})">刪除</button>`}`}</td></tr>`; }).join('')||`<tr><td colspan="7" class="small muted">還沒有人員，按下面「＋ 新增人員」。</td></tr>`}
    </tbody></table></div>
    ${ro?'':`<div class="row" style="margin-top:8px"><button class="pri" onclick="pplAdd()">＋ 新增人員</button></div>`}
-   ${MODE==='shared'?claimBox():''}</div>`; }
-function pplSet(i,k,v){ const x=S.people[i]; if(!x) return; if(pplLock(x)){ say('管理者、被授權人的資料只有管理者能改。'); return renderSettings(); }
+   </div>`; }
+function pplSet(i,k,v){ const x=S.people[i]; if(!x) return; if(pplLock(x)){ say('管理者、被授權人的資料只有管理者能改。'); return renderPeople(); }
   v=String(v||'').trim(); if(k==='n'||k==='area') v=v.slice(0,40);
-  if(k==='role'&&v==='被授權人'&&MODE==='shared'&&!ME.owner){ say('只有管理者能指定被授權人。'); return renderSettings(); }
-  if(k==='email'&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ say('Email 格式看起來不對，請再確認。'); return renderSettings(); } x[k]=v; if(persist()){ toast('已儲存 ✦'); if(k==='role') renderSettings(); } }
-function pplAdd(){ if(!canPeople()) return; S.people.push({id:'p'+newId(),n:'',role:'其他',area:'',unit:'',email:'',uid:''}); if(persist()){ renderSettings(); const ins=document.querySelectorAll('#pplCard tbody tr:last-child input'); if(ins[0]) ins[0].focus(); } }
-function pplMove(i,d){ if(!canPeople()) return; const a=S.people, j=i+d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; if(persist()) renderSettings(); }
-async function pplDel(i){ const x=S.people[i]; if(!x||pplLock(x)) return; if(!(await ask(`確定刪除「${x.n||'（未命名）'}」嗎？已存案件上的名字不會改。`,'刪除',true))) return; S.people.splice(i,1); if(persist()) renderSettings(); }
+  if(k==='role'&&v==='被授權人'&&MODE==='shared'&&!ME.owner){ say('只有管理者能指定被授權人。'); return renderPeople(); }
+  if(k==='email'&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ say('Email 格式看起來不對，請再確認。'); return renderPeople(); } x[k]=v; if(persist()){ toast('已儲存 ✦'); if(k==='role') renderPeople(); } }
+function pplAdd(){ if(!canPeople()) return; S.people.push({id:'p'+newId(),n:'',role:'其他',area:'',unit:'',email:'',uid:''}); if(persist()){ renderPeople(); const ins=document.querySelectorAll('#pplCard tbody tr:last-child input'); if(ins[0]) ins[0].focus(); } }
+function pplMove(i,d){ if(!canPeople()) return; const a=S.people, j=i+d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; if(persist()) renderPeople(); }
+async function pplDel(i){ const x=S.people[i]; if(!x||pplLock(x)) return; if(!(await ask(`確定刪除「${x.n||'（未命名）'}」嗎？已存案件上的名字不會改。`,'刪除',true))) return; S.people.splice(i,1); if(persist()) renderPeople(); }
 function docCard(){ const d=S.doc, ro=!canSettings(), pos=(k)=>`<span class="ck" style="display:inline-flex">${[['left','靠左'],['center','置中'],['right','靠右']].map(([v,l])=>`<button type="button" class="${d.pos[k]===v?'on':''}" ${ro?'disabled':''} onclick="docPos('${k}','${v}')"><i>${d.pos[k]===v?'☑':'☐'}</i> ${l}</button>`).join('')}</span>`;
   return `<div class="card"><h2>📄 表單頁尾（匯出 PDF／Word）</h2>
    <div class="small muted" style="margin-bottom:8px">文件編號、版次、頁次會印在每一頁最下面，可以分別選靠左、置中、靠右（放在同一邊的會排在一起）。</div>
