@@ -1006,7 +1006,7 @@ function cat1Changed(){ const v=String(cur.cat1||''), y=window.scrollY;
   if(/廠內/.test(v)){ cur.vendor=''; if(canEditFix(cur)) ['rJudge','rScope','rStage','rSug','rSugOther','rBy'].forEach(k=>cur[k]=''); }
   if(/供應/.test(v)) cur.station='';
   drawForm(); markDirty(true); window.scrollTo(0,y); }
-/* 人員名單（設定頁的 👥 人員設定）給簽名欄、開立人員選 */
+/* 人員名單（左邊選單的 👥 人員設定）給簽名欄、開立人員選 */
 const peopleNames=role=>(S.people||[]).filter(p=>!role||p.role===role).map(p=>p.n).filter(Boolean);
 /* 簽名欄：按「✍ 簽名確認」才算簽名（記下名字、簽名圖、日期時間、登入帳號）；
    負責人員簽了→第四段只有他能改；單位主管簽了→第五段只有他能改；部門主管、複查人員只簽名；簽名只有簽的人自己能撤回 */
@@ -2153,7 +2153,7 @@ async function casePdf(c){ const {h2c,jsPDF}=await pdfTools(); const r=caseRows(
   finally{ wrap.remove(); st.remove(); } }
 /* ✉ 通知：用 Email 程式開一封信（收件人從人員設定選） */
 function notifyCase(){ const c=C.find(x=>x.id===(cur&&cur.id))||cur; if(!c) return; const P=(S.people||[]).filter(p=>p.email);
-  if(!P.length) return say('還沒有人填 Email。請到「設定與資料 → 👥 人員設定」填上 Email。');
+  if(!P.length) return say('還沒有人填 Email。請到左邊選單的「👥 人員設定」填上 Email。');
   const m=document.createElement('div'); m.className='modal'; document.body.appendChild(m);
   m.innerHTML=`<div class="box"><b>✉ 通知誰？</b><div class="small muted" style="margin:6px 0">會用你電腦上的 Email 程式開一封信（內容已經幫你寫好），確認後再按寄出。系統本身不會自動寄信。</div>
     <div style="max-height:46vh;overflow:auto">${P.map((p,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" value="${i}" style="width:auto" ${p.role==='品研人員'||p.role==='部門主管'?'checked':''}><span>${esc(p.n)}</span><span class="small muted">${esc(p.role)}${p.unit?'・'+esc(p.unit):''}</span></label>`).join('')}</div>
