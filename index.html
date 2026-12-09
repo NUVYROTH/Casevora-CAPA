@@ -670,7 +670,7 @@ function shMerge(){ const byCase={};
   C=out; }
 /* 資料庫有變動：重新組合、重畫（正在編輯的表單不打擾） */
 function shChanged(){ clearTimeout(SH.rt); SH.rt=setTimeout(()=>{ shCfg(); shMerge(); ME.pid=((S.people||[]).find(p=>p.uid&&p.uid===ME.uid)||{}).id||null;
-  shBar(); shGate(); if(waitGate()) return; if(!canPage(page)&&page!=='edit'){ page='list'; }
+  shBar(); shGate(); if(waitGate()) return; if(page==='wait'||(!canPage(page)&&page!=='edit')){ page='list'; }
   if(page==='list') renderList(); else if(page==='stats') renderStats(); else if(page==='trash') renderTrash(); else if((page==='settings'||page==='people')&&!document.activeElement.closest('#app input,#app select,#app textarea')) (page==='people'?renderPeople:renderSettings)(); else nav(); },120); }
 /* 還沒設定身分：打開頁面時自動在 claims/<自己> 記一筆（管理者的「待設定」會出現）；管理者打開頁面時有待設定的人就自動跳到人員設定 */
 const pendList=()=>Object.entries(SH.claims).filter(([u])=>u!==SH.ownerUid&&!(S.people||[]).some(p=>p.uid===u)).sort((a,b)=>String(b[1].at).localeCompare(String(a[1].at)));
@@ -685,11 +685,11 @@ function waitGate(){ if(MODE!=='shared'||ME.owner) return false; if(SH.ready&&my
 function renderWait(){ page='wait'; document.body.classList.add('waiting'); const lg=(document.querySelector('header .logo')||{}).src||'';
   $('#nav').innerHTML=`<div class="sbrand"><img src="${lg}" alt="Casevoras 標誌" width="44" height="44"><div><div class="sbn">Casevoras</div><div class="sbs">FOOD QUALITY TOOLS</div></div></div>`;
   const nm=esc(ME.name||'同事');
-  $('#app').innerHTML=`<div class="waitc"><div class="wico">${SH.ready?'👋':'⏳'}</div>${!SH.ready?'<h1>連線中…</h1><p>正在讀取共用資料庫，請稍候。</p>':!ME.uid?
+  $('#app').innerHTML=`<div class="waitc"><div class="wico">${SH.ready?'👋':'⏳'}</div>${!SH.ready?`<h1>連線中…</h1><p>正在讀取共用資料庫，請稍候。</p>${SH.err?`<p class="small" style="color:#b42318">${esc(SH.err)}<br>請重新整理；一直這樣的話，請確認是用受邀的帳號登入 claude.ai、權限是「編輯者」。</p>`:''}`:!ME.uid?
    `<h1>你好</h1><p>這是公司內部的異常矯正工作台。</p><p><b>這個帳號在這個頁面上沒有身分</b>（可能沒有登入、只有檢視權限，或是用外部帳號受邀）。請管理者在 claude.ai 的「分享」用 Email 邀請你、權限選「編輯者」，再重新打開這一頁。</p>`:
    `<h1>你好，${nm}</h1><p>這是公司內部的異常矯正工作台。</p><p><b>請等管理者幫你設定身分（品研人員、組長、管衛人員…）</b>，設定好之後這一頁會自動打開（沒有的話請重新整理）。</p><p class="small muted">${SH.claims[ME.uid]||SH.seen?'已通知管理者你打開過這一頁。':'正在通知管理者…'}</p>`}</div>`; }
-function shListen(ref,onData){ let done=false; const t=setTimeout(()=>{ if(!done){ SH.err='共用資料庫暫時連不上，畫面上的資料可能不是最新的。'; shBar(); } },10000);
-  return ref.onSnapshot(s=>{ if(!s.metadata.fromCache){ done=true; clearTimeout(t); if(SH.err){ SH.err=''; shBar(); } } onData(s); },e=>{ done=true; clearTimeout(t); SH.err='共用資料庫連線中斷（'+(e&&e.code||'錯誤')+'），請重新整理頁面。'; shBar(); }); }
+function shListen(ref,onData){ let done=false; const t=setTimeout(()=>{ if(!done){ SH.err='共用資料庫暫時連不上，畫面上的資料可能不是最新的。'; shBar(); if(page==='wait') renderWait(); } },10000);
+  return ref.onSnapshot(s=>{ if(!s.metadata.fromCache){ done=true; clearTimeout(t); if(SH.err){ SH.err=''; shBar(); } } onData(s); },e=>{ done=true; clearTimeout(t); SH.err='共用資料庫連線中斷（'+(e&&e.code||'錯誤')+'），請重新整理頁面。'; shBar(); if(page==='wait') renderWait(); }); }
 function shSubCases(uid){ if(SH.sub.has(uid)||!/^[\w.~:@+-]{1,200}$/.test(uid)) return; SH.sub.add(uid);
   shListen(SH.db.collection(`w/${uid}/c`),s=>{ const m={}; s.docs.forEach(d=>{ if(d.exists){ const v=d.data(); if(v&&typeof v==='object') m[d.id]=v; } }); SH.W[uid]=m; if(uid===ME.uid) SH.mine=clone(m); shChanged(); }); }
 async function shStart(){
