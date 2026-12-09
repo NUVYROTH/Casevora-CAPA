@@ -148,6 +148,7 @@ details.sec .body{padding:0 16px 16px}
 .sgimg .x{position:absolute;top:-8px;right:-8px;padding:0 5px;font-size:11px;line-height:16px;border-radius:50%}
 .sig .sgn{font-weight:700}.sig .sgok{color:#167a3e;font-weight:700;font-size:13px}.sig .sgwhy{color:#8a6d1c;font-size:12.5px}.sig .sgold{color:#6b7280;font-size:12.5px}
 .sig.ok{background:#eef8f1;border-radius:8px;padding:4px 8px}
+.c2d{font-weight:400;opacity:.75;margin-left:2px}
 .rofs{border:0;padding:0;margin:0;min-width:0}.rofs[disabled] .card{opacity:.85}
 .sgd .pv{min-height:60px;border:1px dashed #b9c0cc;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:6px;background:#fff}.sgd .pv img{max-height:80px;max-width:100%}
 .attr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 0;border-bottom:1px dashed #d5d9e1}
@@ -539,14 +540,19 @@ async function savePhotoFile(id,name){ const v=await phGet(id); if(!v) return; c
 
 /* ============ 資料 ============ */
 const CAT1_DEF=['供應商','廠內異常'];
+const ST_DEF=['品研課','打漿組','支援組','包裝組','蒸煮組','倉儲組','儲運組'];
+/* 異常類別的說明（照 Word 表單，括號裡的字），表單和匯出 PDF／Word 都會顯示 */
+const C2_DESC=[['天然異物','骨刺、毛髮、蟲體、植物性異物'],['非天然異物','金屬、塑膠、玻璃、橡膠'],['規格不符','重量、尺寸、數量、成分、規格'],['風味','異味、酸敗、軟硬度異常'],['其它品質因素','色澤、外觀、結霜、包裝破損/封口不良、標示錯誤']];
+const c2Desc=n=>{ const h=C2_DESC.find(([k])=>String(n).startsWith(k)); return h?h[1]:''; };
+const c2Base=n=>String(n).replace(/[（(].*$/,'').trim()||String(n);
 const CAT2_DEF=['天然異物','非天然異物','規格不符','風味口感不良','其它品質因素（含包裝／標示不良）','其它異常原因'];
-function defaultS(){ return {cat1:CAT1_DEF.map(n=>({n,on:true})),cat2:CAT2_DEF.map(n=>({n,on:true})),stations:[],vendors:[],units:[],holidays:[]}; }
+function defaultS(){ return {cat1:CAT1_DEF.map(n=>({n,on:true})),cat2:CAT2_DEF.map(n=>({n,on:true})),stations:ST_DEF.slice(),vendors:[],units:[],holidays:[]}; }
 function loadC(){ try{ const a=JSON.parse(localStorage.getItem(KEY_C)); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
 function loadS(){ try{ return fixS(Object.assign(defaultS(),JSON.parse(localStorage.getItem(KEY_S))||{})); }catch(e){ return defaultS(); } }
 function fixS(s){ const ol=a=>Array.isArray(a)?a.filter(x=>x&&String(x.n||'').trim()).map(x=>({n:String(x.n).trim().slice(0,40),on:x.on!==false})):[];
   const sl=a=>Array.isArray(a)?[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean).map(x=>x.slice(0,40)))]:[];
   s.cat1=ol(s.cat1); s.cat2=ol(s.cat2); if(!s.cat1.length) s.cat1=defaultS().cat1; if(!s.cat2.length) s.cat2=defaultS().cat2;
-  s.stations=sl(s.stations); s.vendors=sl(s.vendors); s.units=sl(s.units); s.holidays=holList(s.holidays); s.people=peopleList(s.people); s.doc=docSet(s.doc); return s; }
+  s.stations=sl(s.stations); if(!s.stations.length) s.stations=ST_DEF.slice(); s.vendors=sl(s.vendors); s.units=sl(s.units); s.holidays=holList(s.holidays); s.people=peopleList(s.people); s.doc=docSet(s.doc); return s; }
 /* 👥 人員：名字（可以改）、身分、區域（組長、管衛人員的標示）、單位、Email（通知用）；uid＝共用版綁定的 claude.ai 帳號
    身分：管理者＝頁面擁有者（不用選）；被授權人＝除了管理者的資料，什麼都能改；品研人員＝全部選單，看不到人員設定；
    品研組長、組長、管衛人員、其他＝只能新增、編輯案件；沒有綁定的登入者＝開立人員 */
@@ -957,7 +963,12 @@ function chips(k,opts,multi,ro){ const sel=tok(cur[k],opts); const all=[...opts,
   return `<div class="ck" id="ck_${k}">${all.map(n=>`<button type="button" class="${sel.includes(n)?'on':''}" ${ro?'disabled':''} onclick="ckTog('${k}',${multi?1:0},this.dataset.v)" data-v="${esc(n)}"><i>${sel.includes(n)?'☑':'☐'}</i> ${esc(n)}</button>`).join('')}</div>`; }
 function ckTog(k,multi,v){ let sel=tok(cur[k],OPT[k]); if(sel.includes(v)) sel=sel.filter(x=>x!==v); else sel=multi?[...sel,v]:[v];
   setF(k,sel.join('、')); const box=$('#ck_'+k); if(box){ box.querySelectorAll('button').forEach(b=>{ const on=sel.includes(b.dataset.v); b.classList.toggle('on',on); b.querySelector('i').textContent=on?'☑':'☐'; }); }
-  if(k==='cat1') drawUnitHint(); }
+  if(k==='cat1') cat1Changed(); }
+/* 責任歸屬：勾廠內＝供應商、供應商回復不用填；勾供應商＝工作站不用填（清掉後重畫表單） */
+function cat1Changed(){ const v=String(cur.cat1||''), y=window.scrollY;
+  if(/廠內/.test(v)){ cur.vendor=''; if(canEditFix(cur)) ['rJudge','rScope','rStage','rSug','rSugOther','rBy'].forEach(k=>cur[k]=''); }
+  if(/供應/.test(v)) cur.station='';
+  drawForm(); markDirty(true); window.scrollTo(0,y); }
 /* 人員名單（設定頁的 👥 人員設定）給簽名欄、開立人員選 */
 const peopleNames=role=>(S.people||[]).filter(p=>!role||p.role===role).map(p=>p.n).filter(Boolean);
 /* 簽名欄：按「✍ 簽名確認」才算簽名（記下名字、簽名圖、日期時間、登入帳號）；
@@ -1027,10 +1038,10 @@ async function unsignSlot(k){ const rec=C.find(x=>x.id===cur.id); if(!rec) retur
   for(const id of [s.img,s.src&&s.src.id].filter(Boolean)){ if(s.src&&id===s.src.id&&(rec.atts||[]).some(a=>a.id===id)) continue; try{ await PDB.del(id); }catch(e){} }
   toast('已撤回簽名'); openForm(rec.id); }
 const fmtDT=iso=>{ if(!iso) return ''; const d=new Date(iso); if(isNaN(d)) return iso; return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
-function drawUnitHint(){ const el=$('#unitHint'); if(!el) return; const v=String(cur.cat1||''); el.textContent=/供應/.test(v)?'供應商缺失：請填「廠商」':/廠內/.test(v)?'廠內缺失：請點「工作站」':''; }
+function drawUnitHint(){ const el=$('#unitHint'); if(!el) return; const v=String(cur.cat1||''); el.textContent=/供應/.test(v)?'供應商：請填「供應商」；工作站不用填':/廠內/.test(v)?'廠內異常：請點「工作站」；供應商、供應商回復不用填':'先勾責任歸屬'; }
 function drawForm(){
   const c=cur, on1=S.cat1.filter(x=>x.on).map(x=>x.n), on2=S.cat2.filter(x=>x.on).map(x=>x.n);
-  const roM=!canEditMain(c), roF=!canEditFix(c), roQ=!canEditQA(c), sh=MODE==='shared';
+  const roM=!canEditMain(c), roF=!canEditFix(c), roQ=!canEditQA(c), sh=MODE==='shared', isSup=/供應/.test(c.cat1||''), isIn=/廠內/.test(c.cat1||''), roR=roF||isIn;
   const lk=[roM?'這件是「'+esc(c.finder||'其他人')+'」開立的，一～三段只有開立的人（和管理者、被授權人）可以修改。':'',
     roF?(sigOk(c.sig.resp)?`第四段已由負責人員「${esc(c.sig.resp.n)}」簽名確認，${sh?'只有他可以修改':'要先撤回簽名才能修改'}。`:'第四段要登入才能填寫。'):'',
     roQ?(sigOk(c.sig.unit)?`第五段已由單位主管「${esc(c.sig.unit.n)}」簽名確認，${sh?'只有他可以修改':'要先撤回簽名才能修改'}。`:'第五段「效果確認與結案」只有品研人員（和管理者、被授權人）可以填寫。'):''].filter(Boolean);
@@ -1041,24 +1052,24 @@ function drawForm(){
    <div class="wf">
    <div class="wf-title">異常矯正與處理記錄表<span class="wf-no">案件編號：<input id="f_no" value="${esc(c.no)}" ${roM?'disabled':''} oninput="setF('no',this.value)" placeholder="空白自動產生"></span></div>
    <section class="wfs" id="secA"><h3>一、異常基本資料</h3>
-     <div class="wr"><div class="wl">責任歸屬</div><div class="wv">${chips('cat1',on1,0,roM)}</div></div>
-     <div class="wr"><div class="wl">異常環節</div><div class="wv">${chips('stage',OPT.stage,1,roM)}<input id="f_stageOther" value="${esc(c.stageOther)}" ${roM?'disabled':''} oninput="setF('stageOther',this.value)" placeholder="其它：自己打字" style="margin-top:6px"></div></div>
-     <div class="wr"><div class="wl">權責單位／供應商<div class="small muted" id="unitHint"></div></div><div class="wv">${stationPicker(roM)}<div style="margin-top:8px">${inp('vendor','供應商（廠商；沒填＝公司內部）','list',{opts:optsOf('vendors','vendor'),ro:roM})}</div></div></div>
-     <div class="wr4"><div class="wl">異常品名</div><div class="wv">${inp('item','','text',{ro:roM})}</div><div class="wl">異常數量</div><div class="wv">${inp('qty','','text',{ro:roM,ph:'例：3 盒、31 公斤'})}</div></div>
-     <div class="wr4"><div class="wl">批號</div><div class="wv">${inp('lot','','text',{ro:roM})}</div><div class="wl">有效日期</div><div class="wv">${inp('expiry','','date',{ro:roM})}</div></div>
-     <div class="wr4"><div class="wl">開立人員</div><div class="wv">${inp('finder','','list',{opts:[...new Set([...peopleNames('開立人員'),...peopleNames('')])],ro:roM||MODE==='shared',ph:'姓名'})}</div><div class="wl req">開立日期</div><div class="wv">${inp('date','','date',{ro:roM})}</div></div>
+     <div class="wr"><div class="wl req">責任歸屬</div><div class="wv">${chips('cat1',on1,0,roM)}</div></div>
+     <div class="wr"><div class="wl req">異常環節</div><div class="wv">${chips('stage',OPT.stage,1,roM)}<input id="f_stageOther" value="${esc(c.stageOther)}" ${roM?'disabled':''} oninput="setF('stageOther',this.value)" placeholder="其它：自己打字" style="margin-top:6px"></div></div>
+     <div class="wr"><div class="wl req">權責單位／供應商<div class="small muted" id="unitHint"></div></div><div class="wv">${stationPicker(roM||isSup)}<div style="margin-top:8px">${inp('vendor','供應商（廠商；沒填＝公司內部）','list',{opts:optsOf('vendors','vendor'),ro:roM||isIn,ph:isIn?'廠內異常不用填':'可選擇或直接輸入'})}</div></div></div>
+     <div class="wr4"><div class="wl req">異常品名</div><div class="wv">${inp('item','','text',{ro:roM})}</div><div class="wl req">異常數量</div><div class="wv">${inp('qty','','text',{ro:roM,ph:'例：3 盒、31 公斤'})}</div></div>
+     <div class="wr4"><div class="wl req">批號</div><div class="wv">${inp('lot','','text',{ro:roM})}</div><div class="wl req">有效日期</div><div class="wv">${inp('expiry','','date',{ro:roM})}</div></div>
+     <div class="wr4"><div class="wl req">開立人員</div><div class="wv">${inp('finder','','list',{opts:[...new Set([...peopleNames('開立人員'),...peopleNames('')])],ro:roM||MODE==='shared',ph:'姓名'})}</div><div class="wl req">開立日期</div><div class="wv">${inp('date','','date',{ro:roM})}</div></div>
    </section>
-   <section class="wfs"><h3>二、異常類別（可複選）</h3><div class="wr"><div class="wv" style="grid-column:1/-1">${c2Picker(on2,roM)}<div class="small muted" style="margin-top:4px"><b>規格不符</b>：重量、尺寸、數量、成分、規格（可為數量／重量／配方）。<b>其它品質因素</b>：色澤、外觀、結霜、包裝破損/封口不良、標示錯誤。</div></div></div></section>
+   <section class="wfs"><h3>二、異常類別（可複選，必填）</h3><div class="wr"><div class="wv" style="grid-column:1/-1">${c2Picker(on2,roM)}<div class="small muted" style="margin-top:4px"><b>規格不符</b>可為數量／重量／配方。</div></div></div></section>
    <section class="wfs" id="secB"><h3>三、異常描述與緊急處置</h3>
-     <div class="wr"><div class="wl">異常描述</div><div class="wv"><div class="dph">${inp('desc','','ta',{big:true,ro:roM,ph:'例：外箱破損，內袋可見黑色異物約 0.5cm'})}
+     <div class="wr"><div class="wl req">異常描述</div><div class="wv"><div class="dph">${inp('desc','','ta',{big:true,ro:roM,ph:'例：外箱破損，內袋可見黑色異物約 0.5cm'})}
        <div class="phx"><div class="small muted" style="margin-bottom:4px">異常照片（前 2 張＝Excel 圖片(1)(2)）</div><div class="photos" id="phbox"></div>${roM?'':`<div class="row" style="margin-top:6px"><button onclick="PT='ph';this.nextElementSibling.click()">＋ 加入照片</button><input type="file" id="phIn" accept="image/*" multiple hidden onchange="addPhotos(this)"><div class="pzone" tabindex="0" role="button" aria-label="貼上或拖曳照片" style="margin:0;flex:1;min-width:180px">📋 Ctrl+V 貼上照片（或拖進來）</div></div>`}</div></div></div></div>
-     <div class="wr"><div class="wl">緊急處置</div><div class="wv">${chips('emer',OPT.emer,1,roM)}<input id="f_immediate" value="${esc(c.immediate)}" ${roM?'disabled':''} oninput="setF('immediate',this.value)" placeholder="其它說明" style="margin-top:6px"></div></div>
+     <div class="wr"><div class="wl req">緊急處置</div><div class="wv">${chips('emer',OPT.emer,1,roM)}<input id="f_immediate" value="${esc(c.immediate)}" ${roM?'disabled':''} oninput="setF('immediate',this.value)" placeholder="其它說明" style="margin-top:6px"></div></div>
    </section>
    <section class="wfs" id="secC"><h3>四、原因分析與改善回復（權責單位／供應商）</h3>
-     <div class="wr"><div class="wl">供應商回復</div><div class="wv">
-       <div class="sub">初步判斷：${chips('rJudge',OPT.rJudge,0,roF)}</div><div class="sub">影響範圍：${chips('rScope',OPT.rScope,0,roF)}</div>
-       <div class="sub">可能異常環節：${chips('rStage',OPT.rStage,1,roF)}</div><div class="sub">建議處理：${chips('rSug',OPT.rSug,1,roF)}<input id="f_rSugOther" value="${esc(c.rSugOther)}" ${roF?'disabled':''} oninput="setF('rSugOther',this.value)" placeholder="其它" style="margin-top:6px"></div>
-       <div class="sub" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">供應商回復人員：<input id="f_rBy" value="${esc(c.rBy)}" ${roF?'disabled':''} oninput="setF('rBy',this.value)" style="max-width:220px"></div></div></div>
+     <div class="wr"><div class="wl">供應商回復${isIn?'<div class="small muted">廠內異常不用填</div>':''}</div><div class="wv">
+       <div class="sub">初步判斷：${chips('rJudge',OPT.rJudge,0,roR)}</div><div class="sub">影響範圍：${chips('rScope',OPT.rScope,0,roR)}</div>
+       <div class="sub">可能異常環節：${chips('rStage',OPT.rStage,1,roR)}</div><div class="sub">建議處理：${chips('rSug',OPT.rSug,1,roR)}<input id="f_rSugOther" value="${esc(c.rSugOther)}" ${roR?'disabled':''} oninput="setF('rSugOther',this.value)" placeholder="其它" style="margin-top:6px"></div>
+       <div class="sub" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">供應商回復人員：<input id="f_rBy" value="${esc(c.rBy)}" ${roR?'disabled':''} oninput="setF('rBy',this.value)" style="max-width:220px"></div></div></div>
      <div class="wr"><div class="wl">原因分析</div><div class="wv"><div class="small muted">說明異常發生原因及排查結果：</div>${chips('cause4m',OPT.cause4m,1,roF)}${inp('cause','','ta',{ro:roF,ph:'原因說明'})}</div></div>
      <div class="wr"><div class="wl">矯正／預防<br>再發措施</div><div class="wv">${inp('method','','ta',{ro:roF,ph:'處理辦法（Excel 的「處理辦法」欄）'})}
        <label class="f" style="margin-top:8px">處理照片（處理過程、改善後、矯正單…張數不限；處理辦法空白時會自動填「如附件」）</label><div class="photos" id="fxbox"></div>
@@ -1149,7 +1160,7 @@ function stAddOther(){ const el=$('#stOther'), v=normStation(el.value).slice(0,4
 function daysTxt(c){ const d=procDays(c), o=openDays(c); return d!=null?`<b>${d}</b> 個工作天（發現日期 → 結案日期，不算六日和公司休假日）`:o!=null?`尚未結案，已經過 <b>${o}</b> 個工作天`:'—'; }
 let C2O=[];
 function c2Picker(on2,ro){ const sel=c2Tok(cur.cat2); C2O=[...new Set([...on2,...sel])];
-  return `<div class="wide"><label class="f">分類二：異常原因（可以選兩個以上）</label><div class="stpick" id="c2pick">${C2O.map((n,i)=>`<button type="button" class="${sel.includes(n)?'on':''}" ${ro?'disabled':''} onclick="c2Toggle(${i})">${sel.includes(n)?'✓ ':''}${esc(n)}</button>`).join('')}</div>
+  return `<div class="wide"><label class="f">分類二：異常原因（可以選兩個以上）</label><div class="stpick" id="c2pick">${C2O.map((n,i)=>`<button type="button" class="${sel.includes(n)?'on':''}" ${ro?'disabled':''} onclick="c2Toggle(${i})">${sel.includes(n)?'✓ ':''}${esc(n)}${c2Desc(n)?`<small class="c2d">（${esc(c2Desc(n))}）</small>`:''}</button>`).join('')}</div>
     ${ro?'</div>':`<div class="row" style="margin-top:6px"><input id="c2Other" placeholder="其它異常原因：自己打字（例：溫度異常）" style="flex:1;min-width:150px" onkeydown="if(event.key==='Enter'){event.preventDefault();c2AddOther()}"><label class="small" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="c2Keep" checked style="width:auto">也加入常用選項</label><button type="button" onclick="c2AddOther()">＋ 加入</button></div></div>`}`; }
 function c2Redraw(){ const box=$('#c2pick'); if(box){ const w=document.createElement('div'); w.innerHTML=c2Picker(S.cat2.filter(x=>x.on).map(x=>x.n)); box.replaceWith(w.querySelector('#c2pick')); } }
 function c2AddOther(){ const el=$('#c2Other'), v=el.value.replace(/[、,，;；]/g,' ').trim().slice(0,40); if(!v) return;
@@ -1197,10 +1208,19 @@ async function formDel(){ if(dirty&&!(await ask('有尚未儲存的修改，確�
   if(c&&c.deleted){ await dropNewPhotos(); dirty=false; cur=null; } }
 async function cancelForm(){ if(dirty&&!(await ask('有尚未儲存的修改，確定要放棄嗎？','放棄修改',true))) return; await dropNewPhotos(); const wasNew=cur._isNew, id=cur.id; dirty=false; cur=null;
   if(!wasNew&&back==='view') openView(id); else { page=back==='view'?'list':back; ({list:renderList,trash:renderTrash,settings:renderSettings,stats:renderStats}[page]||renderList)(); } }
+function reqMissing(c){ const m=[], has=k=>String(c[k]||'').trim(), isSup=/供應/.test(c.cat1||''), isIn=/廠內/.test(c.cat1||'');
+  if(!has('cat1')) m.push('責任歸屬'); if(!has('stage')&&!has('stageOther')) m.push('異常環節');
+  if(isIn&&!has('station')) m.push('工作站'); else if(isSup&&!has('vendor')) m.push('供應商'); else if(!isIn&&!isSup&&!has('station')&&!has('vendor')) m.push('權責單位／供應商');
+  [['item','異常品名'],['qty','異常數量'],['lot','批號'],['expiry','有效日期'],['finder','開立人員'],['date','開立日期'],['cat2','異常類別'],['desc','異常描述']].forEach(([k,n])=>{ if(!has(k)) m.push(n); });
+  if(!has('emer')&&!has('immediate')) m.push('緊急處置'); return m; }
 async function saveForm(){
   const c=cur; if(c._isNew&&c._autoNo) c.no=genNo(c.date); ['no','item','desc','station','vendor','lot','finder'].forEach(k=>c[k]=String(c[k]||'').trim()); c.no=c.no.slice(0,30); c.station=stJoin(stTok(c.station));
   if(c.no&&C.some(x=>x.id!==c.id&&String(x.no)===c.no)){ await say(`案件編號「${c.no}」已經有別的案件在用了（也可能在「最近刪除」裡），請換一個，或留空白自動產生。`); return; }
-  if(!c.date){ await say('請先填寫：開立日期'); return; } if(!c.item&&!c.desc){ await say('「異常品名」或「異常描述」至少要填一個。'); return; }
+  /* 一、二、三段都必填：新案件沒填完不能存；舊案件（以前匯入的）提醒後可以先存 */
+  if(canEditMain(c)){ const miss=reqMissing(c);
+    if(miss.length&&c._isNew){ await say('還有必填沒填：\n'+miss.join('、')+'\n\n一、異常基本資料、二、異常類別、三、異常描述與緊急處置都要填。'); return; }
+    if(miss.length&&!(await ask('這件還有必填沒填：\n'+miss.join('、')+'\n\n（以前的案件可以先存，之後再補）仍要儲存嗎？','仍要儲存'))) return; }
+  if(!c.date){ await say('請先填寫：開立日期'); return; }
   c.closeDate=deriveClose(c);
   if(c.qaDate&&c.qaDate<c.date){ await say('確認日期不能早於開立日期。'); return; }
   if(c.qaResult==='有效'&&!c.qaDate){ await say('確認結果選「有效」時，請填確認日期（＝結案日期）。'); return; }
@@ -1258,12 +1278,12 @@ function listGuide(){ return guideBox('list','異常案件清單使用說明',
   gS(7,'電腦和手機',`<span class="small">電腦：表格　手機：卡片</span>`,
     `<p>電腦版表格最左邊、手機版卡片左上角有<b>勾選框</b>，勾起來可以匯出；點勾選框不會打開編輯。</p><p>電腦看到的是表格，表頭跟 Excel 同一個順序，最後多了「預計完成日期」和「狀態」；欄寬固定，一般螢幕一頁就看得完。每一列看最右邊的<b>狀態</b>標籤：<span class="st over">逾期未結</span>、<span class="st soon">即將到期</span>…。手機會自動改成卡片，左邊的色條代表一樣的意思。</p>`)); }
 function formGuide(){ return guideBox('form','新增／編輯案件使用說明',
-  gS(1,'最少要填什麼',`${gIn('開立日期 *')}<span class="small">＋</span>${gIn('異常品名')}<span class="small">或</span>${gIn('異常描述')}`,
-    `<p>只有<b>開立日期</b>必填，另外「異常品名」或「異常描述」至少填一個。其他欄位可以先空白，之後再回來補。</p><p><b>案件編號</b>（表單右上角）：新增時會<b>自動帶出</b>，改開立日期會跟著變；也可以自己改，自己改過就不會再自動換。規則是<b>開立日期 YYYYMMDD＋三碼流水號</b>，例如 11/20 的第 1 件是 20261120001。以前匯入的編號不會改，編號不能重複。</p>`)+
+  gS(1,'必填：一、二、三段',`${gIn('責任歸屬 *')}${gIn('異常品名 *')}</div><div class="gx-row">${gIn('異常類別 *')}${gIn('異常描述 *')}${gIn('緊急處置 *')}`,
+    `<p><b>一、異常基本資料、二、異常類別、三、異常描述與緊急處置都必填</b>（標 <b style="color:#b42318">*</b> 的格子），沒填完新案件不能存，畫面會列出還缺哪幾格。以前匯入的舊案件會提醒，但可以先存、之後再補。第四、五段可以之後再填。</p><p><b>責任歸屬</b>勾「<b>廠內異常</b>」：點工作站，<b>供應商、供應商回復鎖住不用填</b>；勾「<b>供應商</b>」：填供應商，<b>工作站鎖住不用填</b>。改勾的時候，不用填的那一格會自動清空。</p><p><b>案件編號</b>（表單右上角）：新增時會<b>自動帶出</b>，改開立日期會跟著變；也可以自己改，自己改過就不會再自動換。規則是<b>開立日期 YYYYMMDD＋三碼流水號</b>，例如 11/20 的第 1 件是 20261120001。以前匯入的編號不會改，編號不能重複。</p>`)+
   gS(2,'跟紙本「異常矯正與處理記錄表」一樣',`${gBtn('一')}<span class="small">基本資料</span>${gBtn('二')}<span class="small">異常類別</span>${gBtn('三')}<span class="small">描述與緊急處置</span></div><div class="gx-row">${gBtn('四')}<span class="small">原因分析與改善</span>${gBtn('五')}<span class="small">效果確認（品研）</span>`,
     `<p>表單照紙本的五段排：一、異常基本資料；二、異常類別；三、異常描述與緊急處置；四、原因分析與改善回復；五、效果確認與結案。</p><p>跟清單、Excel 的對應：<b>責任歸屬＝分類一</b>、<b>異常類別＝分類二</b>、異常品名＝產品品項、開立日期＝發現日期、權責單位＝工作站（廠內）、供應商＝廠商、<b>矯正／預防再發措施＝處理辦法</b>、確認日期（有效）＝結案日期。清單和匯出 Excel 還是原本的 15 欄。</p><p>以前的舊欄位（矯正措施、預防措施、改善進度…）有資料的話，會唯讀顯示在「其他（舊欄位）」，不會不見。</p>`)+
   gS(3,'用點的，以快為主',`${gBtn('☑ 供應商')}${gIn('☐ 廠內異常')}</div><div class="gx-row">${gBtn('☑ 隔離')}${gBtn('☑ 退貨')}${gIn('☐ 報廢')}`,
-    `<p>有 ☐ 的地方點一下就勾 ☑，再點一次取消：責任歸屬、異常環節、緊急處置、供應商回復、原因分析（人、機、料、法、環）、確認結果。可以複選的（異常類別、緊急處置、原因分析…）會一起算。</p><p>沒有的選項在旁邊「其它」格子自己打字。<b>權責單位</b>點常用的工作站（可以選兩個以上）；<b>供應商</b>可以從清單選或直接打字，打過的會自動加進常用。開立人員、簽名欄的名字可以從「👥 人員設定」的名單選。</p>`)+
+    `<p>有 ☐ 的地方點一下就勾 ☑，再點一次取消：責任歸屬、異常環節、緊急處置、供應商回復、原因分析（人、機、料、法、環）、確認結果。可以複選的（異常類別、緊急處置、原因分析…）會一起算。異常類別的按鈕上有括號說明（例：天然異物（骨刺、毛髮、蟲體、植物性異物）），匯出 PDF、Word 時也會完整印出來。</p><p>沒有的選項在旁邊「其它」格子自己打字。<b>權責單位</b>點常用的工作站（可以選兩個以上）；<b>供應商</b>可以從清單選或直接打字，打過的會自動加進常用。開立人員、簽名欄的名字可以從「👥 人員設定」的名單選。</p>`)+
   gS(4,'異常照片：放在異常描述下面',`<span class="gdonut" style="border-radius:6px;-webkit-mask:none;mask:none;background:#cfe3d6;width:40px;height:30px"></span><span class="gin">＋ 加入照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 Ctrl+V 貼上</span>${gN(2)}`,
     `<p>照片放在<b>三、異常描述</b>文字框的<b>下面</b>（前 2 張＝Excel 的圖片(1)、圖片(2)）。按「＋ 加入照片」${gN(1)}、拖進虛線框，或截圖後<b>在表單任何地方按 Ctrl+V</b>${gN(2)}（剛點過第四段的話會貼到處理照片）。</p><p><b>點照片看大圖</b>：Ctrl＋滾輪放大縮小、按住拖曳、點兩下放大／還原（手機用 ＋ － 或兩指捏合）。刪除點照片右上角 ✕，按「儲存」才會真的刪除。</p>`)+
   gS(5,'處理照片、附件（PDF 也可以）',`<span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加照片</span><span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加檔案（PDF／圖片）</span>`,
@@ -1932,6 +1952,11 @@ async function optEdit(k,i){ const old=onm(k,i), cnt=optUse(k,old); let v=await 
   C.forEach(c=>{ if(k==='stations'){ const t=stTok(c.station); if(t.includes(old)) c.station=stJoin(t.map(x=>x===old?v:x)); } else if(k==='cat2'){ const t=c2Tok(c.cat2); if(t.includes(old)) c.cat2=[...new Set(t.map(x=>x===old?v:x))].join('、'); } else { const f=k==='vendors'?'vendor':k; if(c[f]===old) c[f]=v; } });
   if(!persist()){ C=JSON.parse(oC); S=JSON.parse(oS); return; } renderSettings(); toast('已改名 ✦'); }
 /* ============ 單一案件匯出：PDF、Word（照「異常矯正與處理記錄表」格式） ============ */
+/* 二、異常類別：照 Word 表單，括號說明不省略，一行兩個；「其它異常原因：」後面接自己打的原因 */
+function c2Lines(opts,sel){ const other=opts.find(o=>/^其它異常原因/.test(o)), base=opts.filter(o=>o!==other), extra=sel.filter(x=>!opts.includes(x));
+  const it=base.map(o=>(sel.includes(o)?'■':'□')+c2Base(o)+(c2Desc(o)?'('+c2Desc(o)+')':''));
+  const oth=(sel.includes(other)||extra.length?'■':'□')+'其它異常原因：'+extra.join('、'); it.push(oth);
+  const L=[]; for(let i=0;i<it.length;i+=2) L.push(it.slice(i,i+2).join('　　')); return L.join('\n'); }
 const ckBox=(opts,v)=>{ const sel=tok(v,opts); return [...opts,...sel.filter(x=>!opts.includes(x))].map(o=>(sel.includes(o)?'■':'□')+o).join('　'); };
 /* 表單內容整理成一列一列（PDF、Word 共用） */
 function caseRows(c){ c=upgradeCase(JSON.parse(JSON.stringify(c))); const cat1=S.cat1.map(x=>x.n), cat2=S.cat2.map(x=>x.n);
@@ -1941,7 +1966,7 @@ function caseRows(c){ c=upgradeCase(JSON.parse(JSON.stringify(c))); const cat1=S
        ['權責單位/供應商',[stTok(c.station).join('、'),c.vendor].filter(Boolean).join('／'),'異常品名',c.item],
        ['異常數量',c.qty,'批號、有效日期',[c.lot,c.expiry?fmtD(c.expiry):''].filter(Boolean).join('　')],
        ['開立人員',c.finder,'開立日期',c.date?fmtD(c.date):'']],
-    B:ckBox(cat2,c2Tok(c.cat2).join('、')),
+    B:c2Lines(cat2,c2Tok(c.cat2)),
     desc:c.desc, photos:(c.photos||[]).slice(0,2), emer:ckBox(OPT.emer,c.emer)+(c.immediate?'　■其它說明：'+c.immediate:'　□其它說明：'), note:c.note,
     reply:['初步判斷：'+ckBox(OPT.rJudge,c.rJudge),'影響範圍：'+ckBox(OPT.rScope,c.rScope),'可能異常環節：'+ckBox(OPT.rStage,c.rStage),'建議處理：'+ckBox(OPT.rSug,c.rSug)+(c.rSugOther?'　■其它：'+c.rSugOther:'　□其它：'),'供應商回復人員：'+(c.rBy||'＿＿＿＿＿＿')],
     cause:['說明異常發生原因及排查結果：',ckBox(OPT.cause4m,c.cause4m),c.cause].filter(Boolean),
@@ -2024,7 +2049,7 @@ async function casePrintHTML(r){ const e=t=>esc(t??'').replace(/\n/g,'<br>'), ph
   let ims=''; for(const id of r.photos){ const v=await ph(id); if(v) ims+=`<img src="${v}">`; }
   return `<div class="pt">${esc(r.title)}</div><div class="pno">案件編號：${esc(r.c.no)}</div><table class="pf"><colgroup><col style="width:16%"><col style="width:34%"><col style="width:16%"><col style="width:34%"></colgroup>
    <tr><td colspan="4" class="ph">一、異常基本資料</td></tr>${r.A.map(row4).join('')}
-   <tr><td colspan="4" class="ph">二、異常類別(可複選)</td></tr><tr><td colspan="4">${e(r.B)}</td></tr>
+   <tr><td colspan="4" class="ph">二、異常類別(可複選)</td></tr><tr><td colspan="4"><table style="width:100%;border:0">${r.B.split('\n').map(l=>`<tr>${l.split('　　').map(x=>`<td style="border:0;padding:1px 4px;width:50%">${e(x)}</td>`).join('')}</tr>`).join('')}</table></td></tr>
    <tr><td colspan="4" class="ph">三、異常描述與緊急處置</td></tr><tr><th>異常描述</th><td colspan="3" style="height:120px;vertical-align:top">${e(r.desc)}${ims?`<div class="pims">${ims}</div>`:''}</td></tr>
    <tr><th>緊急處置</th><td colspan="3">${e(r.emer)}</td></tr>
    <tr><td colspan="4" class="ph">四、原因分析與改善回復(權責單位/供應商)</td></tr><tr><th>供應商回復</th><td colspan="3">${r.reply.map(e).join('<br>')}</td></tr>
