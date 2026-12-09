@@ -136,7 +136,7 @@ details.sec .body{padding:0 16px 16px}
 .ck button:disabled,.stpick button:disabled{opacity:.75;cursor:not-allowed}
 .sub{margin-bottom:8px}
 .sub>.ck{margin-top:4px}
-.dph{display:grid;grid-template-columns:1fr 250px;gap:10px;align-items:start}
+.dph{display:flex;flex-direction:column;gap:8px}.dph .photos .ph{width:150px}.dph .phx{border-top:1px dashed #b9c0cc;padding-top:8px}.dph .phx .row{gap:8px;align-items:center}
 .dph .photos .ph,.dph .photos img{width:112px}
 .dph .photos img{height:112px}
 .sigs{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:8px;border-top:1px dashed #b9c0cc}
@@ -146,6 +146,10 @@ details.sec .body{padding:0 16px 16px}
 .sgimg{position:relative;display:inline-block;background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px}
 .sgimg img{height:44px;max-width:150px;object-fit:contain;display:block;cursor:zoom-in}
 .sgimg .x{position:absolute;top:-8px;right:-8px;padding:0 5px;font-size:11px;line-height:16px;border-radius:50%}
+.sig .sgn{font-weight:700}.sig .sgok{color:#167a3e;font-weight:700;font-size:13px}.sig .sgwhy{color:#8a6d1c;font-size:12.5px}.sig .sgold{color:#6b7280;font-size:12.5px}
+.sig.ok{background:#eef8f1;border-radius:8px;padding:4px 8px}
+.rofs{border:0;padding:0;margin:0;min-width:0}.rofs[disabled] .card{opacity:.85}
+.sgd .pv{min-height:60px;border:1px dashed #b9c0cc;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:6px;background:#fff}.sgd .pv img{max-height:80px;max-width:100%}
 .attr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 0;border-bottom:1px dashed #d5d9e1}
 .attr .an{font-weight:600;word-break:break-all}
 button.sm{padding:2px 9px;font-size:12.5px}
@@ -543,9 +547,11 @@ function fixS(s){ const ol=a=>Array.isArray(a)?a.filter(x=>x&&String(x.n||'').tr
   const sl=a=>Array.isArray(a)?[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean).map(x=>x.slice(0,40)))]:[];
   s.cat1=ol(s.cat1); s.cat2=ol(s.cat2); if(!s.cat1.length) s.cat1=defaultS().cat1; if(!s.cat2.length) s.cat2=defaultS().cat2;
   s.stations=sl(s.stations); s.vendors=sl(s.vendors); s.units=sl(s.units); s.holidays=holList(s.holidays); s.people=peopleList(s.people); s.doc=docSet(s.doc); return s; }
-/* 👥 人員：名字（可以改）、身分、單位、Email（通知用）；uid＝共用版綁定的 claude.ai 帳號 */
-const ROLES=['開立人員','品研人員','部門主管','單位主管','權責單位','供應商','其他'];
-function peopleList(a){ if(!Array.isArray(a)) return []; return a.filter(x=>x&&typeof x==='object').map(x=>({id:/^p[\w-]{1,40}$/.test(String(x.id))?String(x.id):'p'+newId(),n:String(x.n||'').slice(0,40),role:ROLES.includes(x.role)?x.role:'其他',unit:String(x.unit||'').slice(0,40),email:String(x.email||'').slice(0,120),uid:String(x.uid||'').slice(0,120)})); }
+/* 👥 人員：名字（可以改）、身分、區域（組長、管衛人員的標示）、單位、Email（通知用）；uid＝共用版綁定的 claude.ai 帳號
+   身分：管理者＝頁面擁有者（不用選）；被授權人＝除了管理者的資料，什麼都能改；品研人員＝全部選單，看不到人員設定；
+   品研組長、組長、管衛人員、其他＝只能新增、編輯案件；沒有綁定的登入者＝開立人員 */
+const ROLES=['被授權人','品研人員','品研組長','組長','管衛人員','其他'];
+function peopleList(a){ if(!Array.isArray(a)) return []; return a.filter(x=>x&&typeof x==='object').map(x=>({id:/^p[\w-]{1,40}$/.test(String(x.id))?String(x.id):'p'+newId(),n:String(x.n||'').slice(0,40),role:ROLES.includes(x.role)?x.role:'其他',area:String(x.area||'').slice(0,40),unit:String(x.unit||'').slice(0,40),email:String(x.email||'').slice(0,120),uid:String(x.uid||'').slice(0,120)})); }
 /* 文件編號、版次、頁次：內容與位置（左／中／右），匯出 PDF、Word 的頁尾用 */
 function docSet(d){ d=d&&typeof d==='object'?d:{}; const ps=['left','center','right'], pos=d.pos||{}; return {title:String(d.title||'異常矯正與處理記錄表').slice(0,40),code:String(d.code??'4Q-07-01').slice(0,30),ver:String(d.ver??'1.3').slice(0,20),pos:{code:ps.includes(pos.code)?pos.code:'left',ver:ps.includes(pos.ver)?pos.ver:'center',page:ps.includes(pos.page)?pos.page:'right'}}; }
 /* 公司休假日：[{d:'2026-01-01', n:'元旦'}]，算處理天數時跟六日一樣不算（跟衛生追蹤一樣） */
@@ -553,101 +559,151 @@ function holList(a){ if(!Array.isArray(a)) return []; const m=new Map(); a.forEa
 let C=loadC(), S=loadS();
 function persist(){ if(MODE==='shared') return shPersist(); try{ localStorage.setItem(KEY_C,JSON.stringify(C)); localStorage.setItem(KEY_S,JSON.stringify(S)); return true; }
   catch(e){ say('儲存失敗！瀏覽器的儲存空間可能已滿。請先「下載備份」，再刪除部分案件。'); return false; } }
-/* ============ 模式：local＝這台電腦（GitHub 網址版）；shared＝claude.ai 共用版（登入、權限鎖） ============ */
-let MODE='local'; const ME={uid:null,pid:null,owner:false};
+/* ============ 模式：local＝這台電腦（GitHub 網址版）；shared＝claude.ai 共用版（登入、身分、權限） ============ */
+let MODE='local'; const ME={uid:null,pid:null,owner:false,name:''};
 const mePerson=()=>(S.people||[]).find(p=>p.id===ME.pid)||null;
-const meName=()=>{ const p=mePerson(); return p?p.n:''; };
+const meName=()=>{ const p=mePerson(); return p?p.n:(MODE==='shared'?ME.name:''); };
 const meRole=()=>{ const p=mePerson(); return p?p.role:''; };
-/* 本機版沒有登入，所有人都能改（畫面上的提醒照實說「無登入權限控管」）；共用版由資料庫規則真正鎖住 */
-function canEditMain(c){ if(MODE!=='shared') return true; if(ME.owner) return true; if(!ME.uid) return false; return !c||c._isNew||!c._owner||c._owner===ME.uid; }
-function canEditQA(c){ if(MODE!=='shared') return true; return ME.owner||(!!ME.uid&&meRole()==='品研人員'); }
-function canSettings(){ return MODE!=='shared'||ME.owner; }
+/* 身分等級：admin＝管理者（頁面擁有者）、被授權人；qa＝品研人員；basic＝品研組長、組長、管衛人員、其他，以及還沒綁定的登入者（＝開立人員）；none＝沒有身分 */
+function myLvl(){ if(MODE!=='shared'||ME.owner) return 'admin'; if(!ME.uid) return 'none'; const r=meRole();
+  if(r==='被授權人'&&SH.auth.has(ME.uid)) return 'admin'; if(r==='品研人員') return 'qa'; return 'basic'; }
+const lvlName=()=>MODE!=='shared'?'':ME.owner?'管理者':mePerson()?(meRole()+(mePerson().area?'・'+mePerson().area:'')):ME.uid?'開立人員（尚未綁定身分）':'沒有身分';
+/* 每一頁誰可以看：品研組長、組長、管衛人員、其他、開立人員只能用清單、新增、最近刪除 */
+function canPage(k){ const l=myLvl(); if(l==='admin'||l==='qa') return true; if(l==='none') return k==='list'; return ['list','new','edit','trash'].includes(k); }
+const canTools=()=>['admin','qa'].includes(myLvl());   /* Excel 匯入／匯出、備份 */
+const canSettings=()=>myLvl()==='admin';               /* 修改常用選項、頁尾、休假日 */
+const canPeople=()=>myLvl()==='admin';                 /* 👥 人員設定（品研人員看不到） */
+const sigOk=s=>!!(s&&s.ok);
+/* 一～三段：開立的人（和管理者、被授權人）；本機版沒有登入，不鎖 */
+function canEditMain(c){ if(MODE!=='shared') return true; if(!ME.uid) return false; if(myLvl()==='admin') return true; return !c||c._isNew||!c._owner||c._owner===ME.uid; }
+/* 四段：負責人員簽名確認後，只有他能改；簽名前登入的人都能填（權責單位、供應商的人來填） */
+function canEditFix(c){ const r=c&&c.sig&&c.sig.resp; if(sigOk(r)) return MODE==='shared'&&!!ME.uid&&r.by===ME.uid; if(MODE!=='shared') return true; return !!ME.uid; }
+/* 五段：單位主管簽名確認後，只有他能改；簽名前只有品研人員（和管理者、被授權人） */
+function canEditQA(c){ const u=c&&c.sig&&c.sig.unit; if(sigOk(u)) return MODE==='shared'&&!!ME.uid&&u.by===ME.uid; if(MODE!=='shared') return true; return ['admin','qa'].includes(myLvl()); }
 async function persistCase(rec,prev){ return persist(); }
-/* ============ claude.ai 共用版：資料放在這個 claude.ai 頁面的共用資料庫 ============
-   路徑（資料庫規則在發布時設定，每個人只能寫自己名下；擁有者可以改全部）：
-   cfg/main                 設定（常用選項、人員、頁尾）＝只有擁有者能寫
-   own/<帳號>/c/<案件>       案件一～四段＋處理照片＝開立人員（建立的人）自己的
-   qa/<帳號>/c/<案件>        第五段（效果確認與結案）＝只有綁定「品研人員」或擁有者寫的才算數
-   blobs/<帳號>/b/<編號>.<n> 照片、附件、簽名圖（分段存）
-   claims/<帳號>            「我是誰」申請，擁有者確認後綁定 */
 /* 誠實提醒：本機版（GitHub 網址）與共用版（claude.ai）各自照實說 */
-const SHARED_NOTE='claude.ai 共用版 · 資料存在這個 claude.ai 頁面的共用資料庫 · 要登入 claude.ai · 開立人員、品研人員依帳號鎖定（防止平常誤改） · 頁面擁有者可以修改全部，受邀的「編輯者」技術上也能改頁面 · 定期下載備份';
+const SHARED_NOTE='claude.ai 共用版 · 資料存在這個 claude.ai 頁面的共用資料庫 · 要登入 claude.ai · 依帳號與身分鎖定、簽名確認後鎖定（防止平常誤改） · 頁面擁有者（管理者）技術上可以修改全部，受邀的「編輯者」技術上也能改頁面 · 定期下載備份';
 const LOCAL_LI=`<li><b>本機儲存 · 僅在此裝置此瀏覽器有效。</b>換電腦、換瀏覽器、用無痕視窗都看不到；清除瀏覽資料會讓案件和照片全部消失，且無法復原。</li>
        <li>請定期「下載備份」，把備份檔存在這台電腦以外的地方（公司雲端硬碟、隨身碟）。</li>
        <li>沒有登入與權限控管：坐在這台電腦前的人都能看到、修改。請用電腦本身的開機密碼保護。</li>
        <li>這是公司內部資料，是否可以存在這台電腦的瀏覽器裡，請依公司規定。</li>`;
 const SHARED_LI=`<li><b>claude.ai 共用版：</b>資料存在這個 claude.ai 頁面的共用資料庫，被分享到這個頁面、而且有「可以使用」權限的同事都看得到。</li>
-       <li>每個人只能改自己開立的案件；第五段只有綁定「品研人員」的人（和頁面擁有者）填的才算數；<b>頁面擁有者可以修改全部</b>。</li>
+       <li>登入的人都能開立案件，一～三段只有開立的人（和管理者、被授權人）能改；第四段由負責人員「簽名確認」後只有他能改，第五段由單位主管「簽名確認」後只有他能改；簽名只有簽的人自己能撤回。<b>頁面擁有者（管理者）技術上可以修改全部資料</b>。</li>
        <li>同事要能填寫，擁有者要在 claude.ai 的「分享」用 Email 邀請他（個人帳號要選「編輯者」）。編輯者技術上可以發布新版頁面，所以這個鎖是防止平常誤改、留下紀錄，不是防駭；重要文件請另外下載備份、保存 PDF。</li>
        <li>請定期「下載備份」。從備份還原在共用版是「加入」：編號已經存在的案件會略過，不會蓋掉別人的資料。</li>
        <li>共用資料庫有容量上限，照片、PDF 附件太多可能存不下；存不下時畫面會提醒。</li>
        <li>這是公司內部資料，是否可以放在 claude.ai，請依公司規定。</li>`;
+/* ============ claude.ai 共用版：資料放在這個 claude.ai 頁面的共用資料庫 ============
+   每個人只能寫「自己名下」（資料庫規則；頁面擁有者例外），誰的內容算數由下面的 shMerge 依身分決定：
+   cfg/main                 管理者的設定（常用選項、人員、頁尾）；被授權人名單只認這一份
+   cfgw/<帳號>              被授權人改的設定（取最新的一份）
+   w/<帳號>/c/<案件>         這個人對這件案件寫的內容：created、main（一～三段）、fixs（四段）、qa（五段）、sig（簽名）
+   blobs/<帳號>/b/<編號>.<n> 照片、附件、簽名圖（分段存）
+   claims/<帳號>            「我是誰」申請，管理者或被授權人確認後綁定 */
 const HOST_SHARED=!!(window.claude&&typeof window.claude.use==='function');
-const SH={db:null,dl:null,user:null,ready:false,err:'',docs:{},qa:{},owner:{},sent:{},sentQ:{},sentS:'',ownerUid:'',BU:{},claims:{},mk:{own:new Set(),qa:new Set()},sub:new Set(),q:Promise.resolve(),pend:0,rt:0};
-const QA_K=['qaResult','qaDate','verify','mgrNote'];
+const SH={db:null,dl:null,user:null,ready:false,err:'',W:{},mine:{},sent:{},cfgMain:null,cfgW:{},ownerUid:'',auth:new Set(),BU:{},claims:{},mk:new Set(),sub:new Set(),q:Promise.resolve(),pend:0,rt:0,sentS:''};
+const QA_K=['qaResult','qaDate','verify','mgrNote'], FIX_K=['rJudge','rScope','rStage','rSug','rSugOther','rBy','cause4m','cause','method'];
 const sj=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
-function qaUids(){ const s=new Set((S.people||[]).filter(p=>p.role==='品研人員'&&p.uid).map(p=>p.uid)); if(SH.ownerUid) s.add(SH.ownerUid); return s; }
-/* 案件拆成：主體（一～四段）、確認（第五段） */
-function mainBody(c){ const o={}; Object.keys(c).forEach(k=>{ if(k[0]!=='_'&&!QA_K.includes(k)&&k!=='closeDate') o[k]=c[k]; });
-  o.sig={}; ['resp','mgr'].forEach(k=>o.sig[k]=c.sig&&c.sig[k]||{n:'',at:'',img:'',by:''}); o._bu={}; allPh(c).forEach(id=>{ if(SH.BU[id]) o._bu[id]=SH.BU[id]; }); return o; }
-function qaBody(c){ const o={}; QA_K.forEach(k=>o[k]=String(c[k]||'')); o.sig={}; ['unit','rev'].forEach(k=>o.sig[k]=c.sig&&c.sig[k]||{n:'',at:'',img:'',by:''});
-  o._bu={}; ['unit','rev'].forEach(k=>{ const id=o.sig[k].img; if(id&&SH.BU[id]) o._bu[id]=SH.BU[id]; }); return o; }
-const fpQ=c=>{ const q=qaBody(c); delete q._bu; return sj(q); };
-/* 把資料庫的內容組成清單用的案件 */
-function shMerge(){ const tr=qaUids(), out=[];
-  for(const uid in SH.docs) for(const id in SH.docs[uid]){ const d=SH.docs[uid][id]; let c; try{ c=JSON.parse(JSON.stringify(d)); }catch(e){ continue; }
-    if(!c||typeof c!=='object'||String(c.id)!==id) continue; Object.assign(SH.BU,c._bu||{}); delete c._bu; delete c._at; c._owner=uid;
-    let best=null, bu=''; for(const qu in SH.qa){ if(!tr.has(qu)) continue; const q=SH.qa[qu][id]; if(q&&(!best||String(q._at||'')>String(best._at||''))){ best=q; bu=qu; } }
-    QA_K.forEach(k=>c[k]=best?String(best[k]||''):''); c.sig=c.sig&&typeof c.sig==='object'?c.sig:{}; ['unit','rev'].forEach(k=>c.sig[k]=best&&best.sig&&best.sig[k]||{n:'',at:'',img:'',by:''});
-    if(best) Object.assign(SH.BU,best._bu||{}); c._qaBy=bu; const u=upgradeCase(c); u.closeDate=deriveClose(u); out.push(u); }
-  /* 不在清單上的人寫的確認，也要知道照片在誰名下 */
-  for(const qu in SH.qa) for(const id in SH.qa[qu]) Object.assign(SH.BU,SH.qa[qu][id]._bu||{});
-  C=out; C.forEach(c=>{ SH.sent[c.id]=sj(stripMain(mainBody(c))); SH.sentQ[c.id]=fpQ(c); SH.owner[c.id]=c._owner; }); }
-const stripMain=b=>{ const o=Object.assign({},b); delete o._bu; delete o._at; return o; };
+const clone=o=>JSON.parse(JSON.stringify(o));
+const nowISO=()=>new Date().toISOString();
+const roleOfUid=u=>((S.people||[]).find(p=>p.uid&&p.uid===u)||{}).role||'';
+const isAdminUid=u=>!!u&&(u===SH.ownerUid||SH.auth.has(u));
+/* 一件案件拆成三段：main（一～三段＋系統欄位）、fixs（四段＋處理照片、附件）、qa（五段） */
+function secOf(c){ const main={}, fixs={}, qa={};
+  Object.keys(c).forEach(k=>{ if(k[0]==='_'||k==='sig'||k==='closeDate') return; if(QA_K.includes(k)) qa[k]=c[k]; else if(FIX_K.includes(k)||k==='fix'||k==='atts') fixs[k]=c[k]; else main[k]=c[k]; });
+  main.sigOld={}; Object.keys(SIGS).forEach(k=>{ const s=c.sig&&c.sig[k]; if(s&&!s.ok&&(s.n||s.img)) main.sigOld[k]={n:s.n,img:s.img}; });
+  return {main,fixs,qa}; }
+/* 這份文件用到的照片在誰名下 */
+function buOf(d){ const ids=[]; const m=d.main||{}, f=d.fixs||{};
+  ids.push(...(m.photos||[]),...Object.values(m.sigOld||{}).map(x=>x.img),...(f.fix||[]),...(f.atts||[]).map(a=>a.id));
+  Object.values(d.sig||{}).forEach(s=>{ ids.push(s.img); if(s.src) ids.push(s.src.id); });
+  const o={}; ids.filter(Boolean).forEach(id=>{ if(SH.BU[id]) o[id]=SH.BU[id]; }); return o; }
+const blankSig=()=>({n:'',at:'',img:'',by:'',ok:false});
+/* 設定：管理者的 cfg/main，或被授權人的 cfgw，取最新；被授權人名單只看管理者那一份；管理者那一列一定用管理者自己的 */
+function shCfg(){ const m=SH.cfgMain; SH.ownerUid=m&&typeof m.ownerUid==='string'?m.ownerUid:'';
+  const ownS=m&&m.s&&typeof m.s==='object'?m.s:null;
+  SH.auth=new Set((ownS&&Array.isArray(ownS.people)?ownS.people:[]).filter(p=>p&&p.role==='被授權人'&&p.uid).map(p=>String(p.uid)));
+  let best=ownS?{s:ownS,at:String(m._at||'')}:null;
+  for(const u in SH.cfgW){ const d=SH.cfgW[u]; if(SH.auth.has(u)&&d&&d.s&&typeof d.s==='object'&&(!best||String(d._at||'')>best.at)) best={s:d.s,at:String(d._at||'')}; }
+  let s; try{ s=fixS(Object.assign(defaultS(),clone(best?best.s:{}))); }catch(e){ s=fixS(defaultS()); }
+  if(ownS&&best&&best.s!==ownS){ const op=peopleList(ownS.people||[]); s.people=s.people.map(p=>{ const o=op.find(x=>x.id===p.id); if(o&&(o.uid===SH.ownerUid||o.role==='被授權人')) return o; return p.role==='被授權人'?{...p,role:'其他'}:p; }); }
+  S=s; SH.sentS=sj(S); }
+/* 把每個人寫的內容組成清單用的案件 */
+function shMerge(){ const byCase={};
+  for(const uid in SH.W) for(const id in SH.W[uid]){ const d=SH.W[uid][id]; if(!d||typeof d!=='object') continue; Object.assign(SH.BU,d._bu||{}); (byCase[id]=byCase[id]||[]).push([uid,d]); }
+  const out=[]; SH.sent={};
+  for(const id in byCase){ const L=byCase[id];
+    let cr=null; L.forEach(([u,d])=>{ if(d.created&&(!cr||String(d.created)<String(cr[1].created))) cr=[u,d]; }); if(!cr) continue; const creator=cr[0];
+    const latest=(ok,sec)=>{ let b=null; L.forEach(([u,d])=>{ const x=d[sec]; if(x&&typeof x==='object'&&ok(u)&&(!b||String(x._at||'')>String(b[1]._at||''))) b=[u,x]; }); return b; };
+    const mm=latest(u=>u===creator||isAdminUid(u),'main'); if(!mm||mm[1]._purged) continue;
+    const c=clone(mm[1]); delete c._at; c.id=id; c._owner=creator;
+    c.sig={}; Object.keys(SIGS).forEach(k=>{ let b=null; L.forEach(([u,d])=>{ const s=d.sig&&d.sig[k]; if(s&&s.ok&&(!b||String(s.at)<String(b[1].at))) b=[u,s]; });
+      if(b){ const p=(S.people||[]).find(x=>x.uid===b[0]); c.sig[k]=Object.assign(clone(b[1]),{by:b[0],n:p&&p.n||String(b[1].n||''),ok:true}); }
+      else { const o=(mm[1].sigOld||{})[k]; c.sig[k]=o?{n:String(o.n||''),img:String(o.img||''),at:'',by:'',ok:false}:blankSig(); } });
+    delete c.sigOld;
+    const signedBy=(k,sec)=>{ const s=c.sig[k]; if(!s.ok) return null; const d=(L.find(([u])=>u===s.by)||[])[1]; return d&&d[sec]?[s.by,d[sec]]:null; };
+    const fx=c.sig.resp.ok?signedBy('resp','fixs'):latest(()=>true,'fixs');
+    FIX_K.forEach(k=>c[k]=''); c.fix=[]; c.atts=[]; if(fx){ const f=clone(fx[1]); delete f._at; Object.assign(c,f); }
+    const qa=c.sig.unit.ok?signedBy('unit','qa'):latest(u=>isAdminUid(u)||roleOfUid(u)==='品研人員','qa');
+    QA_K.forEach(k=>c[k]=''); if(qa) QA_K.forEach(k=>c[k]=String(qa[1][k]||''));
+    const u=upgradeCase(c); u.closeDate=deriveClose(u); out.push(u);
+    const sec=secOf(u); SH.sent[id]={main:sj(sec.main),fixs:sj(sec.fixs),qa:sj(sec.qa)}; }
+  C=out; }
 /* 資料庫有變動：重新組合、重畫（正在編輯的表單不打擾） */
-function shChanged(){ clearTimeout(SH.rt); SH.rt=setTimeout(()=>{ shMerge(); ME.pid=((S.people||[]).find(p=>p.uid&&p.uid===ME.uid)||{}).id||null;
-  shBar(); if(page==='list') renderList(); else if(page==='stats') renderStats(); else if(page==='trash') renderTrash(); else if(page==='settings'&&!document.activeElement.closest('#app input,#app select,#app textarea')) renderSettings(); else nav(); },120); }
-function shListen(ref,onData,label){ let done=false; const t=setTimeout(()=>{ if(!done){ SH.err='共用資料庫暫時連不上，畫面上的資料可能不是最新的。'; shBar(); } },10000);
+function shChanged(){ clearTimeout(SH.rt); SH.rt=setTimeout(()=>{ shCfg(); shMerge(); ME.pid=((S.people||[]).find(p=>p.uid&&p.uid===ME.uid)||{}).id||null;
+  shBar(); if(!canPage(page)&&page!=='edit'){ page='list'; }
+  if(page==='list') renderList(); else if(page==='stats') renderStats(); else if(page==='trash') renderTrash(); else if(page==='settings'&&!document.activeElement.closest('#app input,#app select,#app textarea')) renderSettings(); else nav(); },120); }
+function shListen(ref,onData){ let done=false; const t=setTimeout(()=>{ if(!done){ SH.err='共用資料庫暫時連不上，畫面上的資料可能不是最新的。'; shBar(); } },10000);
   return ref.onSnapshot(s=>{ if(!s.metadata.fromCache){ done=true; clearTimeout(t); if(SH.err){ SH.err=''; shBar(); } } onData(s); },e=>{ done=true; clearTimeout(t); SH.err='共用資料庫連線中斷（'+(e&&e.code||'錯誤')+'），請重新整理頁面。'; shBar(); }); }
-function shSubCases(kind,uid){ const key=kind+'/'+uid; if(SH.sub.has(key)||!/^[\w.~:@+-]{1,200}$/.test(uid)) return; SH.sub.add(key);
-  shListen(SH.db.collection(`${kind}/${uid}/c`),s=>{ const m={}; s.docs.forEach(d=>{ if(d.exists){ const v=d.data(); if(v&&typeof v==='object') m[d.id]=v; } }); (kind==='own'?SH.docs:SH.qa)[uid]=m; shChanged(); }); }
+function shSubCases(uid){ if(SH.sub.has(uid)||!/^[\w.~:@+-]{1,200}$/.test(uid)) return; SH.sub.add(uid);
+  shListen(SH.db.collection(`w/${uid}/c`),s=>{ const m={}; s.docs.forEach(d=>{ if(d.exists){ const v=d.data(); if(v&&typeof v==='object') m[d.id]=v; } }); SH.W[uid]=m; if(uid===ME.uid) SH.mine=clone(m); shChanged(); }); }
 async function shStart(){
   const wait=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
   const db=await wait(claude.use('db'),20000); if(!db) return false;
   MODE='shared'; SH.db=db; C=[]; S=fixS(defaultS()); Object.assign(PDB,SHPDB);
   try{ SH.user=await claude.use('user'); SH.dl=await claude.use('downloads'); }catch(e){}
-  if(SH.user){ ME.uid=await SH.user.id(); ME.owner=!!(await SH.user.isOwner()); }
+  if(SH.user){ ME.uid=await SH.user.id(); ME.owner=!!(await SH.user.isOwner()); try{ ME.name=String((await SH.user.me()).name||''); }catch(e){} }
   renderList(); shBar();
-  shListen(db.doc('cfg/main'),s=>{ const d=s.exists?s.data():null; if(d&&d.s&&typeof d.s==='object'){ try{ S=fixS(Object.assign(defaultS(),JSON.parse(JSON.stringify(d.s)))); }catch(e){} }
-    SH.ownerUid=d&&typeof d.ownerUid==='string'?d.ownerUid:''; SH.sentS=sj(S); if(!s.metadata.fromCache) SH.ready=true; shChanged(); shBar(); });
-  ['own','qa'].forEach(kind=>shListen(db.collection(kind),s=>{ s.docs.forEach(d=>{ if(d.exists){ SH.mk[kind].add(d.id); shSubCases(kind,d.id); } }); }));
-  if(ME.uid){ shSubCases('own',ME.uid); shSubCases('qa',ME.uid); }
+  let gotCfg=false, gotW=false; const rdy=()=>{ if(gotCfg&&gotW&&!SH.ready){ SH.ready=true; shBar(); } };
+  shListen(db.doc('cfg/main'),s=>{ SH.cfgMain=s.exists?s.data():null; if(!s.metadata.fromCache){ gotCfg=true; rdy(); } shChanged(); });
+  shListen(db.collection('cfgw'),s=>{ SH.cfgW={}; s.docs.forEach(d=>{ if(d.exists) SH.cfgW[d.id]=d.data(); }); shChanged(); });
+  shListen(db.collection('w'),s=>{ s.docs.forEach(d=>{ if(d.exists){ SH.mk.add(d.id); shSubCases(d.id); } }); if(!s.metadata.fromCache){ gotW=true; rdy(); } });
+  if(ME.uid) shSubCases(ME.uid);
   shListen(db.collection('claims'),s=>{ SH.claims={}; s.docs.forEach(d=>{ const v=d.exists&&d.data(); if(v&&typeof v.pid==='string') SH.claims[d.id]={pid:v.pid,at:String(v.at||'')}; }); if(page==='settings') renderSettings(); shBar(); });
   return true; }
-/* 寫入排隊：一次一筆，失敗就告訴使用者 */
-function shJob(fn,what,strict){ SH.pend++; shBar(); let res; const job=SH.q.then(fn); res=job; SH.q=job.catch(e=>{ console.error(e); const c=e&&e.code;
-  say(`共用資料庫寫入失敗（${what}）：`+(c==='quota_exceeded'?'空間已滿，請先下載備份，再刪掉不需要的照片或附件。':c==='invalid_argument'?'你沒有權限改這筆資料（只有開立人員、品研人員或擁有者可以改）。':'請檢查網路後再試一次。')); })
-  .finally(()=>{ SH.pend--; shBar(); }); return strict?res:SH.q; }
-const nowISO=()=>new Date().toISOString();
+/* 寫入排隊：一次一筆，失敗就告訴使用者；strict＝失敗時讓呼叫的地方知道 */
+function shJob(fn,what,strict){ SH.pend++; shBar(); const job=SH.q.then(fn); SH.q=job.catch(e=>{ console.error(e); const c=e&&e.code;
+  say(`共用資料庫寫入失敗（${what}）：`+(c==='quota_exceeded'?'空間已滿，請先下載備份，再刪掉不需要的照片或附件。':c==='invalid_argument'?'你沒有權限寫入這筆資料（只能改自己名下的；要能填寫，請管理者用 Email 邀請你並選「編輯者」）。':'請檢查網路後再試一次。')); })
+  .finally(()=>{ SH.pend--; shBar(); }); return strict?job:SH.q; }
+function shMark(){ if(!SH.mk.has(ME.uid)){ SH.mk.add(ME.uid); shJob(()=>SH.db.doc('w/'+ME.uid).set({_at:nowISO()}),'名冊'); } }
+function shWriteMine(id,d,what,strict){ d._bu=buOf(d); SH.mine[id]=d; shMark(); return shJob(()=>SH.db.doc(`w/${ME.uid}/c/${id}`).set(d),what,strict); }
 function shPersist(){
   if(!SH.ready){ say('還在連線共用資料庫，請稍候幾秒再試一次。'); return false; }
-  if(!ME.uid){ say('這個帳號在這個頁面上沒有身分（可能沒有登入、只有檢視權限，或是用外部帳號受邀），不能修改資料。請擁有者用 Email 邀請你、權限選「編輯者」，再重新打開頁面。'); return false; }
-  const db=SH.db; let skipped=0;
-  /* 設定：只有擁有者能存；其他人改的會還原 */
-  const sNow=sj(S); if(sNow!==SH.sentS||(ME.owner&&SH.ownerUid!==ME.uid)){ if(ME.owner){ SH.sentS=sNow; SH.ownerUid=ME.uid; const body={s:JSON.parse(JSON.stringify(S)),ownerUid:ME.uid,_at:nowISO()}; shJob(()=>db.doc('cfg/main').set(body),'設定'); }
-    else { try{ S=fixS(Object.assign(defaultS(),JSON.parse(SH.sentS||'{}'))); }catch(e){} toast('常用選項與人員只有擁有者能修改，這次沒有存進設定'); } }
+  if(!ME.uid){ say('這個帳號在這個頁面上沒有身分（可能沒有登入、只有檢視權限，或是用外部帳號受邀），不能修改資料。請管理者用 Email 邀請你、權限選「編輯者」，再重新打開頁面。'); return false; }
+  let skipped=0;
+  /* 設定：管理者存 cfg/main；被授權人存 cfgw/<自己>；其他人改的會還原 */
+  const sNow=sj(S);
+  if(sNow!==SH.sentS||(ME.owner&&SH.ownerUid!==ME.uid)){
+    if(ME.owner){ SH.sentS=sNow; SH.ownerUid=ME.uid; const body={s:clone(S),ownerUid:ME.uid,_at:nowISO()}; SH.cfgMain=body; shJob(()=>SH.db.doc('cfg/main').set(body),'設定'); }
+    else if(myLvl()==='admin'){ SH.sentS=sNow; const body={s:clone(S),_at:nowISO()}; SH.cfgW[ME.uid]=body; shJob(()=>SH.db.doc('cfgw/'+ME.uid).set(body),'設定'); }
+    else { shCfg(); toast('常用選項與人員只有管理者、被授權人能修改，這次沒有存進設定'); } }
   const ids=new Set();
-  for(const c of C){ ids.add(c.id); const own=c._owner||SH.owner[c.id]||ME.uid, b=mainBody(c), f=sj(stripMain(b));
-    if(f!==SH.sent[c.id]){ if(own===ME.uid||ME.owner){ c._owner=own; SH.sent[c.id]=f; SH.owner[c.id]=own; b._at=nowISO(); const path=`own/${own}/c/${c.id}`;
-        if(own===ME.uid&&!SH.mk.own.has(own)){ SH.mk.own.add(own); shJob(()=>db.doc('own/'+own).set({_at:nowISO()}),'名冊'); }
-        shJob(()=>db.doc(path).set(b),'案件 '+(c.no||'')); } else skipped++; }
-    const fq=fpQ(c); if(fq!==SH.sentQ[c.id]){ if(canEditQA(c)){ SH.sentQ[c.id]=fq; const q=qaBody(c); q._at=nowISO(); q.id=c.id;
-        if(!SH.mk.qa.has(ME.uid)){ SH.mk.qa.add(ME.uid); shJob(()=>db.doc('qa/'+ME.uid).set({_at:nowISO()}),'名冊'); }
-        shJob(()=>db.doc(`qa/${ME.uid}/c/${c.id}`).set(q),'確認結果 '+(c.no||'')); } else skipped++; } }
-  for(const id of Object.keys(SH.sent)) if(!ids.has(id)){ const own=SH.owner[id]; if(own===ME.uid||ME.owner){ shJob(()=>db.doc(`own/${own}/c/${id}`).delete(),'永久刪除');
-      if(SH.qa[ME.uid]&&SH.qa[ME.uid][id]) shJob(()=>db.doc(`qa/${ME.uid}/c/${id}`).delete(),'永久刪除'); } else skipped++; delete SH.sent[id]; delete SH.sentQ[id]; }
-  if(skipped){ toast(`有 ${skipped} 筆是別人開立的案件，你沒有權限修改，那部分沒有存`); shChanged(); }
+  for(const c of C){ ids.add(c.id); const sec=secOf(c), prev=SH.sent[c.id], isNew=!prev, cur0=prev||{};
+    const ch=['main','fixs','qa'].filter(k=>sj(sec[k])!==cur0[k]); if(!ch.length) continue;
+    const d=clone(SH.mine[c.id]||{id:c.id}); if(isNew&&!c._owner){ c._owner=ME.uid; d.created=c.createdAt||nowISO(); }
+    const allow={main:canEditMain(c),fixs:canEditFix(c),qa:canEditQA(c)}; let wrote=false; const sent=Object.assign({},cur0);
+    ch.forEach(k=>{ if(allow[k]){ d[k]=Object.assign(clone(sec[k]),{_at:nowISO()}); sent[k]=sj(sec[k]); wrote=true; } else skipped++; });
+    if(wrote){ SH.sent[c.id]=sent; shWriteMine(c.id,d,'案件 '+(c.no||'')); } }
+  /* 永久刪除：在自己名下記一筆「已刪除」（開立人員、管理者、被授權人才算數） */
+  for(const id of Object.keys(SH.sent)) if(!ids.has(id)){ const d=clone(SH.mine[id]||{id}); d.main=Object.assign(d.main||{},{_purged:true,_at:nowISO()}); delete SH.sent[id]; shWriteMine(id,d,'永久刪除'); }
+  if(skipped){ toast(`有 ${skipped} 段是你沒有權限修改的，那部分沒有存`); shChanged(); }
   return true; }
+/* 簽名確認：存在簽名的人自己名下；負責人員、單位主管簽名時，把那一段已儲存的內容複製一份到自己名下 */
+async function shSign(c,k,sg){ const d=clone(SH.mine[c.id]||{id:c.id}); d.sig=d.sig||{}; d.sig[k]=sg; const sec=secOf(c);
+  if(k==='resp') d.fixs=Object.assign(clone(sec.fixs),{_at:nowISO()}); if(k==='unit') d.qa=Object.assign(clone(sec.qa),{_at:nowISO()});
+  try{ await shWriteMine(c.id,d,'簽名',true); return true; }catch(e){ return false; } }
+async function shUnsign(c,k){ const d=clone(SH.mine[c.id]||{id:c.id}); if(!d.sig||!d.sig[k]) return false; delete d.sig[k];
+  try{ await shWriteMine(c.id,d,'撤回簽名',true); return true; }catch(e){ return false; } }
 /* 照片、附件、簽名圖：分段存在 blobs/<帳號>/b/ */
 const CH=200000;
 const SHPDB={
@@ -656,30 +712,33 @@ const SHPDB={
   async get(id){ const uid=SH.BU[id]; if(!uid) return undefined; const r=p=>SH.db.doc(`blobs/${uid}/b/${id}.${p}`).get();
     const s0=await r(0); if(!s0.exists) return undefined; const d0=s0.data(), n=Math.min(200,+d0.n||1); const rest=await Promise.all(Array.from({length:n-1},(_,i)=>r(i+1)));
     return [d0,...rest.map(s=>s.exists?s.data():{d:''})].map(x=>String(x.d||'')).join(''); },
-  async del(id){ const uid=SH.BU[id]; if(!uid||!(uid===ME.uid||ME.owner)) return; const s0=await SH.db.doc(`blobs/${uid}/b/${id}.0`).get(); const n=s0.exists?Math.min(200,+s0.data().n||1):1;
+  async del(id){ const uid=SH.BU[id]; if(!uid||uid!==ME.uid) return; const s0=await SH.db.doc(`blobs/${uid}/b/${id}.0`).get(); const n=s0.exists?Math.min(200,+s0.data().n||1):1;
     for(let i=0;i<n;i++) shJob(()=>SH.db.doc(`blobs/${uid}/b/${id}.${i}`).delete(),'刪除照片'); },
   async keys(){ return Object.keys(SH.BU); }, async clear(){} };
-/* 狀態列：連線、存檔中、還沒綁定身分 */
+/* 狀態列：身分、連線、存檔中 */
 function shBar(){ if(MODE!=='shared') return; let el=$('#shbar'); if(!el){ el=document.createElement('div'); el.id='shbar'; el.className='shbar'; document.body.appendChild(el); }
   const me=mePerson(), cl=ME.uid&&SH.claims[ME.uid];
-  const who=!ME.uid?'沒有身分（只能看）':ME.owner?'擁有者'+(me?'・'+esc(me.n):''):me?esc(me.n)+'・'+esc(me.role):cl?'已送出身分申請，等擁有者確認':'<a href="#" onclick="navGo(\'settings\');return false">尚未綁定身分 → 到設定頁選你是誰</a>';
-  const pend=Object.keys(SH.claims).filter(u=>!(S.people||[]).some(p=>p.uid===u)).length;
-  el.innerHTML=`<span>☁ 共用版</span><span>${who}</span>${ME.owner&&pend?`<a href="#" onclick="navGo('settings');return false">👥 ${pend} 筆身分申請待確認</a>`:''}<span class="${SH.err?'bad':''}">${SH.err?esc(SH.err):!SH.ready?'連線中…':SH.pend?'儲存中…':'✓ 已同步'}</span>`; }
-/* 設定頁：身分申請（非擁有者選自己是誰；擁有者確認） */
+  const who=!ME.uid?'沒有身分（只能看）':esc((me?me.n+'・':'')+lvlName())+(!me&&!ME.owner?(cl?'・已送出申請':` <a href="#" onclick="openClaim();return false">選你是誰</a>`):'');
+  const pend=canPeople()?Object.keys(SH.claims).filter(u=>!(S.people||[]).some(p=>p.uid===u)).length:0;
+  el.innerHTML=`<span>☁ 共用版</span><span>${who}</span>${pend?`<a href="#" onclick="navGo('settings');return false">👥 ${pend} 筆身分申請待確認</a>`:''}<span class="${SH.err?'bad':''}">${SH.err?esc(SH.err):!SH.ready?'連線中…':SH.pend?'儲存中…':'✓ 已同步'}</span>`; }
+/* 身分綁定：管理者、被授權人在人員設定確認；其他人在這裡選自己是誰 */
 function claimBox(){ if(MODE!=='shared') return ''; const P=S.people||[];
-  if(ME.owner){ const me=P.find(p=>p.uid===ME.uid), L=Object.entries(SH.claims).filter(([u])=>!P.some(p=>p.uid===u));
-    return `<div class="note" style="margin-top:10px"><b>身分綁定（只有擁有者看得到這裡）</b><br>同事打開這個頁面後，會在設定頁選「我是誰」，你在這裡確認，他就能用那個身分（例：品研人員才能填第五段）。
+  if(canPeople()){ const me=P.find(p=>p.uid===ME.uid), L=Object.entries(SH.claims).filter(([u])=>!P.some(p=>p.uid===u));
+    return `<div class="note" style="margin-top:10px"><b>身分綁定</b><br>同事打開這個頁面後，按右下角「選你是誰」送出申請，你在這裡確認，他就用那個身分（例：品研人員才能填第五段）。沒有綁定的人＝開立人員（可以新增案件、改自己開的）。
      <div style="margin-top:6px">你自己：${me?'已綁定「'+esc(me.n)+'」':`<select id="ownSel">${P.map((p,i)=>`<option value="${i}">${esc(p.n||'（未填名字）')}・${esc(p.role)}</option>`).join('')}</select> <button class="sm" onclick="pplBind(+$('#ownSel').value,ME.uid)" ${P.length?'':'disabled'}>這是我</button>`}</div>
-     ${L.length?`<div style="margin-top:6px">待確認：</div>`+L.map(([u,c])=>{ const p=P.find(x=>x.id===c.pid); return `<div class="row" style="margin:4px 0"><span class="who" data-uid="${esc(u)}">（讀取名字中）</span> 說自己是 <b>${esc(p?p.n:'（已刪除的人員）')}</b>${p?`・${esc(p.role)}`:''} <button class="sm pri" ${p?'':'disabled'} onclick="pplBind(${P.indexOf(p)},'${esc(u)}')">確認綁定</button></div>`; }).join(''):'<div class="small muted" style="margin-top:4px">目前沒有待確認的申請。</div>'}</div>`; }
-  if(!ME.uid) return '<div class="note warn" style="margin-top:10px">這個帳號在這個頁面上沒有身分（沒有登入、只有檢視權限，或外部帳號），只能看、不能填寫。請擁有者在 claude.ai 的「分享」用 Email 邀請你，權限選「編輯者」，再重新打開頁面。</div>';
-  const me=mePerson(), cl=SH.claims[ME.uid], cp=cl&&P.find(p=>p.id===cl.pid);
-  if(me) return `<div class="note" style="margin-top:10px">你的身分：<b>${esc(me.n)}</b>・${esc(me.role)}（擁有者已確認）。</div>`;
-  return `<div class="note warn" style="margin-top:10px"><b>你是誰？</b>選你的名字送出，擁有者確認後就綁定（品研人員才能填第五段）。${cp?`<br>已申請：<b>${esc(cp.n)}</b>，等擁有者確認中。`:''}
-    <div class="row" style="margin-top:6px"><select id="clSel">${P.filter(p=>!p.uid).map(p=>`<option value="${esc(p.id)}">${esc(p.n||'（未填名字）')}・${esc(p.role)}</option>`).join('')}</select><button class="pri" onclick="sendClaim($('#clSel').value)" ${P.some(p=>!p.uid)?'':'disabled'}>送出申請</button></div>
-    ${P.some(p=>!p.uid)?'':'<div class="small muted">名單上沒有可選的名字，請擁有者先在「👥 人員設定」把你加進去。</div>'}</div>`; }
-async function sendClaim(pid){ if(!pid||!ME.uid) return; await shJob(()=>SH.db.doc('claims/'+ME.uid).set({pid,at:nowISO()}),'身分申請'); toast('已送出，等擁有者確認 ✦'); }
-function pplBind(i,uid){ const p=S.people[i]; if(!p||!ME.owner) return; S.people.forEach(x=>{ if(x.uid===uid) x.uid=''; }); p.uid=uid; if(uid===ME.uid) ME.pid=p.id; if(persist()){ toast(`已綁定「${p.n}」✦`); renderSettings(); shBar(); } }
-function pplUnbind(i){ const p=S.people[i]; if(!p||!ME.owner) return; p.uid=''; if(persist()) renderSettings(); }
+     ${L.length?`<div style="margin-top:6px">待確認：</div>`+L.map(([u,c])=>{ const p=P.find(x=>x.id===c.pid); return `<div class="row" style="margin:4px 0"><span class="who" data-uid="${esc(u)}">（讀取名字中）</span> 說自己是 <b>${esc(p?p.n:'（已刪除的人員）')}</b>${p?`・${esc(p.role)}`:''} <button class="sm pri" ${p&&(p.uid!==SH.ownerUid)?'':'disabled'} onclick="pplBind(${P.indexOf(p)},'${esc(u)}')">確認綁定</button></div>`; }).join(''):'<div class="small muted" style="margin-top:4px">目前沒有待確認的申請。</div>'}</div>`; }
+  return ''; }
+function openClaim(){ if(!ME.uid) return say('這個帳號在這個頁面上沒有身分，請管理者用 Email 邀請你、權限選「編輯者」，再重新打開頁面。');
+  const P=(S.people||[]).filter(p=>!p.uid), cl=SH.claims[ME.uid], cp=cl&&(S.people||[]).find(p=>p.id===cl.pid);
+  const m=document.createElement('div'); m.className='modal'; document.body.appendChild(m);
+  m.innerHTML=`<div class="box"><b>你是誰？</b><div class="small muted" style="margin:6px 0">選你的名字送出，管理者（或被授權人）確認後就綁定。沒有綁定也可以新增案件（算開立人員）。${cp?`<br>已申請：<b>${esc(cp.n)}</b>，等確認中。`:''}</div>
+    ${P.length?`<select id="clSel">${P.map(p=>`<option value="${esc(p.id)}">${esc(p.n||'（未填名字）')}・${esc(p.role)}${p.area?'・'+esc(p.area):''}</option>`).join('')}</select>`:'<div class="small muted">名單上沒有可選的名字，請管理者先在「👥 人員設定」把你加進去。</div>'}
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button id="clX">取消</button><button class="pri" id="clOk" ${P.length?'':'disabled'}>送出申請</button></div></div>`;
+  m.querySelector('#clX').onclick=()=>m.remove(); const ok=m.querySelector('#clOk'); if(ok) ok.onclick=async()=>{ const pid=m.querySelector('#clSel').value; m.remove(); await sendClaim(pid); }; }
+async function sendClaim(pid){ if(!pid||!ME.uid) return; await shJob(()=>SH.db.doc('claims/'+ME.uid).set({pid,at:nowISO()}),'身分申請'); toast('已送出，等管理者確認 ✦'); }
+function pplBind(i,uid){ const p=S.people[i]; if(!p||!canPeople()) return; if(pplLock(p)||(!ME.owner&&uid===SH.ownerUid)) return say('管理者、被授權人的資料只有管理者能改。');
+  S.people.forEach(x=>{ if(x.uid===uid) x.uid=''; }); p.uid=uid; if(uid===ME.uid) ME.pid=p.id; if(persist()){ toast(`已綁定「${p.n}」✦`); renderSettings(); shBar(); } }
+function pplUnbind(i){ const p=S.people[i]; if(!p||!canPeople()) return; if(pplLock(p)) return say('管理者、被授權人的資料只有管理者能改。'); p.uid=''; if(persist()) renderSettings(); }
 /* 設定頁上把帳號換成名字（名字由 claude.ai 提供，不存進資料庫） */
 async function shNames(){ if(MODE!=='shared'||!SH.user) return; const els=[...document.querySelectorAll('[data-uid]')].filter(e=>e.dataset.uid); if(!els.length) return;
   const ps=await SH.user.profiles([...new Set(els.map(e=>e.dataset.uid))]); els.forEach(e=>{ const p=ps[e.dataset.uid]; if(e.classList.contains('who')) e.textContent=p&&p.name||'某位同事'; else e.textContent='✅ '+(p&&p.name||'已綁定'); }); }
@@ -719,7 +778,7 @@ let page='list', back='list', cur=null, dirty=false, viewId=null;
 const NAV=[['list','📋','異常案件清單'],['new','➕','新增異常案件'],['stats','📊','統計分析'],['trash','🗑️','最近刪除'],['settings','⚙️','設定與資料']];
 function nav(){ const lg=(document.querySelector('header .logo')||{}).src||'';
   $('#nav').innerHTML=`<div class="sbrand"><img src="${lg}" alt="Casevoras 標誌" width="44" height="44"><div><div class="sbn">Casevoras</div><div class="sbs">FOOD QUALITY TOOLS</div></div></div><div class="slab">工作台 WORKSPACE</div>`+
-  NAV.map(([k,i,n])=>`<button class="${(page===k||(k==='new'&&page==='edit'&&cur&&cur._isNew))?'on':''}" onclick="navGo('${k}')"><span class="ic">${i}</span>${n}</button>`).join('')+
+  NAV.filter(([k])=>canPage(k)).map(([k,i,n])=>`<button class="${(page===k||(k==='new'&&page==='edit'&&cur&&cur._isNew))?'on':''}" onclick="navGo('${k}')"><span class="ic">${i}</span>${n}</button>`).join('')+
   `<span class="spacer"></span><button onclick="openGuide()"><span class="ic">?</span>使用說明</button><div class="sfoot"><b>CASEVORAS CAPA</b><br>${MODE==='shared'?'claude.ai 共用版':'個人工作站・本機資料模式'}<br>v1.4</div>`; }
 /* 每頁共用的頁首：標題、英文小標、說明、本機資料模式、誠實提醒、麵包屑、工具按鈕（與衛生追蹤、文件追蹤一致） */
 function headHTML(title,eb,desc,crumb,tools){
@@ -733,7 +792,7 @@ const backupTools=()=>`<button class="lite" onclick="backup()" title="下載所�
 async function openGuide(){ let g=document.querySelector('#app details[id^="guide_"],#sguide');
   if(!g){ await go('list'); g=document.querySelector('#guide_list'); if(!g) return; toast('這一頁沒有使用說明，已打開清單的使用說明'); }
   g.open=true; g.closest('.card').scrollIntoView({behavior:'smooth',block:'start'}); }
-async function go(k){ if(dirty&&!(await ask('有尚未儲存的修改，確定要離開嗎？','離開，不儲存',true))) return; await dropNewPhotos(); dirty=false; cur=null; page=k;
+async function go(k){ if(!canPage(k)){ toast('你的身分不能使用這一頁'); k='list'; } if(dirty&&!(await ask('有尚未儲存的修改，確定要離開嗎？','離開，不儲存',true))) return; await dropNewPhotos(); dirty=false; cur=null; page=k;
   ({list:renderList,new:()=>openForm(null),stats:renderStats,trash:renderTrash,settings:renderSettings}[k])(); window.scrollTo(0,0); }
 window.addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
 
@@ -754,7 +813,7 @@ function filtered(){ const ws=F.q.trim().toLowerCase().split(/\s+/).filter(Boole
 /* 清單表頭：跟 Excel 一樣的順序和名稱；最後加系統用的「預計完成日期」「狀態」 */
 /* 欄寬（沒寫的＝自動分剩下的空間：異常描述） */
 const fxTag=c=>(c.fix||[]).length?`<span class="fxl" title="點一下看處理照片" onclick="event.stopPropagation();viewCasePhotos('${c.id}',0,'fix')">📎 處理 ${c.fix.length}</span>`:'';
-const allPh=c=>[...(c.photos||[]),...(c.fix||[]),...(c.atts||[]).map(a=>a.id),...Object.values(c.sig||{}).map(x=>x&&x.img).filter(Boolean)];
+const allPh=c=>[...(c.photos||[]),...(c.fix||[]),...(c.atts||[]).map(a=>a.id),...Object.values(c.sig||{}).flatMap(x=>x?[x.img,x.src&&x.src.id]:[]).filter(Boolean)];
 const COLW={no:'98px',date:'72px',station:'50px',item:'92px',vendor:'56px',lot:'84px',expiry:'72px',ph:'86px',note:'70px',method:'96px',closeDate:'72px',cat1:'52px',cat2:'76px',due:'72px',status:'70px'};
 const COLS=[['no','案件編號'],['date','發現日期'],['station','工作站'],['item','產品品項'],['vendor','廠商'],['lot','批號'],['expiry','有效日期'],['desc','異常描述'],['ph','圖片'],['note','備註'],['method','處理辦法'],['closeDate','結案日期'],['cat1','分類一'],['cat2','分類二'],['due','預計完成日期'],['status','狀態']];
 function renderList(){
@@ -763,7 +822,7 @@ function renderList(){
   const cntOf=(f,x)=>all.filter(c=>valsOf(c,f).includes(x)).length, wc=(f,arr)=>arr.map(x=>[x,`${x}（${cntOf(f,x)}）`]);
   const chip=(k,n)=>`<button class="${F.status===k?'on':''}" onclick="F.status='${k}';renderList()">${n}</button>`;
   $('#app').innerHTML=`${headHTML('異常矯正工作台','CORRECTIVE &amp; PREVENTIVE ACTION','從發現異常、原因分析、矯正預防到成效確認，讓每一件異常都有紀錄、有對策、有結案。','異常案件清單',
-     `<button class="pri pnew" onclick="go('new')">＋ 新增異常案件</button><button class="lite" onclick="impIntro()">從 Excel 匯入</button><button class="lite" onclick="expIntro()">匯出 Excel</button><button class="lite" onclick="go('trash')">最近刪除（${C.filter(c=>c.deleted).length}）</button>${backupTools()}`)}
+     `<button class="pri pnew" onclick="go('new')">＋ 新增異常案件</button>${canTools()?`<button class="lite" onclick="impIntro()">從 Excel 匯入</button><button class="lite" onclick="expIntro()">匯出 Excel</button>`:''}<button class="lite" onclick="go('trash')">最近刪除（${C.filter(c=>c.deleted).length}）</button>${canTools()?backupTools():''}`)}
    ${listKpis()}
    <div class="card"><div class="phd"><b>異常案件清單</b><span class="small muted">共 ${all.length} 件・未結 ${all.length-cnt('done')} 件</span></div>
     <div class="chips">${chip('notdone','未結案（'+(all.length-cnt('done'))+'）')}${chip('open','未處理（'+cnt('open')+'）')}${chip('track','改善追蹤中（'+cnt('track')+'）')}${chip('over','逾期未結（'+cnt('over')+'）')}${chip('soon','即將到期（'+cnt('soon')+'）')}${chip('done','已結案（'+cnt('done')+'）')}${chip('','全部（'+all.length+'）')}</div>
@@ -802,7 +861,7 @@ function drawList(){
   const anyF=F.q||F.year!==curYear()||F.month||F.station||F.vendor||F.cat1||F.cat2||F.status!=='notdone';
   const oy=F.year; let other=0; if(oy){ F.year=''; other=filtered().length-rows.length; F.year=oy; }
   el.innerHTML=`${other>0?`<div class="yearnote">⚠ 其他年份還有 <b>${other}</b> 件符合目前條件的案件${F.status==='notdone'||F.status==='over'?'（可能有去年還沒結案的）':''}。<a href="#" onclick="F.year='';renderList();return false">看全部年度</a></div>`:''}<div class="row small muted" style="margin-bottom:6px"><span>符合 <b>${rows.length}</b> 件</span><span class="sp"></span><span class="row" style="gap:6px"><label for="srtSel">排序：</label>${sortSel()}${F.sort==='urgent'?`<span>（<span class="st over">逾期未結</span> → <span class="st soon">即將到期</span> → 其他）</span>`:''}</span>${anyF?'・<a href="#" onclick="clearF();return false">清除篩選</a>':''}</div>
-   ${SEL.size?`<div class="selbar">☑ 已勾選 <b>${SEL.size}</b> 件<span class="sp"></span><button class="pri sm" onclick="expSelected()">📤 匯出勾選的 ${SEL.size} 件</button><button class="sm" onclick="SEL=new Set();drawList()">取消勾選</button></div>`:''}
+   ${SEL.size?`<div class="selbar">☑ 已勾選 <b>${SEL.size}</b> 件<span class="sp"></span><button class="pri sm" onclick="expSelected()" ${canTools()?'':'hidden'}>📤 匯出勾選的 ${SEL.size} 件</button><button class="sm" onclick="SEL=new Set();drawList()">取消勾選</button></div>`:''}
    ${rows.length?`<div class="tw"><table class="lt"><colgroup><col style="width:30px">${COLS.map(([k])=>`<col style="width:${COLW[k]||'auto'}">`).join('')}</colgroup><thead><tr><th class="ns ck"><input type="checkbox" aria-label="全選" title="全選／全不選" ${rows.every(c=>SEL.has(c.id))?'checked':''} onclick="event.stopPropagation();selAll(this.checked)"></th>
      ${COLS.map(([k,n])=>k.startsWith('ph')?`<th class="ns">${n}</th>`:`<th onclick="sortBy('${k}')">${n}${ar(k)}</th>`).join('')}</tr></thead><tbody>
      ${rows.map(c=>`<tr class="r-${statusOf(c)} ${SEL.has(c.id)?'sel':''}" onclick="openForm('${c.id}')"><td class="ck" onclick="event.stopPropagation()"><input type="checkbox" aria-label="勾選 ${esc(c.no)}" ${SEL.has(c.id)?'checked':''} onchange="tog('${c.id}',this.checked)"></td>
@@ -845,14 +904,14 @@ function openView(id){ const c=C.find(x=>x.id===id); if(!c||c.deleted) return; v
    <div class="card"><h2>B. 異常與圖片</h2>${kv([['異常描述',t(c.desc)]])}
      <div class="phs" style="margin-top:10px">${(c.photos||[]).map((p,i)=>`<div class="ph"><img data-ph="${p}" alt="圖片(${i+1})" onclick="viewPhoto('${p}')"><div class="bar"><span>${i<2?`圖片(${i+1})`:`其他圖片 ${i+1}`}</span><button class="sm" onclick="savePhotoFile('${p}','${esc(c.no)}_照片${i+1}')">下載</button></div></div>`).join('')||'<span class="muted small">沒有照片</span>'}</div></div>
    <div class="card"><h2>C. 處理與結案</h2>${kv([['備註',t(c.note)],['處理辦法',t(c.method)],['結案日期',fmtD(c.closeDate)],['分類一',t(c.cat1)],['分類二',t(c.cat2)],['預計完成日期',fmtD(dueOf(c))+(c.due?'':' <span class="small muted">（沒填，以發現日期＋15 天計）</span>')]])}</div>
-   ${(()=>{ const old=OLD_F.filter(([k])=>String(c[k]||'').trim()); return old.length?`<div class="card"><h2>其他（舊欄位，表單已不使用）</h2><div class="small muted" style="margin-bottom:6px">這些是以前填過的內容，資料都還在、也在備份裡；表單已經不再顯示這些欄位。</div>${kv(old.map(([k,n])=>[n,t(c[k])]))}</div>`:''; })()}
+   ${(()=>{ const old=OLD_F.filter(([k])=>String(c[k]||'').trim()); return old.length?`<div class="card"><h2>其他（表單上沒有的欄位）</h2><div class="small muted" style="margin-bottom:6px">這些是以前填過的內容，資料都還在、也在備份裡；表單已經不再顯示這些欄位。</div>${kv(old.map(([k,n])=>[n,t(c[k])]))}</div>`:''; })()}
    <div class="small muted">建立：${new Date(c.createdAt).toLocaleString('zh-TW')}・最後修改：${new Date(c.updatedAt).toLocaleString('zh-TW')}</div>`;
   fillPhotos($('#app')); window.scrollTo(0,0); }
 
 /* ============ 新增／編輯表單（照「4Q-07-01 異常矯正與處理記錄表」Word 格式） ============ */
 /* 舊欄位：大部分已經對應到新表單（cause→原因分析說明、immediate→緊急處置說明、verify→效果確認、verifier→複查人員、owner→負責人員、finder→開立人員）；
    沒有對應的仍唯讀顯示在「其他（舊欄位）」 */
-const OLD_F=[['corrective','矯正措施'],['preventive','預防再發措施'],['unit','改善負責單位'],['progress','改善進度'],['result','改善結果'],['note2','追蹤備註']];
+const OLD_F=[['note','備註（Excel 的「備註」欄）'],['corrective','矯正措施'],['preventive','預防再發措施'],['unit','改善負責單位'],['progress','改善進度'],['result','改善結果'],['note2','追蹤備註']];
 const FIELDS=['date','station','item','vendor','lot','expiry','finder','note','desc','cause','immediate','corrective','preventive','method','unit','owner','due','progress','result','verify','verifier','closeDate','note2','cat1','cat2',
   'qty','stage','stageOther','emer','rJudge','rScope','rStage','rSug','rSugOther','rBy','cause4m','qaResult','qaDate','mgrNote'];
 /* 勾選項目（照 Word 表單） */
@@ -873,8 +932,11 @@ function blankCase(){ const o={id:newId(),no:'',photos:[],fix:[],atts:[],sig:{}}
 function deriveClose(c){ return c.qaResult==='有效'&&c.qaDate?c.qaDate:''; }
 function lastOpener(){ try{ return localStorage.getItem('casevoraCAPA_v1_opener')||''; }catch(e){ return ''; } }
 /* 舊案件打開時，把對得上的舊欄位帶進新表單（只在表單裡，按儲存才寫回） */
+/* 簽名：ok＝按過「簽名確認」（以前的資料只有名字、簽名圖，算「舊資料，尚未確認」） */
+function normSig(s){ s=s&&typeof s==='object'?s:{}; const o={n:String(s.n||''),at:String(s.at||''),img:String(s.img||''),by:String(s.by||''),ok:s.ok===true};
+  if(s.pid) o.pid=String(s.pid); const r=s.src; if(r&&typeof r==='object'&&/^ph_[\w-]{1,40}$/.test(String(r.id))) o.src={id:String(r.id),name:String(r.name||'簽名原檔').slice(0,120),type:String(r.type||''),size:+r.size||0,at:String(r.at||'')}; return o; }
 function upgradeCase(c){ if(!Array.isArray(c.fix)) c.fix=[]; if(!Array.isArray(c.atts)) c.atts=[]; if(!c.sig||typeof c.sig!=='object') c.sig={};
-  Object.keys(SIGS).forEach(k=>{ const s=c.sig[k]; c.sig[k]=s&&typeof s==='object'?{n:String(s.n||''),at:String(s.at||''),img:String(s.img||''),by:String(s.by||'')}:{n:'',at:'',img:'',by:''}; });
+  Object.keys(SIGS).forEach(k=>{ c.sig[k]=normSig(c.sig[k]); });
   if(!c.sig.resp.n&&c.owner) c.sig.resp.n=c.owner; if(!c.sig.rev.n&&c.verifier) c.sig.rev.n=c.verifier;
   if(c.closeDate&&!c.qaResult&&!c.qaDate){ c.qaResult='有效'; c.qaDate=c.closeDate; }
   return c; }
@@ -882,10 +944,7 @@ function openForm(id){
   const src=id?C.find(x=>x.id===id):null; if(id&&!src) return;
   if(page!=='edit'&&page!=='new') back=page==='view'?'view':page;
   cur=upgradeCase(JSON.parse(JSON.stringify(src||blankCase()))); if(!cur.due&&cur.date){ cur.due=addDays(cur.date,DUE_DAYS); cur._autoDue=true; }
-  cur._isNew=!src; cur._orig=secKeys(cur); cur._added=[]; cur._removed=[]; dirty=false; page='edit'; nav(); drawForm(); window.scrollTo(0,0); }
-/* 各段內容指紋：存檔時有變動的段落，簽名欄自動記錄日期、時間 */
-function secKeys(c){ const j=o=>JSON.stringify(o);
-  return {fix:j([c.method,c.fix,c.sig.resp.n,c.sig.resp.img,c.sig.mgr.n,c.sig.mgr.img]), qa:j([c.qaResult,c.qaDate,c.verify,c.mgrNote,c.sig.unit.n,c.sig.unit.img,c.sig.rev.n,c.sig.rev.img])}; }
+  cur._isNew=!src; cur._added=[]; cur._removed=[]; dirty=false; page='edit'; nav(); drawForm(); window.scrollTo(0,0); }
 function inp(k,label,type,o){ o=o||{}; const v=esc(cur[k]); const dis=o.ro?'disabled':''; const on=`oninput="setF('${k}',this.value)"`;
   if(type==='ta') return `<div class="${o.wide?'wide':''}">${label?`<label class="f ${o.req?'req':''}" for="f_${k}">${label}</label>`:''}<textarea id="f_${k}" ${on} ${dis} ${o.big?'style="min-height:130px"':''} placeholder="${esc(o.ph||'')}">${v}</textarea></div>`;
   if(type==='list') return `<div>${label?`<label class="f" for="f_${k}">${label}</label>`:''}<input id="f_${k}" list="dl_${k}" value="${v}" ${on} ${dis} placeholder="${esc(o.ph||'可選擇或直接輸入')}"><datalist id="dl_${k}">${o.opts.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>`;
@@ -901,18 +960,81 @@ function ckTog(k,multi,v){ let sel=tok(cur[k],OPT[k]); if(sel.includes(v)) sel=s
   if(k==='cat1') drawUnitHint(); }
 /* 人員名單（設定頁的 👥 人員設定）給簽名欄、開立人員選 */
 const peopleNames=role=>(S.people||[]).filter(p=>!role||p.role===role).map(p=>p.n).filter(Boolean);
-function sigSlot(k,ro){ const s=cur.sig[k]; const roles={resp:'',mgr:'部門主管',unit:'單位主管',rev:'品研人員'};
-  const names=[...new Set([...peopleNames(roles[k]),...peopleNames('')])];
-  return `<div class="sig" id="sig_${k}"><span class="sl">${SIGS[k]}：</span><input list="dl_sig_${k}" value="${esc(s.n)}" ${ro?'disabled':''} placeholder="姓名" oninput="cur.sig.${k}.n=this.value;markDirty(true)"><datalist id="dl_sig_${k}">${names.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
-    ${s.img?`<span class="sgimg"><img data-ph="${s.img}" alt="${SIGS[k]}簽名" onclick="viewPhoto('${s.img}')" title="點一下看大圖">${ro?'':`<button type="button" class="x" aria-label="刪除簽名圖" onclick="sigRm('${k}')">✕</button>`}</span>`:''}
-    ${ro?'':`<button type="button" class="sm" onclick="sigPick('${k}')" title="上傳簽名圖（圖片或 PDF 都可以，可以框選簽名的位置）">✍ 簽名圖</button>`}
-    <span class="sgat small muted">${s.at?'🕒 '+fmtDT(s.at):'（儲存時自動記錄日期、時間）'}</span></div>`; }
+/* 簽名欄：按「✍ 簽名確認」才算簽名（記下名字、簽名圖、日期時間、登入帳號）；
+   負責人員簽了→第四段只有他能改；單位主管簽了→第五段只有他能改；部門主管、複查人員只簽名；簽名只有簽的人自己能撤回 */
+function sigWhy(k){ const c=cur, s=c.sig;
+  if(c._isNew) return '新案件請先按「儲存」，再簽名確認';
+  if(k==='mgr'&&!sigOk(s.resp)) return '等負責人員簽名確認後才能簽';
+  if(k==='rev'&&!sigOk(s.unit)) return '等單位主管簽名確認後才能簽';
+  if(MODE==='shared'){ if(!ME.uid) return '沒有身分，不能簽名'; if(!ME.owner&&!mePerson()) return '要先綁定身分（人員名單上的人才能簽）'; }
+  return ''; }
+const canUnsign=s=>sigOk(s)&&(MODE!=='shared'||(!!ME.uid&&s.by===ME.uid));
+function sigSlot(k){ const s=cur.sig[k];
+  if(sigOk(s)) return `<div class="sig ok" id="sig_${k}"><span class="sl">${SIGS[k]}：</span><span class="sgn">${esc(s.n||'（未填名字）')}</span>
+    ${s.img?`<span class="sgimg"><img data-ph="${s.img}" alt="${SIGS[k]}簽名" onclick="viewPhoto('${s.img}')" title="點一下看大圖"></span>`:''}
+    <span class="sgok">✅ 已簽名確認</span><span class="small muted">🕒 ${esc(fmtDT(s.at))}</span>${s.src?`<button type="button" class="sm lite" onclick="viewSigSrc('${k}')" title="簽名的原始檔">📄 原檔</button>`:''}
+    ${canUnsign(s)?`<button type="button" class="sm" onclick="unsignSlot('${k}')">撤回簽名</button>`:''}</div>`;
+  const why=sigWhy(k);
+  return `<div class="sig" id="sig_${k}"><span class="sl">${SIGS[k]}：</span>
+    ${s.n||s.img?`<span class="sgold">舊資料：${esc(s.n)}</span>${s.img?`<span class="sgimg"><img data-ph="${s.img}" alt="${SIGS[k]}簽名（舊資料）" onclick="viewPhoto('${s.img}')"></span>`:''}<span class="sgold">（尚未簽名確認）</span>`:''}
+    ${why?`<span class="sgwhy">${esc(why)}</span>`:`<button type="button" class="sm pri" onclick="signSlot('${k}')">✍ 簽名確認</button>`}</div>`; }
+function redrawSig(k){ const el=$('#sig_'+k); if(!el) return; const w=document.createElement('div'); w.innerHTML=sigSlot(k); el.replaceWith(w.firstElementChild); fillPhotos($('#sig_'+k)); }
+async function viewSigSrc(k){ const r=cur.sig[k].src; if(!r) return; const v=await phGet(r.id); if(!v) return say('原檔遺失。');
+  const pg=/^image\//.test(r.type)?[v]:(await pdfPages(v,30,2).catch(()=>({pages:[]}))).pages; if(!pg.length) return say('這個檔案打不開。');
+  const ids=pg.map((x,j)=>{ const t='tmp_'+r.id+'_'+j; PHC[t]=x; return t; }); photoViewer(ids,0,i=>`${esc(r.name)}${pg.length>1?`・第 ${i+1} 頁`:''}`); }
+/* 簽名確認視窗：名字（共用版＝你綁定的名字）、簽名圖（可以不放；圖片或 PDF 框選、或從附件框選） */
+function signDialog(k){ return new Promise(res=>{ const P=peopleNames(''), sh=MODE==='shared';
+  const nm0=sh?(meName()||ME.name||''):(meName()||'');
+  let img='', file=null, fromAtt=null, nm=nm0; const m=document.createElement('div'); m.className='modal'; document.body.appendChild(m);
+  const lockTxt=k==='resp'?'確認後，「四、原因分析與改善回復」會鎖定，'+(sh?'只有你能修改，':'要先撤回簽名才能修改，')+'部門主管只能簽名。':k==='unit'?'確認後，「五、效果確認與結案」會鎖定，'+(sh?'只有你能修改，':'要先撤回簽名才能修改，')+'複查人員只能簽名。':'這是確認簽名，不會修改內容。';
+  const draw=()=>{ m.innerHTML=`<div class="box sgd"><b>✍ 簽名確認：${SIGS[k]}</b>
+    <div style="margin:10px 0 6px"><label class="f">名字</label>${sh?`<div><b>${esc(nm0||'（未填名字）')}</b> <span class="small muted">（你登入的帳號綁定的名字）</span></div>`:`<input id="sgN" list="sgNL" value="${esc(nm)}" placeholder="姓名"><datalist id="sgNL">${P.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`}</div>
+    <label class="f">簽名圖（可以不放）</label><div class="pv">${img?`<img src="${img}" alt="簽名圖">`:'<span class="small muted">還沒有簽名圖</span>'}</div>
+    <div class="row" style="margin-top:6px;gap:6px"><button type="button" class="sm" id="sgUp">上傳圖片／PDF（框選簽名）</button>${cur.atts.length?`<select id="sgAt" style="max-width:180px">${cur.atts.map((a,i)=>`<option value="${i}">${esc(a.name)}</option>`).join('')}</select><button type="button" class="sm" id="sgFa">從附件框選</button>`:''}${img?'<button type="button" class="sm" id="sgX">✕ 不放</button>':''}</div>
+    <div class="note" style="margin-top:10px">${lockTxt}${sh?'簽名會記下你的登入帳號和日期時間；只有你自己能撤回。':'本機版沒有登入，<b>無法確認簽名者身分</b>；簽名會記下日期時間。'}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button id="sgC">取消</button><button class="pri" id="sgOk">✅ 確認簽名</button></div></div>`;
+    const q=x=>m.querySelector(x); if(q('#sgN')) q('#sgN').oninput=e=>{ nm=e.target.value; };
+    q('#sgC').onclick=()=>{ m.remove(); res(null); };
+    q('#sgOk').onclick=()=>{ const n=sh?nm0:String(nm||'').trim(); if(!n&&!img){ say('請填名字或放簽名圖。'); return; } m.remove(); res({n,img,file,fromAtt}); };
+    if(q('#sgX')) q('#sgX').onclick=()=>{ img=''; file=null; fromAtt=null; draw(); };
+    q('#sgUp').onclick=()=>{ const f=document.createElement('input'); f.type='file'; f.accept='image/*,application/pdf';
+      f.onchange=async()=>{ const fl=f.files[0]; if(!fl) return; if(!/^(application\/pdf|image\/)/.test(fl.type)) return say('請選圖片或 PDF。'); if(fl.size>20*1048576) return say('檔案超過 20 MB，請先壓縮。');
+        const v=await fileToDataURL(fl); let pg=[v]; if(/pdf/.test(fl.type)){ try{ pg=(await pdfPages(v,10,2)).pages; }catch(e){ return say('這個 PDF 讀不出來（可能有密碼保護或檔案損壞）。'); } }
+        const r=await cropPick(pg,[k],fl.name); if(r){ img=r.data; file={name:String(fl.name).slice(0,120),type:fl.type,size:fl.size,data:v}; fromAtt=null; draw(); } };
+      f.click(); };
+    if(q('#sgFa')) q('#sgFa').onclick=async()=>{ const a=cur.atts[+q('#sgAt').value]; const pg=await attPages(a,10); if(!pg.length) return; const r=await cropPick(pg,[k],a.name); if(r){ img=r.data; file=null; fromAtt=a; draw(); } }; };
+  draw(); }); }
+async function signSlot(k){ if(!cur||cur._isNew) return; if(dirty) return say('請先按「儲存」把剛才的修改存起來，再簽名確認（簽的是已儲存的內容）。');
+  const why=sigWhy(k); if(why) return say(why); const r=await signDialog(k); if(!r) return;
+  const rec=C.find(x=>x.id===cur.id); if(!rec) return say('找不到這件案件，可能已被刪除。'); upgradeCase(rec);
+  if(sigOk(rec.sig[k])) return say(`「${SIGS[k]}」已經有人簽名確認了（${rec.sig[k].n}）。`);
+  const now=nowISO(), sg={n:r.n,at:now,img:'',by:ME.uid||'',ok:true}; if(ME.pid) sg.pid=ME.pid;
+  try{ if(r.img){ sg.img='ph_'+newId(); await PDB.put(sg.img,r.img); PHC[sg.img]=r.img; }
+    if(r.file){ const id='ph_'+newId(); await PDB.put(id,r.file.data); PHC[id]=r.file.data; sg.src={id,name:r.file.name,type:r.file.type,size:r.file.size,at:now}; }
+    else if(r.fromAtt) sg.src={id:r.fromAtt.id,name:r.fromAtt.name,type:r.fromAtt.type,size:r.fromAtt.size,at:r.fromAtt.at}; }catch(e){ return say('簽名圖存不進去：'+(e&&e.message||e)); }
+  const old=rec.sig[k]; let ok;
+  if(MODE==='shared') ok=await shSign(rec,k,sg); else { rec.sig[k]=sg; ok=persist(); if(!ok) rec.sig[k]=old; }
+  if(!ok) return; if(MODE==='shared') rec.sig[k]=sg;
+  toast(`「${SIGS[k]}」已簽名確認 ✦`); openForm(rec.id); }
+async function unsignSlot(k){ const rec=C.find(x=>x.id===cur.id); if(!rec) return; upgradeCase(rec); const s=rec.sig[k];
+  if(!canUnsign(s)) return say('簽名只有簽的人自己能撤回。');
+  if(dirty) return say('請先按「儲存」或「取消」剛才的修改，再撤回簽名。');
+  if(k==='resp'&&sigOk(rec.sig.mgr)) return say('部門主管已經簽名確認了，要先請部門主管撤回簽名。');
+  if(k==='unit'&&sigOk(rec.sig.rev)) return say('複查人員已經簽名確認了，要先請複查人員撤回簽名。');
+  if(!(await ask(`確定要撤回「${SIGS[k]}」的簽名嗎？${k==='resp'?'\n撤回後第四段會解除鎖定。':k==='unit'?'\n撤回後第五段會解除鎖定。':''}`,'撤回簽名',true))) return;
+  let ok; if(MODE==='shared') ok=await shUnsign(rec,k); else { rec.sig[k]={n:'',at:'',img:'',by:'',ok:false}; ok=persist(); if(!ok) rec.sig[k]=s; }
+  if(!ok) return; if(MODE==='shared') rec.sig[k]={n:'',at:'',img:'',by:'',ok:false};
+  for(const id of [s.img,s.src&&s.src.id].filter(Boolean)){ if(s.src&&id===s.src.id&&(rec.atts||[]).some(a=>a.id===id)) continue; try{ await PDB.del(id); }catch(e){} }
+  toast('已撤回簽名'); openForm(rec.id); }
 const fmtDT=iso=>{ if(!iso) return ''; const d=new Date(iso); if(isNaN(d)) return iso; return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 function drawUnitHint(){ const el=$('#unitHint'); if(!el) return; const v=String(cur.cat1||''); el.textContent=/供應/.test(v)?'供應商缺失：請填「廠商」':/廠內/.test(v)?'廠內缺失：請點「工作站」':''; }
 function drawForm(){
   const c=cur, on1=S.cat1.filter(x=>x.on).map(x=>x.n), on2=S.cat2.filter(x=>x.on).map(x=>x.n);
-  const roM=!canEditMain(c), roQ=!canEditQA(c);
-  const lockNote=roM||roQ?`<div class="note warn" style="margin-bottom:12px">🔒 ${roM?'這件是「'+esc(c.finder||'其他人')+'」開立的，只有開立人員可以修改一～四段。':''}${roQ?'第五段「效果確認與結案」只有品研人員可以填寫。':''}</div>`:'';
+  const roM=!canEditMain(c), roF=!canEditFix(c), roQ=!canEditQA(c), sh=MODE==='shared';
+  const lk=[roM?'這件是「'+esc(c.finder||'其他人')+'」開立的，一～三段只有開立的人（和管理者、被授權人）可以修改。':'',
+    roF?(sigOk(c.sig.resp)?`第四段已由負責人員「${esc(c.sig.resp.n)}」簽名確認，${sh?'只有他可以修改':'要先撤回簽名才能修改'}。`:'第四段要登入才能填寫。'):'',
+    roQ?(sigOk(c.sig.unit)?`第五段已由單位主管「${esc(c.sig.unit.n)}」簽名確認，${sh?'只有他可以修改':'要先撤回簽名才能修改'}。`:'第五段「效果確認與結案」只有品研人員（和管理者、被授權人）可以填寫。'):''].filter(Boolean);
+  const lockNote=lk.length?`<div class="note warn" style="margin-bottom:12px">🔒 ${lk.join('<br>')}</div>`:'';
   $('#app').innerHTML=`${headHTML(c._isNew?'新增異常案件':'編輯案件 '+esc(c.no),c._isNew?'NEW CASE':'EDIT CASE',c._isNew?'照「異常矯正與處理記錄表」填寫；案件編號已自動帶出。':'修改後記得按最下面的「儲存」。',c._isNew?'新增異常案件':'編輯案件',
      `<button class="lite" onclick="cancelForm()">← 返回</button>${c._isNew?'':`<button onclick="expCase('pdf')">⬇ PDF</button><button onclick="expCase('docx')">⬇ Word</button><button onclick="notifyCase()">✉ 通知</button>${roM?'':`<button class="dng" onclick="formDel()">刪除</button>`}`}`)}
    ${lockNote}
@@ -929,26 +1051,25 @@ function drawForm(){
    <section class="wfs"><h3>二、異常類別（可複選）</h3><div class="wr"><div class="wv" style="grid-column:1/-1">${c2Picker(on2,roM)}<div class="small muted" style="margin-top:4px"><b>規格不符</b>：重量、尺寸、數量、成分、規格（可為數量／重量／配方）。<b>其它品質因素</b>：色澤、外觀、結霜、包裝破損/封口不良、標示錯誤。</div></div></div></section>
    <section class="wfs" id="secB"><h3>三、異常描述與緊急處置</h3>
      <div class="wr"><div class="wl">異常描述</div><div class="wv"><div class="dph">${inp('desc','','ta',{big:true,ro:roM,ph:'例：外箱破損，內袋可見黑色異物約 0.5cm'})}
-       <div><div class="photos" id="phbox"></div>${roM?'':`<div class="row" style="margin-top:6px"><button onclick="PT='ph';this.nextElementSibling.click()">＋ 加入照片</button><input type="file" id="phIn" accept="image/*" multiple hidden onchange="addPhotos(this)"></div><div class="pzone" tabindex="0" role="button" aria-label="貼上或拖曳照片">📋 Ctrl+V 貼上照片（或拖進來）；前 2 張＝Excel 圖片(1)(2)</div>`}</div></div></div></div>
+       <div class="phx"><div class="small muted" style="margin-bottom:4px">異常照片（前 2 張＝Excel 圖片(1)(2)）</div><div class="photos" id="phbox"></div>${roM?'':`<div class="row" style="margin-top:6px"><button onclick="PT='ph';this.nextElementSibling.click()">＋ 加入照片</button><input type="file" id="phIn" accept="image/*" multiple hidden onchange="addPhotos(this)"><div class="pzone" tabindex="0" role="button" aria-label="貼上或拖曳照片" style="margin:0;flex:1;min-width:180px">📋 Ctrl+V 貼上照片（或拖進來）</div></div>`}</div></div></div></div>
      <div class="wr"><div class="wl">緊急處置</div><div class="wv">${chips('emer',OPT.emer,1,roM)}<input id="f_immediate" value="${esc(c.immediate)}" ${roM?'disabled':''} oninput="setF('immediate',this.value)" placeholder="其它說明" style="margin-top:6px"></div></div>
-     <div class="wr"><div class="wl">備註</div><div class="wv">${inp('note','','ta',{ro:roM,ph:'（Excel 的「備註」欄）'})}</div></div>
    </section>
    <section class="wfs" id="secC"><h3>四、原因分析與改善回復（權責單位／供應商）</h3>
      <div class="wr"><div class="wl">供應商回復</div><div class="wv">
-       <div class="sub">初步判斷：${chips('rJudge',OPT.rJudge,0,roM)}</div><div class="sub">影響範圍：${chips('rScope',OPT.rScope,0,roM)}</div>
-       <div class="sub">可能異常環節：${chips('rStage',OPT.rStage,1,roM)}</div><div class="sub">建議處理：${chips('rSug',OPT.rSug,1,roM)}<input id="f_rSugOther" value="${esc(c.rSugOther)}" ${roM?'disabled':''} oninput="setF('rSugOther',this.value)" placeholder="其它" style="margin-top:6px"></div>
-       <div class="sub" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">供應商回復人員：<input id="f_rBy" value="${esc(c.rBy)}" ${roM?'disabled':''} oninput="setF('rBy',this.value)" style="max-width:220px"></div></div></div>
-     <div class="wr"><div class="wl">原因分析</div><div class="wv"><div class="small muted">說明異常發生原因及排查結果：</div>${chips('cause4m',OPT.cause4m,1,roM)}${inp('cause','','ta',{ro:roM,ph:'原因說明'})}</div></div>
-     <div class="wr"><div class="wl">矯正／預防<br>再發措施</div><div class="wv">${inp('method','','ta',{ro:roM,ph:'處理辦法（Excel 的「處理辦法」欄）'})}
+       <div class="sub">初步判斷：${chips('rJudge',OPT.rJudge,0,roF)}</div><div class="sub">影響範圍：${chips('rScope',OPT.rScope,0,roF)}</div>
+       <div class="sub">可能異常環節：${chips('rStage',OPT.rStage,1,roF)}</div><div class="sub">建議處理：${chips('rSug',OPT.rSug,1,roF)}<input id="f_rSugOther" value="${esc(c.rSugOther)}" ${roF?'disabled':''} oninput="setF('rSugOther',this.value)" placeholder="其它" style="margin-top:6px"></div>
+       <div class="sub" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">供應商回復人員：<input id="f_rBy" value="${esc(c.rBy)}" ${roF?'disabled':''} oninput="setF('rBy',this.value)" style="max-width:220px"></div></div></div>
+     <div class="wr"><div class="wl">原因分析</div><div class="wv"><div class="small muted">說明異常發生原因及排查結果：</div>${chips('cause4m',OPT.cause4m,1,roF)}${inp('cause','','ta',{ro:roF,ph:'原因說明'})}</div></div>
+     <div class="wr"><div class="wl">矯正／預防<br>再發措施</div><div class="wv">${inp('method','','ta',{ro:roF,ph:'處理辦法（Excel 的「處理辦法」欄）'})}
        <label class="f" style="margin-top:8px">處理照片（處理過程、改善後、矯正單…張數不限；處理辦法空白時會自動填「如附件」）</label><div class="photos" id="fxbox"></div>
-       ${roM?'':`<div class="fxatt"><button type="button" class="att" onclick="PT='fix';this.nextElementSibling.click()">📎 附加照片</button><input type="file" id="fxIn" accept="image/*" multiple hidden onchange="addPhotos(this,'fix')"><span class="pzone fxz" data-t="fix" tabindex="0" role="button" aria-label="貼上或拖曳處理照片" style="margin:0;flex:1;min-width:180px">📋 點這裡後 Ctrl+V 貼上，或把照片拖進來</span></div>`}
-       <div class="sigs">${sigSlot('resp',roM)}${sigSlot('mgr',roM)}</div></div></div>
+       ${roF?'':`<div class="fxatt"><button type="button" class="att" onclick="PT='fix';this.nextElementSibling.click()">📎 附加照片</button><input type="file" id="fxIn" accept="image/*" multiple hidden onchange="addPhotos(this,'fix')"><span class="pzone fxz" data-t="fix" tabindex="0" role="button" aria-label="貼上或拖曳處理照片" style="margin:0;flex:1;min-width:180px">📋 點這裡後 Ctrl+V 貼上，或把照片拖進來</span></div>`}
+       <div class="sigs">${sigSlot('resp')}${sigSlot('mgr')}</div></div></div>
      <div class="wr"><div class="wl">附件<div class="small muted">PDF／圖片</div></div><div class="wv"><div id="attbox"></div>
-       ${roM?'':`<div class="row" style="margin-top:6px"><button type="button" class="att" onclick="this.nextElementSibling.click()">📎 附加檔案（PDF／圖片）</button><input type="file" id="atIn" accept="application/pdf,image/*" multiple hidden onchange="addAtts(this)"><span class="small muted">供應商回覆單、電子簽核單等原始檔，留存在案件裡；可以從檔案框選簽名放到簽名欄。</span></div>`}</div></div>
+       ${roF?'':`<div class="row" style="margin-top:6px"><button type="button" class="att" onclick="this.nextElementSibling.click()">📎 附加檔案（PDF／圖片）</button><input type="file" id="atIn" accept="application/pdf,image/*" multiple hidden onchange="addAtts(this)"><span class="small muted">供應商回覆單、電子簽核單等原始檔，留存在案件裡；簽名確認時也可以從附件框選簽名。</span></div>`}</div></div>
    </section>
    <section class="wfs qa" id="secQ"><h3>五、效果確認與結案（品研填寫）</h3>
      <div class="wr4"><div class="wl">確認結果</div><div class="wv">${chips('qaResult',OPT.qaResult,0,roQ)}</div><div class="wl">確認日期</div><div class="wv">${inp('qaDate','','date',{ro:roQ})}</div></div>
-     <div class="wr"><div class="wl">效果確認</div><div class="wv">${inp('verify','','ta',{ro:roQ})}<div class="sigs">${sigSlot('unit',roQ)}${sigSlot('rev',roQ)}</div></div></div>
+     <div class="wr"><div class="wl">效果確認</div><div class="wv">${inp('verify','','ta',{ro:roQ})}<div class="sigs">${sigSlot('unit')}${sigSlot('rev')}</div></div></div>
      <div class="wr"><div class="wl">部門主管批示</div><div class="wv">${inp('mgrNote','','ta',{ro:roQ})}</div></div>
      <div class="small muted" style="padding:6px 10px">確認結果選「有效」並填確認日期＝<b>結案</b>（結案日期＝確認日期）；「無效」或「追蹤中」不算結案。</div>
    </section>
@@ -956,17 +1077,17 @@ function drawForm(){
      <div class="wr4"><div class="wl">預計完成日期</div><div class="wv">${inp('due','','date',{ro:roM})}<div class="small muted">預設開立日期＋15 天；過了還沒結案會變「逾期未結」</div></div><div class="wl">處理天數</div><div class="wv"><div class="pdays" id="pdays">${daysTxt(c)}</div></div></div>
    </section>
    </div>
-   ${(()=>{ const old=OLD_F.filter(([k])=>String(c[k]||'').trim()); return old.length?`<div class="card"><h2>其他（舊欄位，表單已不使用）</h2><div class="small muted" style="margin-bottom:6px">這些是以前填過的內容，資料都還在、也在備份裡，只能看不能改。</div><dl class="kv">${old.map(([k,n])=>`<dt>${n}</dt><dd>${esc(c[k])}</dd>`).join('')}</dl></div>`:''; })()}
+   ${(()=>{ const old=OLD_F.filter(([k])=>String(c[k]||'').trim()); return old.length?`<div class="card"><h2>其他（表單上沒有的欄位）</h2><div class="small muted" style="margin-bottom:6px">這些是以前填過的內容，資料都還在、也在備份裡，只能看不能改。</div><dl class="kv">${old.map(([k,n])=>`<dt>${n}</dt><dd>${esc(c[k])}</dd>`).join('')}</dl></div>`:''; })()}
    ${c.updatedAt?`<div class="small muted" style="margin:8px 2px">建立：${fmtDT(c.createdAt)}・最後修改：${fmtDT(c.updatedAt)}</div>`:''}
    ${formGuide()}
-   ${roM&&roQ?'':`<div class="savebar"><div class="in"><button class="pri" onclick="saveForm()">儲存</button><button onclick="cancelForm()">取消</button><span id="dm"></span></div></div>`}`;
+   ${roM&&roF&&roQ?'':`<div class="savebar"><div class="in"><button class="pri" onclick="saveForm()">儲存</button><button onclick="cancelForm()">取消</button><span id="dm"></span></div></div>`}`;
   drawPhotos(); drawAtts(); drawUnitHint(); fillPhotos($('#app')); markDirty(false);
 }
 /* ---------- 附件（PDF／圖片原始檔，留存在案件裡） ---------- */
 const fmtSize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 const fileToDataURL=f=>new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=()=>no(r.error); r.readAsDataURL(f); });
-function drawAtts(){ const box=$('#attbox'); if(!box) return; const ro=!canEditMain(cur);
-  box.innerHTML=cur.atts.length?cur.atts.map((a,i)=>`<div class="attr"><span>${/pdf/.test(a.type)?'📄':'🖼'}</span><span class="an">${esc(a.name)}</span><span class="small muted">${fmtSize(a.size)}・${fmtDT(a.at)}</span><button type="button" class="sm" onclick="viewAtt(${i})">看</button><button type="button" class="sm" onclick="saveAtt(${i})">下載</button>${ro?'':`<button type="button" class="sm" onclick="sigFromAtt(${i})">✍ 取簽名</button><button type="button" class="sm" aria-label="刪除附件" onclick="rmAtt(${i})">✕</button>`}</div>`).join(''):'<span class="small muted">還沒有附件</span>'; }
+function drawAtts(){ const box=$('#attbox'); if(!box) return; const ro=!canEditFix(cur);
+  box.innerHTML=cur.atts.length?cur.atts.map((a,i)=>`<div class="attr"><span>${/pdf/.test(a.type)?'📄':'🖼'}</span><span class="an">${esc(a.name)}</span><span class="small muted">${fmtSize(a.size)}・${fmtDT(a.at)}</span><button type="button" class="sm" onclick="viewAtt(${i})">看</button><button type="button" class="sm" onclick="saveAtt(${i})">下載</button>${ro||Object.values(cur.sig).some(g=>sigOk(g)&&g.src&&g.src.id===a.id)?'':`<button type="button" class="sm" aria-label="刪除附件" onclick="rmAtt(${i})">✕</button>`}</div>`).join(''):'<span class="small muted">還沒有附件</span>'; }
 async function addAtts(inpEl){ const files=[...inpEl.files]; inpEl.value=''; let n=0; for(const f of files){ if(await addAttFile(f)) n++; } drawAtts(); if(n){ markDirty(true); toast(`已附加 ${n} 個檔案 ✦`); } }
 async function addAttFile(f){ if(!/^(application\/pdf|image\/)/.test(f.type)){ await say(`「${f.name}」不是 PDF 或圖片，已略過。`); return null; }
   if(f.size>20*1048576){ await say(`「${f.name}」超過 20 MB，請先壓縮再附加。`); return null; }
@@ -987,17 +1108,6 @@ async function attPages(a,max){ const v=await phGet(a.id); if(!v) return []; if(
   try{ return (await pdfPages(v,max,2)).pages; }catch(e){ await say('這個 PDF 讀不出來（可能有密碼保護或檔案損壞），還是會留存在附件裡，可以按「下載」打開。'); return []; } }
 async function viewAtt(i){ const a=cur.atts[i]; toast('正在打開…'); const pg=await attPages(a,30); if(!pg.length) return;
   const ids=pg.map((v,j)=>{ const t='tmp_'+a.id+'_'+j; PHC[t]=v; return t; }); photoViewer(ids,0,k=>`${esc(a.name)}${pg.length>1?`・第 ${k+1} 頁`:''}`); }
-/* ---------- 簽名圖：圖片或 PDF 都可以；框選簽名位置，白底自動去掉 ---------- */
-function sigPick(k){ const f=document.createElement('input'); f.type='file'; f.accept='image/*,application/pdf';
-  f.onchange=async()=>{ const file=f.files[0]; if(!file) return; const a=await addAttFile(file); if(!a) return; drawAtts(); markDirty(true);
-    const pg=await attPages(a,10); if(!pg.length) return; const r=await cropPick(pg,[k],a.name); if(r) await sigSet(r.slot,r.data); };
-  f.click(); }
-async function sigFromAtt(i){ const a=cur.atts[i]; const pg=await attPages(a,10); if(!pg.length) return;
-  const slots=Object.keys(SIGS).filter(k=>SIG_SEC[k]==='fix'?canEditMain(cur):canEditQA(cur)); if(!slots.length) return;
-  const r=await cropPick(pg,slots,a.name); if(r) await sigSet(r.slot,r.data); }
-async function sigSet(k,data){ const id='ph_'+newId(); await PDB.put(id,data); PHC[id]=data; cur._added.push(id); const s=cur.sig[k]; if(s.img) cur._removed.push(s.img); s.img=id; markDirty(true); redrawSig(k); toast(`已放上「${SIGS[k]}」簽名 ✦`); }
-function sigRm(k){ const s=cur.sig[k]; if(s.img) cur._removed.push(s.img); s.img=''; markDirty(true); redrawSig(k); }
-function redrawSig(k){ const el=$('#sig_'+k); if(!el) return; const w=document.createElement('div'); w.innerHTML=sigSlot(k,SIG_SEC[k]==='fix'?!canEditMain(cur):!canEditQA(cur)); el.replaceWith(w.firstElementChild); fillPhotos($('#sig_'+k)); }
 /* 框選視窗：pages＝一頁一頁的圖；slots＝可以放的簽名欄；回傳 {slot, data(PNG)} */
 function cropPick(pages,slots,title){ return new Promise(res=>{ let k=0, slot=slots[0], R=null, drag=null, bg=true;
   const m=document.createElement('div'); m.className='modal'; document.body.appendChild(m);
@@ -1053,12 +1163,12 @@ function setF(k,v){ cur[k]=v; if(k==='qaResult'||k==='qaDate'){ if(k==='qaResult
 function markDirty(v){ if(v) dirty=true; const el=$('#dm'); if(el) el.innerHTML=dirty?'<span class="dirty">● 有尚未儲存的修改</span>':''; }
 /* t：'ph'＝異常圖片（Excel 圖片(1)(2)）；'fix'＝處理與結案照片 */
 const phArr=t=>t==='fix'?cur.fix:cur.photos;
-function drawPhotos(){ [['ph','#phbox'],['fix','#fxbox']].forEach(([t,sel])=>{ const box=$(sel); if(!box) return; const A=phArr(t), ro=!canEditMain(cur);
+function drawPhotos(){ [['ph','#phbox'],['fix','#fxbox']].forEach(([t,sel])=>{ const box=$(sel); if(!box) return; const A=phArr(t), ro=t==='fix'?!canEditFix(cur):!canEditMain(cur);
   box.innerHTML=A.map((p,i)=>`<div class="ph"><img data-ph="${p}" alt="${t==='fix'?'處理照片':'照片'} ${i+1}" onclick="viewPhoto('${p}')" title="點一下看大圖">${ro?'':`<button class="x" title="刪除這張" aria-label="刪除${t==='fix'?'處理照片':'圖片'} ${i+1}" onclick="rmPhoto(${i},'${t}')">✕</button>`}
     <div class="cap"><span>${t==='fix'?`處理 ${i+1}`:i<2?`圖片(${i+1})`:`其他 ${i+1}`}</span>${i>0&&!ro?`<button title="往前移" aria-label="往前移" onclick="movePh(${i},'${t}')">◀</button>`:''}</div></div>`).join('')||(t==='fix'?'<span class="small muted">還沒有處理照片</span>':'');
   fillPhotos(box); }); }
 async function addPhotos(inpEl,t){ const files=[...inpEl.files]; inpEl.value=''; await addPhotoFiles(files,t); }
-async function addPhotoFiles(files,t){ if(!files.length||!cur||!canEditMain(cur)) return 0; let bad=0, n=0; const A=phArr(t);
+async function addPhotoFiles(files,t){ if(!files.length||!cur||!(t==='fix'?canEditFix(cur):canEditMain(cur))) return 0; let bad=0, n=0; const A=phArr(t);
   for(const f of files){ if(!/^image\//.test(f.type)){bad++;continue;} try{ const data=await compress(f), id='ph_'+newId(); await PDB.put(id,data); PHC[id]=data; A.push(id); cur._added.push(id); n++; }catch(e){ bad++; } }
   /* 附了處理照片、處理辦法還空白 → 自動填「如附件」（可以再改） */
   if(t==='fix'&&n&&!String(cur.method||'').trim()){ cur.method='如附件'; const el=$('#f_method'); if(el) el.value=cur.method; toast('已附上處理照片，處理辦法自動填「如附件」 ✦'); }
@@ -1095,10 +1205,8 @@ async function saveForm(){
   if(c.qaDate&&c.qaDate<c.date){ await say('確認日期不能早於開立日期。'); return; }
   if(c.qaResult==='有效'&&!c.qaDate){ await say('確認結果選「有效」時，請填確認日期（＝結案日期）。'); return; }
   if(c.due&&c.due<c.date){ await say('預計完成日期不能早於開立日期。'); return; }
-  /* 簽名欄：這一段有改過（或還沒有時間）就記下現在的日期、時間 */
-  const now=new Date().toISOString(), nk=secKeys(c);
-  Object.keys(SIGS).forEach(k=>{ const sg=c.sig[k], sec=SIG_SEC[k]; if(!(sg.n||sg.img)){ sg.at=''; return; } if(nk[sec]!==c._orig[sec]||!sg.at){ sg.at=now; sg.by=ME.uid||''; } });
-  const old=C.findIndex(x=>x.id===c.id), rec={id:c.id,no:c.no||genNo(c.date),photos:c.photos.slice(),fix:(c.fix||[]).slice(),atts:(c.atts||[]).map(a=>({...a})),sig:JSON.parse(JSON.stringify(c.sig)),createdAt:c.createdAt||now,updatedAt:now};
+  const now=new Date().toISOString();
+  const old=C.findIndex(x=>x.id===c.id), rec={id:c.id,no:c.no||genNo(c.date),photos:c.photos.slice(),fix:(c.fix||[]).slice(),atts:(c.atts||[]).map(a=>({...a})),sig:JSON.parse(JSON.stringify((C.find(x=>x.id===c.id)||c).sig||c.sig)),createdAt:c.createdAt||now,updatedAt:now};
   if(c._owner) rec._owner=c._owner;
   FIELDS.forEach(k=>rec[k]=c[k]||''); const prev=old>=0?C[old]:null;
   if(old>=0) C[old]=rec; else C.push(rec);
@@ -1146,7 +1254,7 @@ function listGuide(){ return guideBox('list','異常案件清單使用說明',
   gS(5,'點一列直接編輯',`${gIn('← 返回')}<span class="gin" style="color:#b42318">刪除</span>${gBtn('儲存')}`,
     `<p>點任一列（手機是點卡片）會<b>直接打開表單</b>（跟紙本「異常矯正與處理記錄表」一樣的五段），改完按最下面的「儲存」；表單上方可以 ⬇ PDF、⬇ Word 匯出這一件。共用版裡別人開立的案件會是唯讀（🔒），品研人員只能填第五段。</p><p>儲存後會回到清單。<b>點清單上的小圖可以看大圖</b>（不會進入編輯），同一件有兩張以上用 ◀ ▶ 或鍵盤左右鍵切換，Esc 關閉。看大圖時按住 <b>Ctrl＋滾輪</b>可以<b>放大縮小</b>（以滑鼠位置為中心，最大 800%），放大後按住拖曳移動，點兩下放大／還原；手機用上方 <b>＋ －</b> 或兩指捏合，「還原」回到原本大小。圖片下方有 <span class="fxl" style="cursor:default">📎 處理 2</span> 的，表示有附<b>處理與結案照片</b>，點一下就能看。上方「刪除」會先問一次，再移到「最近刪除」，30 天內都能救回來。</p>`)+
   gS(6,'從 Excel 匯入、匯出 Excel',`${gIn('從 Excel 匯入')}${gN(1)}${gIn('下載匯入範本')}${gN(2)}</div><div class="gx-row">${gBtn('匯出 Excel')}${gN(3)}${gIn('2026 年 ▾')}${gIn('11 月 ▾')}</div><div class="gx-row"><span class="gin" style="background:#fff6df;border-color:#e8d27a">☑ 已勾選 3 件　📤 匯出勾選的 3 件</span>`,
-    `<p>按上方「從 Excel 匯入」${gN(1)}，會先看到<b>匯入表格要放哪些欄位</b>：案件編號、發現日期、工作站、品項、廠商、批號、效期、異常、圖片(1)、圖片(2)、備註、處理辦法、結案日期、分類一、分類二。不確定就按「下載匯入範本」${gN(2)}照著填。</p><p>匯入只會<b>新增</b>，不會覆蓋原本的案件；分好幾個檔案匯入也可以，重複的會自動略過。</p><p>「<b>匯出 Excel</b>」${gN(3)}有三種：<b>勾選匯出</b>（在清單最左邊打勾，表格上方會出現「📤 匯出勾選的 N 件」，表頭的勾選框可以全選），<b>選期間匯出</b>（選年度，例如 2026 年；也可以再選月份，例如 2026 年 11 月，依發現日期、已結案和未結案都會匯出），或<b>匯出目前清單上篩出來的</b>（例：2026 年、未結案、打漿組）。格式跟原本的「事件記錄表」一樣：第一列標題、15 欄表頭、分類一黃底、分類二藍底，<b>圖片(1)、圖片(2) 直接放在格子裡</b>；有附<b>處理與結案照片</b>的，會在最右邊多出「處理照片(1)、(2)…」欄，照片也放在格子裡（「圖片清晰度」選<b>清晰</b>會放原圖，在 Excel 把圖片拉大或按右鍵「另存成圖片」都清楚；選<b>一般</b>檔案較小），日期是 Excel 日期格式，A4 橫印、每頁都有表頭，依發現日期排序。匯出的檔案也可以再用「從 Excel 匯入」讀回來（編號重複的會略過）。</p>`)+
+    `<p>按上方「從 Excel 匯入」${gN(1)}，會先看到<b>匯入表格要放哪些欄位</b>：案件編號、發現日期、工作站、品項、廠商、批號、效期、異常、圖片(1)、圖片(2)、備註、處理辦法、結案日期、分類一、分類二。不確定就按「下載匯入範本」${gN(2)}照著填。</p><p>匯入只會<b>新增</b>，不會覆蓋原本的案件；分好幾個檔案匯入也可以，重複的會自動略過。</p><p>「<b>匯出 Excel</b>」${gN(3)}有三種：<b>勾選匯出</b>（在清單最左邊打勾，表格上方會出現「📤 匯出勾選的 N 件」，表頭的勾選框可以全選），<b>選期間匯出</b>（選年度，例如 2026 年；也可以再選月份，例如 2026 年 11 月，依發現日期、已結案和未結案都會匯出），或<b>匯出目前清單上篩出來的</b>（例：2026 年、未結案、打漿組）。格式跟原本的「事件記錄表」一樣：第一列標題、15 欄表頭、分類一黃底、分類二藍底，<b>圖片(1)、圖片(2) 直接放在格子裡</b>；有附<b>處理與結案照片</b>的，會在最右邊多出「處理照片(1)、(2)…」欄，照片也放在格子裡（「圖片清晰度」選<b>清晰</b>會放原圖，在 Excel 把圖片拉大或按右鍵「另存成圖片」都清楚；選<b>一般</b>檔案較小），日期是 Excel 日期格式，A4 橫印、每頁都有表頭，依發現日期排序。匯出的檔案也可以再用「從 Excel 匯入」讀回來（編號重複的會略過）。</p><p>${MODE==='shared'?'<b>共用版</b>：從 Excel 匯入、匯出 Excel、下載備份只有管理者、被授權人、品研人員看得到；品研組長、組長、管衛人員和還沒綁定身分的人，左邊選單只有清單、新增、最近刪除。':''}</p>`)+
   gS(7,'電腦和手機',`<span class="small">電腦：表格　手機：卡片</span>`,
     `<p>電腦版表格最左邊、手機版卡片左上角有<b>勾選框</b>，勾起來可以匯出；點勾選框不會打開編輯。</p><p>電腦看到的是表格，表頭跟 Excel 同一個順序，最後多了「預計完成日期」和「狀態」；欄寬固定，一般螢幕一頁就看得完。每一列看最右邊的<b>狀態</b>標籤：<span class="st over">逾期未結</span>、<span class="st soon">即將到期</span>…。手機會自動改成卡片，左邊的色條代表一樣的意思。</p>`)); }
 function formGuide(){ return guideBox('form','新增／編輯案件使用說明',
@@ -1156,18 +1264,20 @@ function formGuide(){ return guideBox('form','新增／編輯案件使用說明'
     `<p>表單照紙本的五段排：一、異常基本資料；二、異常類別；三、異常描述與緊急處置；四、原因分析與改善回復；五、效果確認與結案。</p><p>跟清單、Excel 的對應：<b>責任歸屬＝分類一</b>、<b>異常類別＝分類二</b>、異常品名＝產品品項、開立日期＝發現日期、權責單位＝工作站（廠內）、供應商＝廠商、<b>矯正／預防再發措施＝處理辦法</b>、確認日期（有效）＝結案日期。清單和匯出 Excel 還是原本的 15 欄。</p><p>以前的舊欄位（矯正措施、預防措施、改善進度…）有資料的話，會唯讀顯示在「其他（舊欄位）」，不會不見。</p>`)+
   gS(3,'用點的，以快為主',`${gBtn('☑ 供應商')}${gIn('☐ 廠內異常')}</div><div class="gx-row">${gBtn('☑ 隔離')}${gBtn('☑ 退貨')}${gIn('☐ 報廢')}`,
     `<p>有 ☐ 的地方點一下就勾 ☑，再點一次取消：責任歸屬、異常環節、緊急處置、供應商回復、原因分析（人、機、料、法、環）、確認結果。可以複選的（異常類別、緊急處置、原因分析…）會一起算。</p><p>沒有的選項在旁邊「其它」格子自己打字。<b>權責單位</b>點常用的工作站（可以選兩個以上）；<b>供應商</b>可以從清單選或直接打字，打過的會自動加進常用。開立人員、簽名欄的名字可以從「👥 人員設定」的名單選。</p>`)+
-  gS(4,'異常照片：放在異常描述旁邊',`<span class="gdonut" style="border-radius:6px;-webkit-mask:none;mask:none;background:#cfe3d6;width:40px;height:30px"></span><span class="gin">＋ 加入照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 Ctrl+V 貼上</span>${gN(2)}`,
-    `<p>照片跟紙本一樣，放在<b>三、異常描述</b>的同一格（圖片(1)、圖片(2)）。按「＋ 加入照片」${gN(1)}、拖進虛線框，或截圖後<b>在表單任何地方按 Ctrl+V</b>${gN(2)}（剛點過第四段的話會貼到處理照片）。</p><p><b>點照片看大圖</b>：Ctrl＋滾輪放大縮小、按住拖曳、點兩下放大／還原（手機用 ＋ － 或兩指捏合）。刪除點照片右上角 ✕，按「儲存」才會真的刪除。</p>`)+
+  gS(4,'異常照片：放在異常描述下面',`<span class="gdonut" style="border-radius:6px;-webkit-mask:none;mask:none;background:#cfe3d6;width:40px;height:30px"></span><span class="gin">＋ 加入照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 Ctrl+V 貼上</span>${gN(2)}`,
+    `<p>照片放在<b>三、異常描述</b>文字框的<b>下面</b>（前 2 張＝Excel 的圖片(1)、圖片(2)）。按「＋ 加入照片」${gN(1)}、拖進虛線框，或截圖後<b>在表單任何地方按 Ctrl+V</b>${gN(2)}（剛點過第四段的話會貼到處理照片）。</p><p><b>點照片看大圖</b>：Ctrl＋滾輪放大縮小、按住拖曳、點兩下放大／還原（手機用 ＋ － 或兩指捏合）。刪除點照片右上角 ✕，按「儲存」才會真的刪除。</p>`)+
   gS(5,'處理照片、附件（PDF 也可以）',`<span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加照片</span><span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加檔案（PDF／圖片）</span>`,
     `<p>第四段「矯正／預防再發措施」下面按 <b>📎 附加照片</b>，附處理過程、改善後的照片，張數不限；處理辦法空白時會自動填「如附件」。</p><p>供應商回覆單、簽核過的 PDF，用 <b>📎 附加檔案（PDF／圖片）</b>附在這件案件裡（每個檔案 20 MB 以內），<b>原始檔留在案件上</b>，對方不能說沒有；點檔名可以看、可以下載。匯出 PDF、Word 時，處理照片和附件（PDF 每一頁）會放在最後面的「附件」頁。</p>`)+
-  gS(6,'簽名欄：名字、簽名圖、日期時間',`<span class="small">負責人員：</span>${gIn('作業員 A')}${gBtn('✍ 簽名圖')}<span class="small">🕒 2026/12/9 14:05</span>`,
-    `<p>負責人員、部門主管（第四段）、單位主管、複查人員（第五段）都可以打名字，也可以放<b>電子簽名圖</b>：按「✍ 簽名圖」選簽名的圖片或 <b>PDF</b>（例如對方簽好回傳的檔案），用滑鼠<b>框出簽名的位置</b>，可以勾「去掉白底」，選要放到哪一欄。原本的檔案也會一起附在案件上當證明。</p><p>按「儲存」時，<b>有改到的那一段</b>，簽名欄會自動記下<b>日期、時間</b>；沒改到的維持原本的時間。</p>`)+
+  gS(6,'✍ 簽名確認',`<span class="small">負責人員：</span>${gBtn('✍ 簽名確認')}</div><div class="gx-row"><span class="small">負責人員：<b>王小明</b> <b style="color:#167a3e">✅ 已簽名確認</b> 🕒 2026/12/9 14:05</span>`,
+    `<p>負責人員、部門主管（第四段）、單位主管、複查人員（第五段）都是按「<b>✍ 簽名確認</b>」簽名：會記下名字、<b>日期時間</b>${MODE==='shared'?'和你登入的帳號（名字＝你綁定的名字）':''}，也可以放<b>電子簽名圖</b>（上傳圖片或 <b>PDF</b> 框出簽名的位置，或從附件框選；原檔會留著當證明）。案件要先儲存才能簽，簽的是<b>已儲存的內容</b>。</p>
+    <p><b>簽名後會鎖定</b>：負責人員簽了，第四段只有他能改；部門主管只能簽名、不能改，要等負責人員簽完才能簽。單位主管簽了，第五段只有他能改；複查人員只能簽名，要等單位主管簽完。</p>
+    <p><b>撤回簽名</b>：${MODE==='shared'?'只有簽名的人自己（同一個登入帳號）能撤回':'按「撤回簽名」'}；部門主管（或複查人員）已經簽了，要先請他撤回，負責人員（或單位主管）才能撤回。以前的資料只有名字的，會顯示「舊資料（尚未簽名確認）」。${MODE==='shared'?'':'<b>本機版沒有登入，無法確認簽名者身分</b>。'}</p>`)+
   gS(7,'第五段：確認結果＝結案',`${gBtn('☑ 有效')}${gIn('確認日期')}<span class="small">→</span>${gBadge('已結案','done')}`,
     `<p>確認結果選<b>「有效」並填確認日期</b>，這件就是<b>已結案</b>（結案日期＝確認日期，選有效時會自動帶今天）；「無效」「追蹤中」不算結案。</p><p><b>預計完成日期</b>（系統欄位）預設開立日期＋15 天，到期前 3 天變「即將到期」，過了沒結案變「逾期未結」。<b>處理天數</b>自動算<b>工作天</b>（隔天起算、只算週一～週五、不算公司休假日）。</p>`)+
   gS(8,'匯出 PDF、Word、通知',`${gIn('⬇ PDF')}${gIn('⬇ Word')}${gIn('✉ 通知')}`,
     `<p>已存過的案件，上方有 <b>⬇ PDF</b>、<b>⬇ Word</b>：照「異常矯正與處理記錄表」的格式產生，含照片、勾選、簽名（名字、簽名圖、日期時間），最下面有文件編號、版次、頁次（位置在「設定與資料 → 📄 表單頁尾」設定）。匯出的是<b>上次儲存</b>的內容。第一次產生 PDF 需要網路下載工具。</p><p><b>✉ 通知</b>會用你電腦的 Email 程式開一封寫好的信，收件人從人員設定的 Email 勾選，確認後自己按寄出。</p>`)+
-  gS(9,'誰可以改',`<span class="small">🔒 開立人員：一～四段</span></div><div class="gx-row"><span class="small">🔒 品研人員：第五段</span>`,
-    `<p><b>claude.ai 共用版</b>：每個人要先在「設定與資料」選自己是誰，擁有者確認後綁定。<b>案件開立之後，一～四段只有開立人員能改</b>；<b>第五段只有品研人員能填</b>，其他人看得到但改不了（格子是灰的）。頁面擁有者可以修改全部。</p><p><b>網址版（本機）</b>沒有登入，坐在這台電腦前的人都能改，所以不會鎖。</p>`)+
+  gS(9,'誰可以改',`<span class="small">🔒 一～三段：開立的人</span></div><div class="gx-row"><span class="small">🔒 四：負責人員簽名後</span></div><div class="gx-row"><span class="small">🔒 五：品研人員／單位主管簽名後</span>`,
+    `<p><b>claude.ai 共用版</b>：登入的人都能開立案件。<b>一～三段</b>只有開立的人（和管理者、被授權人）能改；<b>第四段</b>簽名前登入的人都能填，負責人員簽名確認後只有他能改；<b>第五段</b>簽名前只有品研人員（和管理者、被授權人）能填，單位主管簽名確認後只有他能改。不能改的格子是灰的。</p><p><b>網址版（本機）</b>沒有登入，坐在這台電腦前的人都能改；只有「簽名確認」後那一段會鎖住，撤回簽名才能再改。</p>`)+
   gS(10,'儲存',`${gBtn('儲存')}${gIn('取消')}<span class="dirty small">● 有尚未儲存的修改</span>`,
     `<p>儲存按鈕固定在畫面最下面。改了還沒存會顯示「● 有尚未儲存的修改」，離開前系統會先問你。儲存後回到清單（從統計分析點進來的就回到統計分析）。編輯舊案件時，上方有「刪除」。</p>`)); }
 function trashGuide(){ return guideBox('trash','最近刪除使用說明',
@@ -1191,10 +1301,10 @@ function settingsGuide(){ return guideBox('settings','設定與資料使用說�
   gS(5,'從 Excel 匯入（匯出在清單頁）',`${gBtn('從 Excel 匯入（.xlsx）')}${gN(1)}${gIn('下載匯入範本')}${gN(2)}`,
     `<p>按「從 Excel 匯入」${gN(1)}，先看匯入表格說明，再選 .xlsx 檔；系統會先列出「Excel 欄名 → 系統欄位」和可以匯入幾件，確認後才存。清單頁上方也有同一個按鈕。</p><p>欄名只看<b>括號、冒號外面的字</b>，例如「品項」→產品品項、「效期（或校期）」→有效日期、「異常」→異常描述、「圖片(1)」「圖片(2)」→圖片 2 格；工作站會自動統一名稱，分類二一格寫兩個原因（用「、」隔開）也會分開記錄。案件編號照 Excel，重複的會略過；沒填發現日期就用當天。匯入只會<b>新增</b>，分好幾個檔案匯入也不會覆蓋原本的案件。不確定格式就按「下載匯入範本」${gN(2)}。</p><p>要<b>匯出</b>成 Excel（事件記錄表格式），到「異常案件清單」上方按「匯出 Excel」：可以選年度、年度＋月份、目前清單，或在清單最左邊打勾只匯出勾選的案件。匯出的檔案也能再從這裡匯入回來。</p>`)+
   gS(6,'👥 人員設定、📄 表單頁尾',`${gIn('王小明')}${gIn('品研人員')}${gIn('品研課')}${gIn('Email')}</div><div class="gx-row"><span class="small">文件編號</span>${gBtn('靠左')}<span class="small">版次</span>${gBtn('置中')}<span class="small">頁次</span>${gBtn('靠右')}`,
-    `<p><b>👥 人員設定</b>：名字（隨時可以改）、身分（開立人員、品研人員、部門主管…）、單位、Email（「✉ 通知」用）。表單上的開立人員、簽名欄可以從這份名單選。</p><p><b>📄 表單頁尾</b>：匯出 PDF、Word 時最下面的<b>文件編號、版次、頁次</b>，可以各自選<b>靠左、置中、靠右</b>，表單名稱也可以改；下面有預覽。</p>`)+
+    `<p><b>👥 人員設定</b>：名字（隨時可以改）、身分（被授權人、品研人員、品研組長、組長、管衛人員、其他）、區域（例：包裝組，只是標示）、單位、Email（「✉ 通知」用）。被授權人＝什麼都能改，但不能改管理者，也只有管理者能指定被授權人；品研人員看得到全部選單、看不到人員設定；品研組長、組長、管衛人員只能新增、編輯案件。</p><p><b>📄 表單頁尾</b>：匯出 PDF、Word 時最下面的<b>文件編號、版次、頁次</b>，可以各自選<b>靠左、置中、靠右</b>，表單名稱也可以改；下面有預覽。</p>`)+
   gS(7,'資料存在哪裡',MODE==='shared'?`<span class="small" style="color:#1a3a6b;font-weight:700">☁ claude.ai 共用版</span>`:`<span class="small" style="color:#8a1c12;font-weight:700">本機儲存 · 僅在此裝置此瀏覽器有效</span>`,
-    MODE==='shared'?`<p>資料存在<b>這個 claude.ai 頁面的共用資料庫</b>，被分享、而且有「可以使用」權限的同事都看得到。右下角狀態列會顯示你的身分和「✓ 已同步」。</p><p><b>第一次使用</b>：擁有者先在「👥 人員設定」把大家的名字、身分加好；同事打開頁面後在這裡選「你是誰？」送出申請，擁有者在「身分綁定」按「確認綁定」。綁定後：開立的案件只有本人能改一～四段、品研人員才能填第五段；<b>擁有者可以修改全部</b>，常用選項、人員也只有擁有者能改。</p><p>「從備份還原」在共用版是<b>加入</b>（已經有的案件略過），可以把網址版的備份搬進來；搬進來的案件算在搬的人名下。</p>`
-    :`<p>所有資料只存在<b>這台電腦、這個瀏覽器</b>：換電腦、換瀏覽器、用無痕視窗都看不到；清除瀏覽資料會全部消失。</p><p>沒有登入和權限控管，請用電腦的開機密碼保護。下面會顯示目前用了多少空間。要多人一起用、鎖定開立人員和品研人員，請用 claude.ai 共用版。</p>`)); }
+    MODE==='shared'?`<p>資料存在<b>這個 claude.ai 頁面的共用資料庫</b>，被分享、而且有「可以使用」權限的同事都看得到。右下角狀態列會顯示你的身分和「✓ 已同步」。</p><p><b>第一次使用</b>：管理者（頁面擁有者）先在「👥 人員設定」把大家的名字、身分加好，並在「身分綁定」按「這是我」；同事打開頁面後按右下角「選你是誰」送出申請，管理者（或被授權人）按「確認綁定」。沒有綁定的人＝開立人員，可以新增案件、改自己開的。常用選項只有管理者、被授權人能改；<b>頁面擁有者（管理者）技術上可以修改全部資料</b>。</p><p>「從備份還原」在共用版是<b>加入</b>（已經有的案件略過），可以把網址版的備份搬進來；搬進來的案件算在搬的人名下。</p>`
+    :`<p>所有資料只存在<b>這台電腦、這個瀏覽器</b>：換電腦、換瀏覽器、用無痕視窗都看不到；清除瀏覽資料會全部消失。</p><p>沒有登入和權限控管，請用電腦的開機密碼保護。下面會顯示目前用了多少空間。要多人一起用、依登入帳號鎖定，請用 claude.ai 共用版。</p>`)); }
 /* ============ 統計分析（月／季／年），版面比照衛生追蹤 ============ */
 let stV='month', stY=null, stM=null, stQ=null, STB=[];
 const lastDay=(y,m)=>new Date(y,m,0).getDate();
@@ -1285,7 +1395,7 @@ function statKpis(){ const a=live(), t=today(), thisM=t.slice(0,7), [yy,mm]=this
 let stPick='';
 function stPickSet(k){ stPick=stPick===k?'':k; renderStats(); const el=$('#stList'); if(el) el.scrollIntoView({behavior:'smooth',block:'nearest'}); }
 function caseMini(list,extra){ return list.length?`<div class="tw" style="display:block"><table class="mini"><thead><tr><th class="ns">案件編號</th><th class="ns">發現日期</th><th class="ns">產品品項</th><th class="ns">廠商</th><th class="ns">預計完成</th><th class="ns">狀態</th>${extra?`<th class="ns">${extra[0]}</th>`:''}</tr></thead><tbody>${list.map(c=>`<tr onclick="openForm('${c.id}')"><td class="nw">${esc(c.no)}</td><td class="nw">${fmtD(c.date)}</td><td>${esc(c.item)}</td><td>${esc(c.vendor)}</td><td class="nw">${fmtD(dueOf(c))}</td><td>${stBadge(c)}</td>${extra?`<td class="nw">${extra[1](c)}</td>`:''}</tr>`).join('')}</tbody></table></div>`:'<div class="small muted">沒有案件。</div>'; }
-function renderStats(){ page='stats'; nav(); stInit(); const D=stData(), {rg,pr,cur,prv,tot}=D; STB=[];
+function renderStats(){ if(!canPage('stats')){ page='list'; return renderList(); } page='stats'; nav(); stInit(); const D=stData(), {rg,pr,cur,prv,tot}=D; STB=[];
   const ys=[...new Set([...yearsOf().map(Number),stY])].sort((a,b)=>b-a), pn=stV==='month'?'上月':stV==='quarter'?'上季':'去年';
   const vt=(k,n)=>`<button class="${stV===k?'on':''}" onclick="setStat('v','${k}')">${n}</button>`;
   const tile=(k,cls,n,l,d,c)=>`<div class="st-tile click ${cls} ${stPick===k?'pick':''}" onclick="stPickSet('${k}')" title="點一下列出案件"><div class="n">${n}</div><div class="l">${l}</div><div class="d">${d}</div><div class="d tchg">${c}</div></div>`;
@@ -1722,11 +1832,11 @@ async function purgeExpired(){ const lim=addDays(today(),-30), gone=C.filter(c=>
   C=C.filter(c=>!gone.includes(c)); if(persist()) for(const c of gone) for(const p of allPh(c)){ try{ await PDB.del(p); }catch(e){} } }
 
 /* ============ 設定：分類與常用選項 ============ */
-function renderSettings(){ page='settings'; nav();
+function renderSettings(){ if(!canPage('settings')){ page='list'; return renderList(); } page='settings'; nav();
   $('#app').innerHTML=`${headHTML('設定與資料','SETTINGS &amp; DATA','設定常用資料（工作站、廠商、分類），以及匯入、備份與還原。','設定與資料',backupTools())}
-   <div class="note">把常用的工作站、廠商、分類加進來，填案件時就能直接點選或用下拉選單選。${MODE==='shared'?(ME.owner?'共用版的常用選項大家一起用，只有頁面擁有者能修改；':'<b>共用版的常用選項、人員只有頁面擁有者能修改</b>，你在這裡改的不會存；'):'常用選項只存在此裝置此瀏覽器，'}「下載備份」會一起備份。<b>刪除選項不會改到已經存好的案件</b>；「編輯」改名時，用到這個名稱的案件會一起改。</div>
-   ${peopleCard()}${docCard()}
-   <div class="ogrid4">${['stations','vendors','cat1','cat2'].map(optCard).join('')}${holCard()}</div>
+   <div class="note">把常用的工作站、廠商、分類加進來，填案件時就能直接點選或用下拉選單選。${MODE==='shared'?(canSettings()?'共用版的常用選項大家一起用，只有管理者、被授權人能修改；':'<b>共用版的常用選項只有管理者、被授權人能修改</b>（你看得到、改不了）；'):'常用選項只存在此裝置此瀏覽器，'}「下載備份」會一起備份。<b>刪除選項不會改到已經存好的案件</b>；「編輯」改名時，用到這個名稱的案件會一起改。</div>
+   ${canPeople()?peopleCard():''}<fieldset class="rofs" ${canSettings()?'':'disabled'}>${docCard()}
+   <div class="ogrid4">${['stations','vendors','cat1','cat2'].map(optCard).join('')}${holCard()}</div></fieldset>
    ${impCard()}
    <div class="card" style="margin-top:14px"><h2>📦 備份與還原</h2>
      <div class="row"><button class="pri" onclick="backup()">下載備份（含照片）</button><button onclick="$('#rsIn').click()">從備份還原</button><input type="file" id="rsIn" accept=".json" hidden onchange="restore(this)"></div>
@@ -1745,23 +1855,30 @@ const OPT_USE={stations:'新增／編輯案件的「工作站」（可以選兩�
 const OPT_PH={stations:'新增工作站，例：倉儲組',vendors:'新增廠商',cat1:'新增分類一',cat2:'新增分類二'};
 const isCat=k=>k==='cat1'||k==='cat2', onm=(k,i)=>isCat(k)?S[k][i].n:S[k][i];
 const optUse=(k,n)=>live().filter(c=>k==='stations'?stTok(c.station).includes(n):k==='cat2'?c2Tok(c.cat2).includes(n):c[k==='vendors'?'vendor':k]===n).length;
-function peopleCard(){ const P=S.people||[], ro=!canSettings();
+const isOwnerRow=x=>MODE==='shared'&&!!x.uid&&x.uid===SH.ownerUid;
+const pplLock=x=>!canPeople()||(MODE==='shared'&&!ME.owner&&(isOwnerRow(x)||x.role==='被授權人'));
+function peopleCard(){ const P=S.people||[], ro=!canPeople(), stl=[...new Set(['包裝組','打漿組','蒸煮組','儲運組',...S.stations])];
   return `<div class="card" id="pplCard"><h2>👥 人員設定</h2>
-   <div class="small muted" style="margin-bottom:8px">表單的開立人員、負責人員、部門主管、單位主管、複查人員可以從這裡選；Email 用在案件上方的「✉ 通知」。名字隨時可以改（已存案件上的名字不會跟著變）。${MODE==='shared'?'<b>共用版</b>：身分是「品研人員」的人，才能填第五段「效果確認與結案」。':''}</div>
-   <div class="tw" style="display:block"><table class="ppl"><thead><tr><th class="ns">名字</th><th class="ns">身分</th><th class="ns">單位</th><th class="ns">Email（通知用）</th>${MODE==='shared'?'<th class="ns">claude.ai 帳號</th>':''}<th class="ns"></th></tr></thead><tbody>
-   ${P.map((x,i)=>`<tr style="cursor:default"><td><input value="${esc(x.n)}" ${ro?'disabled':''} onchange="pplSet(${i},'n',this.value)" placeholder="姓名"></td>
-     <td><select ${ro?'disabled':''} onchange="pplSet(${i},'role',this.value)">${ROLES.map(r=>`<option ${r===x.role?'selected':''}>${r}</option>`).join('')}</select></td>
-     <td><input value="${esc(x.unit)}" ${ro?'disabled':''} onchange="pplSet(${i},'unit',this.value)" placeholder="例：品研課"></td>
-     <td><input type="email" value="${esc(x.email)}" ${ro?'disabled':''} onchange="pplSet(${i},'email',this.value)" placeholder="name@example.com"></td>
-     ${MODE==='shared'?`<td class="small" style="white-space:nowrap"><span data-uid="${esc(x.uid)}">${x.uid?'✅ 已綁定':'—'}</span>${x.uid&&ME.owner?` <button class="sm" onclick="pplUnbind(${i})">解除</button>`:''}</td>`:''}
-     <td style="white-space:nowrap">${ro?'':`<button class="sm" onclick="pplMove(${i},-1)" ${i?'':'disabled'} aria-label="上移">↑</button><button class="sm" onclick="pplMove(${i},1)" ${i<P.length-1?'':'disabled'} aria-label="下移">↓</button><button class="sm" onclick="pplDel(${i})">刪除</button>`}</td></tr>`).join('')||`<tr><td colspan="6" class="small muted">還沒有人員，按下面「＋ 新增人員」。</td></tr>`}
+   <div class="small muted" style="margin-bottom:8px">簽名欄、開立人員從這裡選；Email 用在案件上方的「✉ 通知」。名字隨時可以改（已簽名的名字不會跟著變）。<b>身分</b>：被授權人＝什麼都能改（管理者的資料除外，只有管理者能指定被授權人）；品研人員＝全部選單、可填第五段，看不到人員設定；品研組長、組長、管衛人員＝只能新增、編輯案件，看不到統計和設定；<b>區域</b>只是標示（例：包裝組）。${MODE==='shared'?'沒有綁定的登入者＝開立人員（可以新增案件、改自己開的）。':''}</div>
+   <datalist id="dlArea">${stl.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+   <div class="tw" style="display:block"><table class="ppl"><thead><tr><th class="ns">名字</th><th class="ns">身分</th><th class="ns">區域</th><th class="ns">單位</th><th class="ns">Email（通知用）</th>${MODE==='shared'?'<th class="ns">claude.ai 帳號</th>':''}<th class="ns"></th></tr></thead><tbody>
+   ${P.map((x,i)=>{ const lk=pplLock(x), own=isOwnerRow(x), rl=lk||(MODE==='shared'&&!ME.owner); return `<tr style="cursor:default"><td><input value="${esc(x.n)}" ${lk?'disabled':''} onchange="pplSet(${i},'n',this.value)" placeholder="姓名"></td>
+     <td>${own?'<b>管理者</b>':`<select ${lk?'disabled':''} onchange="pplSet(${i},'role',this.value)">${ROLES.filter(r=>r===x.role||!rl||r!=='被授權人').map(r=>`<option ${r===x.role?'selected':''}>${r}</option>`).join('')}</select>`}</td>
+     <td><input list="dlArea" value="${esc(x.area)}" ${lk?'disabled':''} onchange="pplSet(${i},'area',this.value)" placeholder="例：包裝組" style="min-width:90px"></td>
+     <td><input value="${esc(x.unit)}" ${lk?'disabled':''} onchange="pplSet(${i},'unit',this.value)" placeholder="例：品研課"></td>
+     <td><input type="email" value="${esc(x.email)}" ${lk?'disabled':''} onchange="pplSet(${i},'email',this.value)" placeholder="name@example.com"></td>
+     ${MODE==='shared'?`<td class="small" style="white-space:nowrap"><span data-uid="${esc(x.uid)}">${x.uid?'✅ 已綁定':'—'}</span>${x.uid&&!lk?` <button class="sm" onclick="pplUnbind(${i})">解除</button>`:''}</td>`:''}
+     <td style="white-space:nowrap">${ro?'':`<button class="sm" onclick="pplMove(${i},-1)" ${i?'':'disabled'} aria-label="上移">↑</button><button class="sm" onclick="pplMove(${i},1)" ${i<P.length-1?'':'disabled'} aria-label="下移">↓</button>${lk?'':`<button class="sm" onclick="pplDel(${i})">刪除</button>`}`}</td></tr>`; }).join('')||`<tr><td colspan="7" class="small muted">還沒有人員，按下面「＋ 新增人員」。</td></tr>`}
    </tbody></table></div>
-   ${ro?'<div class="small muted" style="margin-top:6px">只有擁有者可以修改人員設定。</div>':`<div class="row" style="margin-top:8px"><button class="pri" onclick="pplAdd()">＋ 新增人員</button></div>`}
+   ${ro?'':`<div class="row" style="margin-top:8px"><button class="pri" onclick="pplAdd()">＋ 新增人員</button></div>`}
    ${MODE==='shared'?claimBox():''}</div>`; }
-function pplSet(i,k,v){ const x=S.people[i]; if(!x) return; v=String(v||'').trim(); if(k==='n') v=v.slice(0,40); if(k==='email'&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ say('Email 格式看起來不對，請再確認。'); return renderSettings(); } x[k]=v; if(persist()) toast('已儲存 ✦'); }
-function pplAdd(){ S.people.push({id:'p'+newId(),n:'',role:'開立人員',unit:'',email:'',uid:''}); if(persist()){ renderSettings(); const ins=document.querySelectorAll('#pplCard tbody tr:last-child input'); if(ins[0]) ins[0].focus(); } }
-function pplMove(i,d){ const a=S.people, j=i+d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; if(persist()) renderSettings(); }
-async function pplDel(i){ const x=S.people[i]; if(!(await ask(`確定刪除「${x.n||'（未命名）'}」嗎？已存案件上的名字不會改。`,'刪除',true))) return; S.people.splice(i,1); if(persist()) renderSettings(); }
+function pplSet(i,k,v){ const x=S.people[i]; if(!x) return; if(pplLock(x)){ say('管理者、被授權人的資料只有管理者能改。'); return renderSettings(); }
+  v=String(v||'').trim(); if(k==='n'||k==='area') v=v.slice(0,40);
+  if(k==='role'&&v==='被授權人'&&MODE==='shared'&&!ME.owner){ say('只有管理者能指定被授權人。'); return renderSettings(); }
+  if(k==='email'&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ say('Email 格式看起來不對，請再確認。'); return renderSettings(); } x[k]=v; if(persist()){ toast('已儲存 ✦'); if(k==='role') renderSettings(); } }
+function pplAdd(){ if(!canPeople()) return; S.people.push({id:'p'+newId(),n:'',role:'其他',area:'',unit:'',email:'',uid:''}); if(persist()){ renderSettings(); const ins=document.querySelectorAll('#pplCard tbody tr:last-child input'); if(ins[0]) ins[0].focus(); } }
+function pplMove(i,d){ if(!canPeople()) return; const a=S.people, j=i+d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; if(persist()) renderSettings(); }
+async function pplDel(i){ const x=S.people[i]; if(!x||pplLock(x)) return; if(!(await ask(`確定刪除「${x.n||'（未命名）'}」嗎？已存案件上的名字不會改。`,'刪除',true))) return; S.people.splice(i,1); if(persist()) renderSettings(); }
 function docCard(){ const d=S.doc, ro=!canSettings(), pos=(k)=>`<span class="ck" style="display:inline-flex">${[['left','靠左'],['center','置中'],['right','靠右']].map(([v,l])=>`<button type="button" class="${d.pos[k]===v?'on':''}" ${ro?'disabled':''} onclick="docPos('${k}','${v}')"><i>${d.pos[k]===v?'☑':'☐'}</i> ${l}</button>`).join('')}</span>`;
   return `<div class="card"><h2>📄 表單頁尾（匯出 PDF／Word）</h2>
    <div class="small muted" style="margin-bottom:8px">文件編號、版次、頁次會印在每一頁最下面，可以分別選靠左、置中、靠右（放在同一邊的會排在一起）。</div>
@@ -1818,7 +1935,7 @@ async function optEdit(k,i){ const old=onm(k,i), cnt=optUse(k,old); let v=await 
 const ckBox=(opts,v)=>{ const sel=tok(v,opts); return [...opts,...sel.filter(x=>!opts.includes(x))].map(o=>(sel.includes(o)?'■':'□')+o).join('　'); };
 /* 表單內容整理成一列一列（PDF、Word 共用） */
 function caseRows(c){ c=upgradeCase(JSON.parse(JSON.stringify(c))); const cat1=S.cat1.map(x=>x.n), cat2=S.cat2.map(x=>x.n);
-  const sg=k=>{ const s=c.sig[k]; return {label:SIGS[k],n:s.n,at:s.at?fmtDT(s.at):'',img:s.img}; };
+  const sg=k=>{ const s=c.sig[k]; return {label:SIGS[k],n:s.n,at:s.ok&&s.at?fmtDT(s.at):'',img:s.img}; };
   return {c, title:S.doc.title,
     A:[['責任歸屬',ckBox(cat1,c.cat1),'異常環節',ckBox(OPT.stage,c.stage)+(c.stageOther?'　■其它：'+c.stageOther:'　□其它：')],
        ['權責單位/供應商',[stTok(c.station).join('、'),c.vendor].filter(Boolean).join('／'),'異常品名',c.item],
@@ -1828,7 +1945,7 @@ function caseRows(c){ c=upgradeCase(JSON.parse(JSON.stringify(c))); const cat1=S
     desc:c.desc, photos:(c.photos||[]).slice(0,2), emer:ckBox(OPT.emer,c.emer)+(c.immediate?'　■其它說明：'+c.immediate:'　□其它說明：'), note:c.note,
     reply:['初步判斷：'+ckBox(OPT.rJudge,c.rJudge),'影響範圍：'+ckBox(OPT.rScope,c.rScope),'可能異常環節：'+ckBox(OPT.rStage,c.rStage),'建議處理：'+ckBox(OPT.rSug,c.rSug)+(c.rSugOther?'　■其它：'+c.rSugOther:'　□其它：'),'供應商回復人員：'+(c.rBy||'＿＿＿＿＿＿')],
     cause:['說明異常發生原因及排查結果：',ckBox(OPT.cause4m,c.cause4m),c.cause].filter(Boolean),
-    method:c.method, fix:c.fix||[], atts:c.atts||[], sig1:[sg('resp'),sg('mgr')], sig2:[sg('unit'),sg('rev')],
+    method:c.method, fix:c.fix||[], atts:[...(c.atts||[]),...Object.values(c.sig).filter(g=>g.ok&&g.src&&!(c.atts||[]).some(a=>a.id===g.src.id)).map(g=>({...g.src,name:'簽名原檔：'+g.src.name}))], sig1:[sg('resp'),sg('mgr')], sig2:[sg('unit'),sg('rev')],
     qa:[['確認結果',ckBox(OPT.qaResult,c.qaResult),'確認日期',c.qaDate?fmtD(c.qaDate):'']], verify:c.verify, mgrNote:c.mgrNote}; }
 const safeName=s=>String(s).replace(/[\\/:*?"<>|]+/g,'_').replace(/\s+/g,'');
 async function expCase(fmt){ const c=cur&&cur.id?cur:null; if(!c) return; if(dirty&&!(await ask('有尚未儲存的修改。匯出的會是「上次儲存」的內容，確定直接匯出嗎？（要匯出新內容請先按「儲存」）','直接匯出'))) return;
@@ -1867,7 +1984,6 @@ function caseDocxBuild(r,media){
   rows+=head('三、異常描述與緊急處置');
   rows+=tr(L('異常描述')+cell(wp(r.desc,{sz:21,after:60})+(r._ph.length?`<w:p>${r._ph.map(x=>pic(x,Math.round(Math.min(2700000,1500000*x.w/x.h)))+wr('　')).join('')}</w:p>`:''),{w:TW-W[0],span:3,va:'top'}),1000);
   rows+=tr(L('緊急處置')+V(r.emer,3));
-  if(r.note) rows+=tr(L('備註')+V(r.note,3));
   rows+=head('四、原因分析與改善回復(權責單位/供應商)');
   rows+=tr(L('供應商回復')+cell(r.reply.map(t=>wp(t,{sz:21})).join(''),{w:TW-W[0],span:3}));
   rows+=tr(L('原因分析')+cell(r.cause.map(t=>wp(t,{sz:21})).join(''),{w:TW-W[0],span:3,va:'top'}),900);
@@ -1910,7 +2026,7 @@ async function casePrintHTML(r){ const e=t=>esc(t??'').replace(/\n/g,'<br>'), ph
    <tr><td colspan="4" class="ph">一、異常基本資料</td></tr>${r.A.map(row4).join('')}
    <tr><td colspan="4" class="ph">二、異常類別(可複選)</td></tr><tr><td colspan="4">${e(r.B)}</td></tr>
    <tr><td colspan="4" class="ph">三、異常描述與緊急處置</td></tr><tr><th>異常描述</th><td colspan="3" style="height:120px;vertical-align:top">${e(r.desc)}${ims?`<div class="pims">${ims}</div>`:''}</td></tr>
-   <tr><th>緊急處置</th><td colspan="3">${e(r.emer)}</td></tr>${r.note?`<tr><th>備註</th><td colspan="3">${e(r.note)}</td></tr>`:''}
+   <tr><th>緊急處置</th><td colspan="3">${e(r.emer)}</td></tr>
    <tr><td colspan="4" class="ph">四、原因分析與改善回復(權責單位/供應商)</td></tr><tr><th>供應商回復</th><td colspan="3">${r.reply.map(e).join('<br>')}</td></tr>
    <tr><th>原因分析</th><td colspan="3" style="height:90px;vertical-align:top">${r.cause.map(e).join('<br>')}</td></tr>
    <tr><th>矯正/預防<br>再發措施</th><td colspan="3" style="height:110px;vertical-align:top">${e(r.method)}${r.fix.length?`<div class="pmut">（處理照片 ${r.fix.length} 張，見附件頁）</div>`:''}<div class="psg">${await sigs(r.sig1)}</div></td></tr>
@@ -1966,7 +2082,7 @@ async function backup(){ toast('正在打包備份…'); const photos={}; const 
   for(const id of ids){ const v=await phGet(id); if(v) photos[id]=v; }
   const blob=new Blob([JSON.stringify({app:'casevoraCAPA',version:1,exportedAt:new Date().toISOString(),cases:C,settings:S,photos})],{type:'application/json'});
   download(blob,`CAPA_backup_${today()}.json`); }
-function cleanSig(g){ const o={}; Object.keys(SIGS).forEach(k=>{ const x=g&&g[k]; o[k]={n:String(x&&x.n||'').slice(0,40),at:String(x&&x.at||'').slice(0,40),img:/^ph_[\w-]{1,40}$/.test(String(x&&x.img||''))?x.img:'',by:String(x&&x.by||'').slice(0,80)}; }); return o; }
+function cleanSig(g){ const o={}; Object.keys(SIGS).forEach(k=>{ const x=normSig(g&&g[k]); x.n=x.n.slice(0,40); x.at=x.at.slice(0,40); x.by=x.by.slice(0,120); if(!/^ph_[\w-]{1,40}$/.test(x.img)) x.img=''; o[k]=x; }); return o; }
 function cleanCases(L){ return L.map(c=>{ const o={id:String(c.id),no:String(c.no||'').slice(0,30),photos:(Array.isArray(c.photos)?c.photos:[]).filter(p=>/^ph_[\w-]{1,40}$/.test(String(p))),fix:(Array.isArray(c.fix)?c.fix:[]).filter(p=>/^ph_[\w-]{1,40}$/.test(String(p))),atts:(Array.isArray(c.atts)?c.atts:[]).filter(a=>a&&/^ph_[\w-]{1,40}$/.test(String(a.id))).map(a=>({id:String(a.id),name:String(a.name||'附件').slice(0,120),type:/^(application\/pdf|image\/[\w.+-]+)$/.test(String(a.type))?String(a.type):'application/octet-stream',size:+a.size||0,at:String(a.at||'')})),sig:cleanSig(c.sig),createdAt:String(c.createdAt||''),updatedAt:String(c.updatedAt||'')};
     FIELDS.forEach(k=>o[k]=String(c[k]??'')); if(c.deleted){ o.deleted=true; o.deletedAt=/^\d{4}-\d{2}-\d{2}$/.test(String(c.deletedAt))?c.deletedAt:today(); } return o; }) }
 /* 共用版的還原＝「加入」：已經有的案件（同一個 id 或同一個編號）略過，不蓋掉別人的資料 */
@@ -1977,7 +2093,7 @@ async function restoreShared(d){ if(!ME.uid) return say('目前沒有登入 clau
   if(add.length&&!(await ask(`要加入 ${add.length} 件案件（已經有的 ${d.cases.length-add.length} 件會略過）。\n加入的案件會算在你名下（你是開立這些資料的人）。確定嗎？`,'加入'))) return;
   toast('正在上傳照片…'); const need=new Set(add.flatMap(allPh));
   for(const [id,v] of Object.entries(d.photos||{})){ if(need.has(id)&&/^ph_[\w-]{1,40}$/.test(id)&&/^data:(image\/|application\/pdf)/.test(String(v))){ await PDB.put(id,v); PHC[id]=v; } }
-  add.forEach(c=>{ c._owner=ME.uid; C.push(upgradeCase(c)); });
+  add.forEach(c=>{ c._owner=ME.uid; Object.values(c.sig||{}).forEach(g=>{ if(g) g.ok=false; }); C.push(upgradeCase(c)); });
   if(wantS) S=fixS(Object.assign(defaultS(),d.settings||{}));
   if(persist()){ toast(`已加入 ${add.length} 件 ✦`); page='list'; renderList(); } }
 async function restore(inp){ const f=inp.files[0]; inp.value=''; if(!f) return; let d;
