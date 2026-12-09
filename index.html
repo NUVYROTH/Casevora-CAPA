@@ -151,7 +151,7 @@ details.sec .body{padding:0 16px 16px}
 button.sm{padding:2px 9px;font-size:12.5px}
 .note.warn{background:#fff4e0;border-color:#e8b96a;color:#7a3d06}
 .modal .box.crop{max-width:min(860px,96vw);width:100%}
-.cpw{position:relative;max-height:62vh;overflow:auto;border:1px solid var(--line);background:#fff;touch-action:none;cursor:crosshair}
+.box.crop{max-height:94vh;overflow:auto}.cpw{position:relative;max-height:min(62vh,calc(94vh - 300px));overflow:auto;border:1px solid var(--line);background:#fff;touch-action:none;cursor:crosshair}
 .cpw img{display:block;max-width:100%;user-select:none;-webkit-user-drag:none}
 .cpb{position:absolute;border:2px solid #c0392b;background:rgba(192,57,43,.12);pointer-events:none}
 @media (max-width:760px){
@@ -571,13 +571,14 @@ async function persistCase(rec,prev){ return persist(); }
    blobs/<帳號>/b/<編號>.<n> 照片、附件、簽名圖（分段存）
    claims/<帳號>            「我是誰」申請，擁有者確認後綁定 */
 /* 誠實提醒：本機版（GitHub 網址）與共用版（claude.ai）各自照實說 */
-const SHARED_NOTE='claude.ai 共用版 · 資料存在這個 claude.ai 頁面的共用資料庫 · 要登入 claude.ai · 開立人員、品研人員依帳號鎖定 · 頁面擁有者可以修改全部 · 定期下載備份';
+const SHARED_NOTE='claude.ai 共用版 · 資料存在這個 claude.ai 頁面的共用資料庫 · 要登入 claude.ai · 開立人員、品研人員依帳號鎖定（防止平常誤改） · 頁面擁有者可以修改全部，受邀的「編輯者」技術上也能改頁面 · 定期下載備份';
 const LOCAL_LI=`<li><b>本機儲存 · 僅在此裝置此瀏覽器有效。</b>換電腦、換瀏覽器、用無痕視窗都看不到；清除瀏覽資料會讓案件和照片全部消失，且無法復原。</li>
        <li>請定期「下載備份」，把備份檔存在這台電腦以外的地方（公司雲端硬碟、隨身碟）。</li>
        <li>沒有登入與權限控管：坐在這台電腦前的人都能看到、修改。請用電腦本身的開機密碼保護。</li>
        <li>這是公司內部資料，是否可以存在這台電腦的瀏覽器裡，請依公司規定。</li>`;
 const SHARED_LI=`<li><b>claude.ai 共用版：</b>資料存在這個 claude.ai 頁面的共用資料庫，被分享到這個頁面、而且有「可以使用」權限的同事都看得到。</li>
        <li>每個人只能改自己開立的案件；第五段只有綁定「品研人員」的人（和頁面擁有者）填的才算數；<b>頁面擁有者可以修改全部</b>。</li>
+       <li>同事要能填寫，擁有者要在 claude.ai 的「分享」用 Email 邀請他（個人帳號要選「編輯者」）。編輯者技術上可以發布新版頁面，所以這個鎖是防止平常誤改、留下紀錄，不是防駭；重要文件請另外下載備份、保存 PDF。</li>
        <li>請定期「下載備份」。從備份還原在共用版是「加入」：編號已經存在的案件會略過，不會蓋掉別人的資料。</li>
        <li>共用資料庫有容量上限，照片、PDF 附件太多可能存不下；存不下時畫面會提醒。</li>
        <li>這是公司內部資料，是否可以放在 claude.ai，請依公司規定。</li>`;
@@ -624,13 +625,13 @@ async function shStart(){
   shListen(db.collection('claims'),s=>{ SH.claims={}; s.docs.forEach(d=>{ const v=d.exists&&d.data(); if(v&&typeof v.pid==='string') SH.claims[d.id]={pid:v.pid,at:String(v.at||'')}; }); if(page==='settings') renderSettings(); shBar(); });
   return true; }
 /* 寫入排隊：一次一筆，失敗就告訴使用者 */
-function shJob(fn,what){ SH.pend++; shBar(); SH.q=SH.q.then(fn).catch(e=>{ console.error(e); const c=e&&e.code;
+function shJob(fn,what,strict){ SH.pend++; shBar(); let res; const job=SH.q.then(fn); res=job; SH.q=job.catch(e=>{ console.error(e); const c=e&&e.code;
   say(`共用資料庫寫入失敗（${what}）：`+(c==='quota_exceeded'?'空間已滿，請先下載備份，再刪掉不需要的照片或附件。':c==='invalid_argument'?'你沒有權限改這筆資料（只有開立人員、品研人員或擁有者可以改）。':'請檢查網路後再試一次。')); })
-  .finally(()=>{ SH.pend--; shBar(); }); return SH.q; }
+  .finally(()=>{ SH.pend--; shBar(); }); return strict?res:SH.q; }
 const nowISO=()=>new Date().toISOString();
 function shPersist(){
   if(!SH.ready){ say('還在連線共用資料庫，請稍候幾秒再試一次。'); return false; }
-  if(!ME.uid){ say('目前沒有登入 claude.ai 帳號（或帳號只有檢視權限），不能修改資料。'); return false; }
+  if(!ME.uid){ say('這個帳號在這個頁面上沒有身分（可能沒有登入、只有檢視權限，或是用外部帳號受邀），不能修改資料。請擁有者用 Email 邀請你、權限選「編輯者」，再重新打開頁面。'); return false; }
   const db=SH.db; let skipped=0;
   /* 設定：只有擁有者能存；其他人改的會還原 */
   const sNow=sj(S); if(sNow!==SH.sentS||(ME.owner&&SH.ownerUid!==ME.uid)){ if(ME.owner){ SH.sentS=sNow; SH.ownerUid=ME.uid; const body={s:JSON.parse(JSON.stringify(S)),ownerUid:ME.uid,_at:nowISO()}; shJob(()=>db.doc('cfg/main').set(body),'設定'); }
@@ -651,7 +652,7 @@ function shPersist(){
 const CH=200000;
 const SHPDB={
   async put(id,v){ if(!ME.uid) throw new Error('沒有登入'); v=String(v); const n=Math.max(1,Math.ceil(v.length/CH)); SH.BU[id]=ME.uid;
-    for(let i=0;i<n;i++){ const part=v.slice(i*CH,(i+1)*CH); await shJob(()=>SH.db.doc(`blobs/${ME.uid}/b/${id}.${i}`).set({d:part,n,i}),'照片'); } },
+    for(let i=0;i<n;i++){ const part=v.slice(i*CH,(i+1)*CH); await shJob(()=>SH.db.doc(`blobs/${ME.uid}/b/${id}.${i}`).set({d:part,n,i}),'照片',true); } },
   async get(id){ const uid=SH.BU[id]; if(!uid) return undefined; const r=p=>SH.db.doc(`blobs/${uid}/b/${id}.${p}`).get();
     const s0=await r(0); if(!s0.exists) return undefined; const d0=s0.data(), n=Math.min(200,+d0.n||1); const rest=await Promise.all(Array.from({length:n-1},(_,i)=>r(i+1)));
     return [d0,...rest.map(s=>s.exists?s.data():{d:''})].map(x=>String(x.d||'')).join(''); },
@@ -661,7 +662,7 @@ const SHPDB={
 /* 狀態列：連線、存檔中、還沒綁定身分 */
 function shBar(){ if(MODE!=='shared') return; let el=$('#shbar'); if(!el){ el=document.createElement('div'); el.id='shbar'; el.className='shbar'; document.body.appendChild(el); }
   const me=mePerson(), cl=ME.uid&&SH.claims[ME.uid];
-  const who=!ME.uid?'未登入（只能看）':ME.owner?'擁有者'+(me?'・'+esc(me.n):''):me?esc(me.n)+'・'+esc(me.role):cl?'已送出身分申請，等擁有者確認':'<a href="#" onclick="navGo(\'settings\');return false">尚未綁定身分 → 到設定頁選你是誰</a>';
+  const who=!ME.uid?'沒有身分（只能看）':ME.owner?'擁有者'+(me?'・'+esc(me.n):''):me?esc(me.n)+'・'+esc(me.role):cl?'已送出身分申請，等擁有者確認':'<a href="#" onclick="navGo(\'settings\');return false">尚未綁定身分 → 到設定頁選你是誰</a>';
   const pend=Object.keys(SH.claims).filter(u=>!(S.people||[]).some(p=>p.uid===u)).length;
   el.innerHTML=`<span>☁ 共用版</span><span>${who}</span>${ME.owner&&pend?`<a href="#" onclick="navGo('settings');return false">👥 ${pend} 筆身分申請待確認</a>`:''}<span class="${SH.err?'bad':''}">${SH.err?esc(SH.err):!SH.ready?'連線中…':SH.pend?'儲存中…':'✓ 已同步'}</span>`; }
 /* 設定頁：身分申請（非擁有者選自己是誰；擁有者確認） */
@@ -670,7 +671,7 @@ function claimBox(){ if(MODE!=='shared') return ''; const P=S.people||[];
     return `<div class="note" style="margin-top:10px"><b>身分綁定（只有擁有者看得到這裡）</b><br>同事打開這個頁面後，會在設定頁選「我是誰」，你在這裡確認，他就能用那個身分（例：品研人員才能填第五段）。
      <div style="margin-top:6px">你自己：${me?'已綁定「'+esc(me.n)+'」':`<select id="ownSel">${P.map((p,i)=>`<option value="${i}">${esc(p.n||'（未填名字）')}・${esc(p.role)}</option>`).join('')}</select> <button class="sm" onclick="pplBind(+$('#ownSel').value,ME.uid)" ${P.length?'':'disabled'}>這是我</button>`}</div>
      ${L.length?`<div style="margin-top:6px">待確認：</div>`+L.map(([u,c])=>{ const p=P.find(x=>x.id===c.pid); return `<div class="row" style="margin:4px 0"><span class="who" data-uid="${esc(u)}">（讀取名字中）</span> 說自己是 <b>${esc(p?p.n:'（已刪除的人員）')}</b>${p?`・${esc(p.role)}`:''} <button class="sm pri" ${p?'':'disabled'} onclick="pplBind(${P.indexOf(p)},'${esc(u)}')">確認綁定</button></div>`; }).join(''):'<div class="small muted" style="margin-top:4px">目前沒有待確認的申請。</div>'}</div>`; }
-  if(!ME.uid) return '<div class="note warn" style="margin-top:10px">目前沒有登入 claude.ai（或只有檢視權限），只能看，不能填寫。</div>';
+  if(!ME.uid) return '<div class="note warn" style="margin-top:10px">這個帳號在這個頁面上沒有身分（沒有登入、只有檢視權限，或外部帳號），只能看、不能填寫。請擁有者在 claude.ai 的「分享」用 Email 邀請你，權限選「編輯者」，再重新打開頁面。</div>';
   const me=mePerson(), cl=SH.claims[ME.uid], cp=cl&&P.find(p=>p.id===cl.pid);
   if(me) return `<div class="note" style="margin-top:10px">你的身分：<b>${esc(me.n)}</b>・${esc(me.role)}（擁有者已確認）。</div>`;
   return `<div class="note warn" style="margin-top:10px"><b>你是誰？</b>選你的名字送出，擁有者確認後就綁定（品研人員才能填第五段）。${cp?`<br>已申請：<b>${esc(cp.n)}</b>，等擁有者確認中。`:''}
@@ -1957,7 +1958,8 @@ function notifyCase(){ const c=C.find(x=>x.id===(cur&&cur.id))||cur; if(!c) retu
   m.querySelector('#nOk').onclick=()=>{ const to=[...m.querySelectorAll('input:checked')].map(x=>P[+x.value].email); if(!to.length) return; m.remove();
     const st=(ST[statusOf(c)]||[''])[0];
     const sub=`【異常矯正】${c.no} ${c.item||''}（${st}）`, body=`案件編號：${c.no}\n開立日期：${fmtD(c.date)}\n開立人員：${c.finder||''}\n異常品名：${c.item||''}\n異常描述：${c.desc||''}\n狀態：${st}\n預計完成日期：${fmtD(dueOf(c))}\n\n請到 Casevoras 異常矯正工作台查看並處理。`;
-    const a=document.createElement('a'); a.href=`mailto:${to.map(encodeURIComponent).join(',')}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`; a.target='_top'; document.body.appendChild(a); a.click(); a.remove(); };
+    const a=document.createElement('a'); a.href=`mailto:${to.map(encodeURIComponent).join(',')}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`; a.target='_top'; document.body.appendChild(a); try{ a.click(); }catch(e){} a.remove();
+    if(MODE==='shared'){ const t=`收件人：${to.join(', ')}\n主旨：${sub}\n\n${body}`; const w=document.createElement('div'); w.className='modal'; w.innerHTML=`<div class="box"><b>如果 Email 程式沒有打開</b><div class="small muted" style="margin:6px 0">claude.ai 頁面有時會擋住開啟 Email 程式，可以複製下面的內容自己貼到信裡。</div><textarea style="width:100%;height:200px" readonly></textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button id="cpY" class="pri">複製</button><button id="cpX">關閉</button></div></div>`; document.body.appendChild(w); w.querySelector('textarea').value=t; w.querySelector('#cpX').onclick=()=>w.remove(); w.querySelector('#cpY').onclick=async()=>{ try{ await navigator.clipboard.writeText(t); toast('已複製 ✦'); }catch(e){ w.querySelector('textarea').select(); } }; } };
 }
 /* ============ 備份與還原（照片一起放進備份檔） ============ */
 async function backup(){ toast('正在打包備份…'); const photos={}; const ids=new Set(C.flatMap(allPh));
