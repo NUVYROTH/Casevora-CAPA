@@ -110,6 +110,62 @@ details.sec .body{padding:0 16px 16px}
 .photos .x:hover{background:var(--bad);color:#fff}
 .photos .cap{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11.5px;color:var(--muted);margin-top:2px}
 .photos .cap button{padding:0 6px;font-size:11px;line-height:18px}
+/* ---- Word 格式表單（異常矯正與處理記錄表） ---- */
+.wf{background:var(--card);border:2px solid #16213a;border-radius:4px;margin-bottom:12px}
+.wf-title{position:relative;text-align:center;font-size:22px;font-weight:800;letter-spacing:2px;padding:14px 10px 10px;border-bottom:2px solid #16213a}
+.wf-no{display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:13.5px;font-weight:600;letter-spacing:0;margin-top:6px}
+.wf-no input{max-width:190px;padding:4px 8px}
+.wfs{border-bottom:1.5px solid #16213a}
+.wfs:last-child{border-bottom:0}
+.wfs>h3{margin:0;padding:6px 10px;font-size:14.5px;background:#e9edf4;border-bottom:1px solid #16213a;color:#16213a}
+.wfs.qa>h3{background:#fdf3d8}
+.wr,.wr4{display:grid;border-bottom:1px solid #8b95a8}
+.wr{grid-template-columns:130px 1fr}
+.wr4{grid-template-columns:130px 1fr 130px 1fr}
+.wr:last-child,.wr4:last-child{border-bottom:0}
+.wl{background:#f6f3ec;padding:8px 10px;font-weight:700;font-size:13.5px;border-right:1px solid #8b95a8;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.wr4 .wv+.wl{border-left:1px solid #8b95a8}
+.wl.req:after{content:" *";color:var(--bad)}
+.wv{padding:8px 10px;min-width:0}
+.wv label.f{margin-top:0}
+.wv .wide{grid-column:auto}
+.ck{display:flex;flex-wrap:wrap;gap:6px}
+.ck button{border-radius:8px;padding:4px 10px;font-size:13.5px;background:#fff}
+.ck button i{font-style:normal}
+.ck button.on{background:#16213a;border-color:#16213a;color:#fffdf8}
+.ck button:disabled,.stpick button:disabled{opacity:.75;cursor:not-allowed}
+.sub{margin-bottom:8px}
+.sub>.ck{margin-top:4px}
+.dph{display:grid;grid-template-columns:1fr 250px;gap:10px;align-items:start}
+.dph .photos .ph,.dph .photos img{width:112px}
+.dph .photos img{height:112px}
+.sigs{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:8px;border-top:1px dashed #b9c0cc}
+.sig{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sig .sl{font-weight:700;min-width:70px}
+.sig input{max-width:160px;padding:4px 8px}
+.sgimg{position:relative;display:inline-block;background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px}
+.sgimg img{height:44px;max-width:150px;object-fit:contain;display:block;cursor:zoom-in}
+.sgimg .x{position:absolute;top:-8px;right:-8px;padding:0 5px;font-size:11px;line-height:16px;border-radius:50%}
+.attr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 0;border-bottom:1px dashed #d5d9e1}
+.attr .an{font-weight:600;word-break:break-all}
+button.sm{padding:2px 9px;font-size:12.5px}
+.note.warn{background:#fff4e0;border-color:#e8b96a;color:#7a3d06}
+.modal .box.crop{max-width:min(860px,96vw);width:100%}
+.cpw{position:relative;max-height:62vh;overflow:auto;border:1px solid var(--line);background:#fff;touch-action:none;cursor:crosshair}
+.cpw img{display:block;max-width:100%;user-select:none;-webkit-user-drag:none}
+.cpb{position:absolute;border:2px solid #c0392b;background:rgba(192,57,43,.12);pointer-events:none}
+@media (max-width:760px){
+  .wr,.wr4{grid-template-columns:1fr}
+  .wl{border-right:0;border-bottom:1px solid #d5d9e1;text-align:left;padding:6px 10px}
+  .wr4 .wv+.wl{border-left:0;border-top:1px solid #d5d9e1}
+  .dph{grid-template-columns:1fr}
+  .wf-title{font-size:18px}
+}
+.ppl input,.ppl select{min-width:110px;padding:4px 8px}
+.dset{display:grid;grid-template-columns:90px minmax(120px,240px) 1fr;gap:8px 10px;align-items:center}
+.dset label{font-weight:700;font-size:13.5px}
+.ftp{display:inline-grid;grid-template-columns:repeat(3,minmax(90px,1fr));gap:8px;border-top:1px solid #999;padding-top:4px;min-width:min(420px,80vw)}
+@media (max-width:760px){.dset{grid-template-columns:1fr}}
 .fxatt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .fxatt .att{background:#eef4ff;border:1px solid #9db6dc;color:#1a3a6b;font-weight:700}
 .fxl{display:inline-block;margin-top:3px;font-size:11.5px;color:#1a3a6b;background:#eef4ff;border:1px solid #c5d5ee;border-radius:999px;padding:0 7px;cursor:zoom-in;white-space:nowrap}
@@ -484,12 +540,27 @@ function loadS(){ try{ return fixS(Object.assign(defaultS(),JSON.parse(localStor
 function fixS(s){ const ol=a=>Array.isArray(a)?a.filter(x=>x&&String(x.n||'').trim()).map(x=>({n:String(x.n).trim().slice(0,40),on:x.on!==false})):[];
   const sl=a=>Array.isArray(a)?[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean).map(x=>x.slice(0,40)))]:[];
   s.cat1=ol(s.cat1); s.cat2=ol(s.cat2); if(!s.cat1.length) s.cat1=defaultS().cat1; if(!s.cat2.length) s.cat2=defaultS().cat2;
-  s.stations=sl(s.stations); s.vendors=sl(s.vendors); s.units=sl(s.units); s.holidays=holList(s.holidays); return s; }
+  s.stations=sl(s.stations); s.vendors=sl(s.vendors); s.units=sl(s.units); s.holidays=holList(s.holidays); s.people=peopleList(s.people); s.doc=docSet(s.doc); return s; }
+/* 👥 人員：名字（可以改）、身分、單位、Email（通知用）；uid＝共用版綁定的 claude.ai 帳號 */
+const ROLES=['開立人員','品研人員','部門主管','單位主管','權責單位','供應商','其他'];
+function peopleList(a){ if(!Array.isArray(a)) return []; return a.filter(x=>x&&typeof x==='object').map(x=>({id:/^p[\w-]{1,40}$/.test(String(x.id))?String(x.id):'p'+newId(),n:String(x.n||'').slice(0,40),role:ROLES.includes(x.role)?x.role:'其他',unit:String(x.unit||'').slice(0,40),email:String(x.email||'').slice(0,120),uid:String(x.uid||'').slice(0,120)})); }
+/* 文件編號、版次、頁次：內容與位置（左／中／右），匯出 PDF、Word 的頁尾用 */
+function docSet(d){ d=d&&typeof d==='object'?d:{}; const ps=['left','center','right'], pos=d.pos||{}; return {title:String(d.title||'異常矯正與處理記錄表').slice(0,40),code:String(d.code??'4Q-07-01').slice(0,30),ver:String(d.ver??'1.3').slice(0,20),pos:{code:ps.includes(pos.code)?pos.code:'left',ver:ps.includes(pos.ver)?pos.ver:'center',page:ps.includes(pos.page)?pos.page:'right'}}; }
 /* 公司休假日：[{d:'2026-01-01', n:'元旦'}]，算處理天數時跟六日一樣不算（跟衛生追蹤一樣） */
 function holList(a){ if(!Array.isArray(a)) return []; const m=new Map(); a.forEach(x=>{ if(x&&/^\d{4}-\d{2}-\d{2}$/.test(x.d||'')) m.set(x.d,{d:x.d,n:String(x.n||'').slice(0,30)}); }); return [...m.values()].sort((x,y)=>x.d.localeCompare(y.d)); }
 let C=loadC(), S=loadS();
 function persist(){ try{ localStorage.setItem(KEY_C,JSON.stringify(C)); localStorage.setItem(KEY_S,JSON.stringify(S)); return true; }
   catch(e){ say('儲存失敗！瀏覽器的儲存空間可能已滿。請先「下載備份」，再刪除部分案件。'); return false; } }
+/* ============ 模式：local＝這台電腦（GitHub 網址版）；shared＝claude.ai 共用版（登入、權限鎖） ============ */
+let MODE='local'; const ME={uid:null,pid:null,owner:false};
+const mePerson=()=>(S.people||[]).find(p=>p.id===ME.pid)||null;
+const meName=()=>{ const p=mePerson(); return p?p.n:''; };
+const meRole=()=>{ const p=mePerson(); return p?p.role:''; };
+/* 本機版沒有登入，所有人都能改（畫面上的提醒照實說「無登入權限控管」）；共用版由資料庫規則真正鎖住 */
+function canEditMain(c){ if(MODE!=='shared') return true; if(ME.owner) return true; if(!ME.uid) return false; return !c||c._isNew||!c._owner||c._owner===ME.uid; }
+function canEditQA(c){ if(MODE!=='shared') return true; return ME.owner||(!!ME.uid&&meRole()==='品研人員'); }
+function canSettings(){ return MODE!=='shared'||ME.owner; }
+async function persistCase(rec,prev){ return persist(); }
 const live=()=>C.filter(c=>!c.deleted);
 /* 案件編號：發現日期 YYYYMMDD ＋ 當天三碼流水號，例如 20261120001、20261120002（依發現日期編碼；以前匯入的編號不改） */
 function genNo(date){ const pre=(date||today()).replace(/-/g,''); let mx=0; C.forEach(c=>{ if(String(c.no||'').startsWith(pre)){ const n=+String(c.no).slice(pre.length)||0; if(n>mx) mx=n; } }); return pre+String(mx+1).padStart(3,'0'); }
@@ -561,7 +632,7 @@ function filtered(){ const ws=F.q.trim().toLowerCase().split(/\s+/).filter(Boole
 /* 清單表頭：跟 Excel 一樣的順序和名稱；最後加系統用的「預計完成日期」「狀態」 */
 /* 欄寬（沒寫的＝自動分剩下的空間：異常描述） */
 const fxTag=c=>(c.fix||[]).length?`<span class="fxl" title="點一下看處理照片" onclick="event.stopPropagation();viewCasePhotos('${c.id}',0,'fix')">📎 處理 ${c.fix.length}</span>`:'';
-const allPh=c=>[...(c.photos||[]),...(c.fix||[])];
+const allPh=c=>[...(c.photos||[]),...(c.fix||[]),...(c.atts||[]).map(a=>a.id),...Object.values(c.sig||{}).map(x=>x&&x.img).filter(Boolean)];
 const COLW={no:'98px',date:'72px',station:'50px',item:'92px',vendor:'56px',lot:'84px',expiry:'72px',ph:'86px',note:'70px',method:'96px',closeDate:'72px',cat1:'52px',cat2:'76px',due:'72px',status:'70px'};
 const COLS=[['no','案件編號'],['date','發現日期'],['station','工作站'],['item','產品品項'],['vendor','廠商'],['lot','批號'],['expiry','有效日期'],['desc','異常描述'],['ph','圖片'],['note','備註'],['method','處理辦法'],['closeDate','結案日期'],['cat1','分類一'],['cat2','分類二'],['due','預計完成日期'],['status','狀態']];
 function renderList(){
@@ -656,53 +727,188 @@ function openView(id){ const c=C.find(x=>x.id===id); if(!c||c.deleted) return; v
    <div class="small muted">建立：${new Date(c.createdAt).toLocaleString('zh-TW')}・最後修改：${new Date(c.updatedAt).toLocaleString('zh-TW')}</div>`;
   fillPhotos($('#app')); window.scrollTo(0,0); }
 
-/* ============ 新增／編輯表單 ============ */
-/* 表單已不使用、但保留舊資料的欄位 */
-const OLD_F=[['finder','異常發現人員'],['cause','異常原因分析'],['immediate','立即處置方式'],['corrective','矯正措施'],['preventive','預防再發措施'],['unit','改善負責單位'],['owner','改善負責人'],['progress','改善進度'],['result','改善結果'],['verify','成效確認'],['verifier','確認人員'],['note2','追蹤備註']];
-const FIELDS=['date','station','item','vendor','lot','expiry','finder','note','desc','cause','immediate','corrective','preventive','method','unit','owner','due','progress','result','verify','verifier','closeDate','note2','cat1','cat2'];
-function blankCase(){ const o={id:newId(),no:'',photos:[],fix:[]}; FIELDS.forEach(k=>o[k]=''); o.date=today(); o.due=addDays(o.date,DUE_DAYS); o._autoDue=true; o.no=genNo(o.date); o._autoNo=true; return o; }
+/* ============ 新增／編輯表單（照「4Q-07-01 異常矯正與處理記錄表」Word 格式） ============ */
+/* 舊欄位：大部分已經對應到新表單（cause→原因分析說明、immediate→緊急處置說明、verify→效果確認、verifier→複查人員、owner→負責人員、finder→開立人員）；
+   沒有對應的仍唯讀顯示在「其他（舊欄位）」 */
+const OLD_F=[['corrective','矯正措施'],['preventive','預防再發措施'],['unit','改善負責單位'],['progress','改善進度'],['result','改善結果'],['note2','追蹤備註']];
+const FIELDS=['date','station','item','vendor','lot','expiry','finder','note','desc','cause','immediate','corrective','preventive','method','unit','owner','due','progress','result','verify','verifier','closeDate','note2','cat1','cat2',
+  'qty','stage','stageOther','emer','rJudge','rScope','rStage','rSug','rSugOther','rBy','cause4m','qaResult','qaDate','mgrNote'];
+/* 勾選項目（照 Word 表單） */
+const OPT={
+  stage:['原物料/包材料進貨驗收','生產製程作業','品質檢驗/衛生監測','廠內日常衛生巡檢','客訴反應','內外部稽核'],
+  emer:['隔離','停用','退貨','挑揀/重工','報廢'],
+  rJudge:['確認異常','未發現異常','調查中'],
+  rScope:['僅本批次','可能涉及其它批次','待確認'],
+  rStage:['原料','加工/製程','包裝/封口','標示/批號','倉儲保存','運輸配送','待查'],
+  rSug:['換貨','補貨','折讓','改善'],
+  cause4m:['人：人員操作、衛生或教育訓練','機：設備、器具異常、清潔不全','料：原物料、包裝材料、品質汙染','法：作業流程、操作方式、管理不當','環：作業環境、異物、病媒防治'],
+  qaResult:['有效','無效','追蹤中']};
+const SIGS={resp:'負責人員',mgr:'部門主管',unit:'單位主管',rev:'複查人員'};
+const SIG_SEC={resp:'fix',mgr:'fix',unit:'qa',rev:'qa'};
+const QA_F=['qaResult','qaDate','verify','mgrNote'];
+function blankCase(){ const o={id:newId(),no:'',photos:[],fix:[],atts:[],sig:{}}; FIELDS.forEach(k=>o[k]=''); o.date=today(); o.due=addDays(o.date,DUE_DAYS); o._autoDue=true; o.no=genNo(o.date); o._autoNo=true;
+  o.finder=meName()||lastOpener(); return o; }
+function deriveClose(c){ return c.qaResult==='有效'&&c.qaDate?c.qaDate:''; }
+function lastOpener(){ try{ return localStorage.getItem('casevoraCAPA_v1_opener')||''; }catch(e){ return ''; } }
+/* 舊案件打開時，把對得上的舊欄位帶進新表單（只在表單裡，按儲存才寫回） */
+function upgradeCase(c){ if(!Array.isArray(c.fix)) c.fix=[]; if(!Array.isArray(c.atts)) c.atts=[]; if(!c.sig||typeof c.sig!=='object') c.sig={};
+  Object.keys(SIGS).forEach(k=>{ const s=c.sig[k]; c.sig[k]=s&&typeof s==='object'?{n:String(s.n||''),at:String(s.at||''),img:String(s.img||''),by:String(s.by||'')}:{n:'',at:'',img:'',by:''}; });
+  if(!c.sig.resp.n&&c.owner) c.sig.resp.n=c.owner; if(!c.sig.rev.n&&c.verifier) c.sig.rev.n=c.verifier;
+  if(c.closeDate&&!c.qaResult&&!c.qaDate){ c.qaResult='有效'; c.qaDate=c.closeDate; }
+  return c; }
 function openForm(id){
   const src=id?C.find(x=>x.id===id):null; if(id&&!src) return;
   if(page!=='edit'&&page!=='new') back=page==='view'?'view':page;
-  cur=JSON.parse(JSON.stringify(src||blankCase())); if(!cur.due&&cur.date){ cur.due=addDays(cur.date,DUE_DAYS); cur._autoDue=true; } cur._isNew=!src; if(!Array.isArray(cur.fix)) cur.fix=[]; cur._added=[]; cur._removed=[]; dirty=false; page='edit'; nav(); drawForm(); window.scrollTo(0,0); }
-function inp(k,label,type,o){ o=o||{}; const v=esc(cur[k]); const on=`oninput="setF('${k}',this.value)"`;
-  if(type==='ta') return `<div class="${o.wide?'wide':''}"><label class="f ${o.req?'req':''}" for="f_${k}">${label}</label><textarea id="f_${k}" ${on} ${o.big?'style="min-height:130px"':''} placeholder="${esc(o.ph||'')}">${v}</textarea></div>`;
-  if(type==='list') return `<div><label class="f" for="f_${k}">${label}</label><input id="f_${k}" list="dl_${k}" value="${v}" ${on} placeholder="${esc(o.ph||'可選擇或直接輸入')}"><datalist id="dl_${k}">${o.opts.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>`;
-  if(type==='sel') return `<div><label class="f" for="f_${k}">${label}</label><select id="f_${k}" onchange="setF('${k}',this.value)"><option value="">（未分類）</option>${o.opts.map(x=>`<option ${x===cur[k]?'selected':''}>${esc(x)}</option>`).join('')}${cur[k]&&!o.opts.includes(cur[k])?`<option selected>${esc(cur[k])}</option>`:''}</select></div>`;
-  return `<div><label class="f ${o.req?'req':''}" for="f_${k}">${label}</label><input id="f_${k}" type="${type}" value="${v}" ${on} ${type==='date'?`onchange="setF('${k}',this.value)"`:''}></div>`; }
+  cur=upgradeCase(JSON.parse(JSON.stringify(src||blankCase()))); if(!cur.due&&cur.date){ cur.due=addDays(cur.date,DUE_DAYS); cur._autoDue=true; }
+  cur._isNew=!src; cur._orig=secKeys(cur); cur._added=[]; cur._removed=[]; dirty=false; page='edit'; nav(); drawForm(); window.scrollTo(0,0); }
+/* 各段內容指紋：存檔時有變動的段落，簽名欄自動記錄日期、時間 */
+function secKeys(c){ const j=o=>JSON.stringify(o);
+  return {fix:j([c.method,c.fix,c.sig.resp.n,c.sig.resp.img,c.sig.mgr.n,c.sig.mgr.img]), qa:j([c.qaResult,c.qaDate,c.verify,c.mgrNote,c.sig.unit.n,c.sig.unit.img,c.sig.rev.n,c.sig.rev.img])}; }
+function inp(k,label,type,o){ o=o||{}; const v=esc(cur[k]); const dis=o.ro?'disabled':''; const on=`oninput="setF('${k}',this.value)"`;
+  if(type==='ta') return `<div class="${o.wide?'wide':''}">${label?`<label class="f ${o.req?'req':''}" for="f_${k}">${label}</label>`:''}<textarea id="f_${k}" ${on} ${dis} ${o.big?'style="min-height:130px"':''} placeholder="${esc(o.ph||'')}">${v}</textarea></div>`;
+  if(type==='list') return `<div>${label?`<label class="f" for="f_${k}">${label}</label>`:''}<input id="f_${k}" list="dl_${k}" value="${v}" ${on} ${dis} placeholder="${esc(o.ph||'可選擇或直接輸入')}"><datalist id="dl_${k}">${o.opts.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>`;
+  if(type==='sel') return `<div>${label?`<label class="f" for="f_${k}">${label}</label>`:''}<select id="f_${k}" ${dis} onchange="setF('${k}',this.value)"><option value="">（未分類）</option>${o.opts.map(x=>`<option ${x===cur[k]?'selected':''}>${esc(x)}</option>`).join('')}${cur[k]&&!o.opts.includes(cur[k])?`<option selected>${esc(cur[k])}</option>`:''}</select></div>`;
+  return `<div>${label?`<label class="f ${o.req?'req':''}" for="f_${k}">${label}</label>`:''}<input id="f_${k}" type="${type}" value="${v}" ${on} ${dis} ${type==='date'?`onchange="setF('${k}',this.value)"`:''} placeholder="${esc(o.ph||'')}"></div>`; }
+/* 勾選（點一下就選，再點取消）；multi＝可複選，值用「、」分開 */
+/* 選項本身有「、」（例：原因分析 4M）要整段認出來，不能被拆開 */
+const tok=(v,opts)=>{ let s=String(v||''); const out=[]; (opts||[]).forEach(o=>{ if(o.includes('、')&&s.includes(o)){ out.push(o); s=s.split(o).join('、'); } }); return [...out,...s.split('、').map(x=>x.trim()).filter(Boolean)]; };
+function chips(k,opts,multi,ro){ const sel=tok(cur[k],opts); const all=[...opts,...sel.filter(x=>!opts.includes(x))];
+  return `<div class="ck" id="ck_${k}">${all.map(n=>`<button type="button" class="${sel.includes(n)?'on':''}" ${ro?'disabled':''} onclick="ckTog('${k}',${multi?1:0},this.dataset.v)" data-v="${esc(n)}"><i>${sel.includes(n)?'☑':'☐'}</i> ${esc(n)}</button>`).join('')}</div>`; }
+function ckTog(k,multi,v){ let sel=tok(cur[k],OPT[k]); if(sel.includes(v)) sel=sel.filter(x=>x!==v); else sel=multi?[...sel,v]:[v];
+  setF(k,sel.join('、')); const box=$('#ck_'+k); if(box){ box.querySelectorAll('button').forEach(b=>{ const on=sel.includes(b.dataset.v); b.classList.toggle('on',on); b.querySelector('i').textContent=on?'☑':'☐'; }); }
+  if(k==='cat1') drawUnitHint(); }
+/* 人員名單（設定頁的 👥 人員設定）給簽名欄、開立人員選 */
+const peopleNames=role=>(S.people||[]).filter(p=>!role||p.role===role).map(p=>p.n).filter(Boolean);
+function sigSlot(k,ro){ const s=cur.sig[k]; const roles={resp:'',mgr:'部門主管',unit:'單位主管',rev:'品研人員'};
+  const names=[...new Set([...peopleNames(roles[k]),...peopleNames('')])];
+  return `<div class="sig" id="sig_${k}"><span class="sl">${SIGS[k]}：</span><input list="dl_sig_${k}" value="${esc(s.n)}" ${ro?'disabled':''} placeholder="姓名" oninput="cur.sig.${k}.n=this.value;markDirty(true)"><datalist id="dl_sig_${k}">${names.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+    ${s.img?`<span class="sgimg"><img data-ph="${s.img}" alt="${SIGS[k]}簽名" onclick="viewPhoto('${s.img}')" title="點一下看大圖">${ro?'':`<button type="button" class="x" aria-label="刪除簽名圖" onclick="sigRm('${k}')">✕</button>`}</span>`:''}
+    ${ro?'':`<button type="button" class="sm" onclick="sigPick('${k}')" title="上傳簽名圖（圖片或 PDF 都可以，可以框選簽名的位置）">✍ 簽名圖</button>`}
+    <span class="sgat small muted">${s.at?'🕒 '+fmtDT(s.at):'（儲存時自動記錄日期、時間）'}</span></div>`; }
+const fmtDT=iso=>{ if(!iso) return ''; const d=new Date(iso); if(isNaN(d)) return iso; return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+function drawUnitHint(){ const el=$('#unitHint'); if(!el) return; const v=String(cur.cat1||''); el.textContent=/供應/.test(v)?'供應商缺失：請填「廠商」':/廠內/.test(v)?'廠內缺失：請點「工作站」':''; }
 function drawForm(){
   const c=cur, on1=S.cat1.filter(x=>x.on).map(x=>x.n), on2=S.cat2.filter(x=>x.on).map(x=>x.n);
-  $('#app').innerHTML=`${headHTML(c._isNew?'新增異常案件':'編輯案件 '+esc(c.no),c._isNew?'NEW CASE':'EDIT CASE',c._isNew?'案件編號已自動帶出（發現日期＋三碼流水號），改發現日期會跟著變；也可以自己改。':'修改後記得按最下面的「儲存」。',c._isNew?'新增異常案件':'編輯案件',`<button class="lite" onclick="cancelForm()">← 返回</button>${c._isNew?'':`<button class="dng" onclick="formDel()">刪除</button>`}`)}
-   <div class="note" style="margin-bottom:12px">欄位跟 Excel 一樣，只多一格「預計完成日期」。只有「發現日期」必填，另外「產品品項」或「異常描述」至少填一個；其他還沒拿到資料可以先空白。</div>
-   <details class="sec" open><summary><span class="no">A</span>基本資料</summary><div class="body"><div class="grid">
-     ${inp('no','案件編號','text',{ph:'空白自動產生，例：20261120001'})}${inp('date','發現日期','date',{req:true})}${stationPicker()}${inp('item','產品品項','text')}
-     ${inp('vendor','廠商','list',{opts:optsOf('vendors','vendor')})}${inp('lot','批號','text')}${inp('expiry','有效日期','date')}</div></div></details>
-   <details class="sec" open><summary><span class="no">B</span>異常與圖片</summary><div class="body"><div class="grid">
-     ${inp('desc','異常描述','ta',{wide:true,big:true,ph:'例：外箱破損，內袋可見黑色異物約 0.5cm'})}</div>
-     <label class="f" style="margin-top:10px">圖片(1)、圖片(2)（原因分析、處理過程也可以拍照或截圖放這裡；超過 2 張的會列在「其他圖片」）</label>
-     <div class="photos" id="phbox"></div>
-     <div class="row" style="margin-top:6px"><button onclick="this.nextElementSibling.click()">＋ 加入照片</button><input type="file" id="phIn" accept="image/*" multiple hidden onchange="addPhotos(this)"><span class="muted small">照片會自動壓縮後保存；前 2 張就是 Excel 的圖片(1)、圖片(2)。</span></div>
-     <div class="pzone" tabindex="0" role="button" aria-label="貼上或拖曳照片">📋 在表單任何地方直接按 <b>Ctrl+V</b> 就能貼上照片（也可以把照片拖進這個框）</div>
-   </div></details>
-   <details class="sec" open id="secC"><summary><span class="no">C</span>處理與結案</summary><div class="body"><div class="grid">
-     ${inp('note','備註','ta',{wide:true})}${inp('method','處理辦法','ta',{wide:true})}
-     <div class="wide"><label class="f">處理與結案照片（處理過程、改善後、矯正單、回覆單…張數不限；處理辦法空白時會自動填「如附件」）</label><div class="photos" id="fxbox"></div>
-       <div class="fxatt"><button type="button" class="att" onclick="PT='fix';this.nextElementSibling.click()">📎 附加照片</button><input type="file" id="fxIn" accept="image/*" multiple hidden onchange="addPhotos(this,'fix')"><span class="pzone fxz" data-t="fix" tabindex="0" role="button" aria-label="貼上或拖曳處理照片" style="margin:0;flex:1;min-width:180px">📋 點這個區塊後按 <b>Ctrl+V</b> 貼上，或把照片拖進來</span></div>
-       <div class="small muted" style="margin-top:4px">匯出 Excel 時，處理照片會放在<b>最右邊</b>的「處理照片(1)、(2)…」欄（不影響原本的圖片(1)、圖片(2)），也會跟著備份；清單上會顯示「📎 處理 N」，點一下就能看。</div></div>${inp('closeDate','結案日期','date')}<div><label class="f">處理天數（自動計算，工作天）</label><div class="pdays" id="pdays">${daysTxt(c)}</div></div>
-     ${inp('cat1','分類一：供應商、廠內異常','sel',{opts:on1})}${c2Picker(on2)}
-     <div class="wide small muted">分類二<b>可以選兩個以上</b>（一件有多個問題時都選起來，統計時分開計算）。<b>規格不符</b>：可為數量／重量／配方。</div>
-     <div style="background:var(--info-soft);border-radius:8px;padding:6px 10px">${inp('due','預計完成日期（Excel 沒有，系統用）','date')}</div>
-     <div class="small muted" style="align-self:end">預計完成日期預設是發現日期＋15 天，可以改；過了還沒結案會變「逾期未結」。填了「結案日期」，狀態就會變成「已結案」。</div></div></div></details>
+  const roM=!canEditMain(c), roQ=!canEditQA(c);
+  const lockNote=roM||roQ?`<div class="note warn" style="margin-bottom:12px">🔒 ${roM?'這件是「'+esc(c.finder||'其他人')+'」開立的，只有開立人員可以修改一～四段。':''}${roQ?'第五段「效果確認與結案」只有品研人員可以填寫。':''}</div>`:'';
+  $('#app').innerHTML=`${headHTML(c._isNew?'新增異常案件':'編輯案件 '+esc(c.no),c._isNew?'NEW CASE':'EDIT CASE',c._isNew?'照「異常矯正與處理記錄表」填寫；案件編號已自動帶出。':'修改後記得按最下面的「儲存」。',c._isNew?'新增異常案件':'編輯案件',
+     `<button class="lite" onclick="cancelForm()">← 返回</button>${c._isNew?'':`<button onclick="expCase('pdf')">⬇ PDF</button><button onclick="expCase('docx')">⬇ Word</button><button onclick="notifyCase()">✉ 通知</button>${roM?'':`<button class="dng" onclick="formDel()">刪除</button>`}`}`)}
+   ${lockNote}
+   <div class="wf">
+   <div class="wf-title">異常矯正與處理記錄表<span class="wf-no">案件編號：<input id="f_no" value="${esc(c.no)}" ${roM?'disabled':''} oninput="setF('no',this.value)" placeholder="空白自動產生"></span></div>
+   <section class="wfs" id="secA"><h3>一、異常基本資料</h3>
+     <div class="wr"><div class="wl">責任歸屬</div><div class="wv">${chips('cat1',on1,0,roM)}</div></div>
+     <div class="wr"><div class="wl">異常環節</div><div class="wv">${chips('stage',OPT.stage,1,roM)}<input id="f_stageOther" value="${esc(c.stageOther)}" ${roM?'disabled':''} oninput="setF('stageOther',this.value)" placeholder="其它：自己打字" style="margin-top:6px"></div></div>
+     <div class="wr"><div class="wl">權責單位／供應商<div class="small muted" id="unitHint"></div></div><div class="wv">${stationPicker(roM)}<div style="margin-top:8px">${inp('vendor','供應商（廠商；沒填＝公司內部）','list',{opts:optsOf('vendors','vendor'),ro:roM})}</div></div></div>
+     <div class="wr4"><div class="wl">異常品名</div><div class="wv">${inp('item','','text',{ro:roM})}</div><div class="wl">異常數量</div><div class="wv">${inp('qty','','text',{ro:roM,ph:'例：3 盒、31 公斤'})}</div></div>
+     <div class="wr4"><div class="wl">批號</div><div class="wv">${inp('lot','','text',{ro:roM})}</div><div class="wl">有效日期</div><div class="wv">${inp('expiry','','date',{ro:roM})}</div></div>
+     <div class="wr4"><div class="wl">開立人員</div><div class="wv">${inp('finder','','list',{opts:[...new Set([...peopleNames('開立人員'),...peopleNames('')])],ro:roM||MODE==='shared',ph:'姓名'})}</div><div class="wl req">開立日期</div><div class="wv">${inp('date','','date',{ro:roM})}</div></div>
+   </section>
+   <section class="wfs"><h3>二、異常類別（可複選）</h3><div class="wr"><div class="wv" style="grid-column:1/-1">${c2Picker(on2,roM)}<div class="small muted" style="margin-top:4px"><b>規格不符</b>：重量、尺寸、數量、成分、規格（可為數量／重量／配方）。<b>其它品質因素</b>：色澤、外觀、結霜、包裝破損/封口不良、標示錯誤。</div></div></div></section>
+   <section class="wfs" id="secB"><h3>三、異常描述與緊急處置</h3>
+     <div class="wr"><div class="wl">異常描述</div><div class="wv"><div class="dph">${inp('desc','','ta',{big:true,ro:roM,ph:'例：外箱破損，內袋可見黑色異物約 0.5cm'})}
+       <div><div class="photos" id="phbox"></div>${roM?'':`<div class="row" style="margin-top:6px"><button onclick="PT='ph';this.nextElementSibling.click()">＋ 加入照片</button><input type="file" id="phIn" accept="image/*" multiple hidden onchange="addPhotos(this)"></div><div class="pzone" tabindex="0" role="button" aria-label="貼上或拖曳照片">📋 Ctrl+V 貼上照片（或拖進來）；前 2 張＝Excel 圖片(1)(2)</div>`}</div></div></div></div>
+     <div class="wr"><div class="wl">緊急處置</div><div class="wv">${chips('emer',OPT.emer,1,roM)}<input id="f_immediate" value="${esc(c.immediate)}" ${roM?'disabled':''} oninput="setF('immediate',this.value)" placeholder="其它說明" style="margin-top:6px"></div></div>
+     <div class="wr"><div class="wl">備註</div><div class="wv">${inp('note','','ta',{ro:roM,ph:'（Excel 的「備註」欄）'})}</div></div>
+   </section>
+   <section class="wfs" id="secC"><h3>四、原因分析與改善回復（權責單位／供應商）</h3>
+     <div class="wr"><div class="wl">供應商回復</div><div class="wv">
+       <div class="sub">初步判斷：${chips('rJudge',OPT.rJudge,0,roM)}</div><div class="sub">影響範圍：${chips('rScope',OPT.rScope,0,roM)}</div>
+       <div class="sub">可能異常環節：${chips('rStage',OPT.rStage,1,roM)}</div><div class="sub">建議處理：${chips('rSug',OPT.rSug,1,roM)}<input id="f_rSugOther" value="${esc(c.rSugOther)}" ${roM?'disabled':''} oninput="setF('rSugOther',this.value)" placeholder="其它" style="margin-top:6px"></div>
+       <div class="sub" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">供應商回復人員：<input id="f_rBy" value="${esc(c.rBy)}" ${roM?'disabled':''} oninput="setF('rBy',this.value)" style="max-width:220px"></div></div></div>
+     <div class="wr"><div class="wl">原因分析</div><div class="wv"><div class="small muted">說明異常發生原因及排查結果：</div>${chips('cause4m',OPT.cause4m,1,roM)}${inp('cause','','ta',{ro:roM,ph:'原因說明'})}</div></div>
+     <div class="wr"><div class="wl">矯正／預防<br>再發措施</div><div class="wv">${inp('method','','ta',{ro:roM,ph:'處理辦法（Excel 的「處理辦法」欄）'})}
+       <label class="f" style="margin-top:8px">處理照片（處理過程、改善後、矯正單…張數不限；處理辦法空白時會自動填「如附件」）</label><div class="photos" id="fxbox"></div>
+       ${roM?'':`<div class="fxatt"><button type="button" class="att" onclick="PT='fix';this.nextElementSibling.click()">📎 附加照片</button><input type="file" id="fxIn" accept="image/*" multiple hidden onchange="addPhotos(this,'fix')"><span class="pzone fxz" data-t="fix" tabindex="0" role="button" aria-label="貼上或拖曳處理照片" style="margin:0;flex:1;min-width:180px">📋 點這裡後 Ctrl+V 貼上，或把照片拖進來</span></div>`}
+       <div class="sigs">${sigSlot('resp',roM)}${sigSlot('mgr',roM)}</div></div></div>
+     <div class="wr"><div class="wl">附件<div class="small muted">PDF／圖片</div></div><div class="wv"><div id="attbox"></div>
+       ${roM?'':`<div class="row" style="margin-top:6px"><button type="button" class="att" onclick="this.nextElementSibling.click()">📎 附加檔案（PDF／圖片）</button><input type="file" id="atIn" accept="application/pdf,image/*" multiple hidden onchange="addAtts(this)"><span class="small muted">供應商回覆單、電子簽核單等原始檔，留存在案件裡；可以從檔案框選簽名放到簽名欄。</span></div>`}</div></div>
+   </section>
+   <section class="wfs qa" id="secQ"><h3>五、效果確認與結案（品研填寫）</h3>
+     <div class="wr4"><div class="wl">確認結果</div><div class="wv">${chips('qaResult',OPT.qaResult,0,roQ)}</div><div class="wl">確認日期</div><div class="wv">${inp('qaDate','','date',{ro:roQ})}</div></div>
+     <div class="wr"><div class="wl">效果確認</div><div class="wv">${inp('verify','','ta',{ro:roQ})}<div class="sigs">${sigSlot('unit',roQ)}${sigSlot('rev',roQ)}</div></div></div>
+     <div class="wr"><div class="wl">部門主管批示</div><div class="wv">${inp('mgrNote','','ta',{ro:roQ})}</div></div>
+     <div class="small muted" style="padding:6px 10px">確認結果選「有效」並填確認日期＝<b>結案</b>（結案日期＝確認日期）；「無效」或「追蹤中」不算結案。</div>
+   </section>
+   <section class="wfs"><h3>系統欄位</h3>
+     <div class="wr4"><div class="wl">預計完成日期</div><div class="wv">${inp('due','','date',{ro:roM})}<div class="small muted">預設開立日期＋15 天；過了還沒結案會變「逾期未結」</div></div><div class="wl">處理天數</div><div class="wv"><div class="pdays" id="pdays">${daysTxt(c)}</div></div></div>
+   </section>
+   </div>
    ${(()=>{ const old=OLD_F.filter(([k])=>String(c[k]||'').trim()); return old.length?`<div class="card"><h2>其他（舊欄位，表單已不使用）</h2><div class="small muted" style="margin-bottom:6px">這些是以前填過的內容，資料都還在、也在備份裡，只能看不能改。</div><dl class="kv">${old.map(([k,n])=>`<dt>${n}</dt><dd>${esc(c[k])}</dd>`).join('')}</dl></div>`:''; })()}
+   ${c.updatedAt?`<div class="small muted" style="margin:8px 2px">建立：${fmtDT(c.createdAt)}・最後修改：${fmtDT(c.updatedAt)}</div>`:''}
    ${formGuide()}
-   <div class="savebar"><div class="in"><button class="pri" onclick="saveForm()">儲存</button><button onclick="cancelForm()">取消</button><span id="dm"></span></div></div>`;
-  drawPhotos(); markDirty(false);
+   ${roM&&roQ?'':`<div class="savebar"><div class="in"><button class="pri" onclick="saveForm()">儲存</button><button onclick="cancelForm()">取消</button><span id="dm"></span></div></div>`}`;
+  drawPhotos(); drawAtts(); drawUnitHint(); fillPhotos($('#app')); markDirty(false);
 }
+/* ---------- 附件（PDF／圖片原始檔，留存在案件裡） ---------- */
+const fmtSize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const fileToDataURL=f=>new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=()=>no(r.error); r.readAsDataURL(f); });
+function drawAtts(){ const box=$('#attbox'); if(!box) return; const ro=!canEditMain(cur);
+  box.innerHTML=cur.atts.length?cur.atts.map((a,i)=>`<div class="attr"><span>${/pdf/.test(a.type)?'📄':'🖼'}</span><span class="an">${esc(a.name)}</span><span class="small muted">${fmtSize(a.size)}・${fmtDT(a.at)}</span><button type="button" class="sm" onclick="viewAtt(${i})">看</button><button type="button" class="sm" onclick="saveAtt(${i})">下載</button>${ro?'':`<button type="button" class="sm" onclick="sigFromAtt(${i})">✍ 取簽名</button><button type="button" class="sm" aria-label="刪除附件" onclick="rmAtt(${i})">✕</button>`}</div>`).join(''):'<span class="small muted">還沒有附件</span>'; }
+async function addAtts(inpEl){ const files=[...inpEl.files]; inpEl.value=''; let n=0; for(const f of files){ if(await addAttFile(f)) n++; } drawAtts(); if(n){ markDirty(true); toast(`已附加 ${n} 個檔案 ✦`); } }
+async function addAttFile(f){ if(!/^(application\/pdf|image\/)/.test(f.type)){ await say(`「${f.name}」不是 PDF 或圖片，已略過。`); return null; }
+  if(f.size>20*1048576){ await say(`「${f.name}」超過 20 MB，請先壓縮再附加。`); return null; }
+  const data=await fileToDataURL(f), id='ph_'+newId(); await PDB.put(id,data); PHC[id]=data; cur._added.push(id);
+  const a={id,name:String(f.name||'附件').slice(0,120),type:f.type,size:f.size,at:new Date().toISOString()}; cur.atts.push(a); return a; }
+function rmAtt(i){ const a=cur.atts.splice(i,1)[0]; if(a) cur._removed.push(a.id); drawAtts(); markDirty(true); toast('已移除，按「儲存」才會生效；按「取消」可以復原'); }
+async function saveAtt(i){ const a=cur.atts[i]; const v=await phGet(a.id); if(!v) return say('檔案遺失。'); download(await (await fetch(v)).blob(),a.name); }
+/* PDF 轉成圖片（用 pdf.js，第一次用到才載入） */
+function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('load')); document.head.appendChild(s); }); }
+async function pdfLib(){ if(!window.pdfjsLib){ await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } return window.pdfjsLib; }
+const dataToBytes=v=>{ const b=atob(String(v).split(',')[1]||''), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; };
+async function pdfPages(v,max,scale){ const lib=await pdfLib(); const doc=await lib.getDocument({data:dataToBytes(v)}).promise; const out=[];
+  for(let p=1;p<=Math.min(doc.numPages,max||30);p++){ const pg=await doc.getPage(p), vp=pg.getViewport({scale:scale||2}), c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+    const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:g,viewport:vp}).promise; out.push(c.toDataURL('image/jpeg',0.88)); }
+  return {pages:out,total:doc.numPages}; }
+/* 附件轉成一頁一頁的圖（看檔案、取簽名、匯出 PDF／Word 都用這個） */
+async function attPages(a,max){ const v=await phGet(a.id); if(!v) return []; if(/^image\//.test(a.type)) return [v];
+  try{ return (await pdfPages(v,max,2)).pages; }catch(e){ await say('這個 PDF 讀不出來（可能有密碼保護或檔案損壞），還是會留存在附件裡，可以按「下載」打開。'); return []; } }
+async function viewAtt(i){ const a=cur.atts[i]; toast('正在打開…'); const pg=await attPages(a,30); if(!pg.length) return;
+  const ids=pg.map((v,j)=>{ const t='tmp_'+a.id+'_'+j; PHC[t]=v; return t; }); photoViewer(ids,0,k=>`${esc(a.name)}${pg.length>1?`・第 ${k+1} 頁`:''}`); }
+/* ---------- 簽名圖：圖片或 PDF 都可以；框選簽名位置，白底自動去掉 ---------- */
+function sigPick(k){ const f=document.createElement('input'); f.type='file'; f.accept='image/*,application/pdf';
+  f.onchange=async()=>{ const file=f.files[0]; if(!file) return; const a=await addAttFile(file); if(!a) return; drawAtts(); markDirty(true);
+    const pg=await attPages(a,10); if(!pg.length) return; const r=await cropPick(pg,[k],a.name); if(r) await sigSet(r.slot,r.data); };
+  f.click(); }
+async function sigFromAtt(i){ const a=cur.atts[i]; const pg=await attPages(a,10); if(!pg.length) return;
+  const slots=Object.keys(SIGS).filter(k=>SIG_SEC[k]==='fix'?canEditMain(cur):canEditQA(cur)); if(!slots.length) return;
+  const r=await cropPick(pg,slots,a.name); if(r) await sigSet(r.slot,r.data); }
+async function sigSet(k,data){ const id='ph_'+newId(); await PDB.put(id,data); PHC[id]=data; cur._added.push(id); const s=cur.sig[k]; if(s.img) cur._removed.push(s.img); s.img=id; markDirty(true); redrawSig(k); toast(`已放上「${SIGS[k]}」簽名 ✦`); }
+function sigRm(k){ const s=cur.sig[k]; if(s.img) cur._removed.push(s.img); s.img=''; markDirty(true); redrawSig(k); }
+function redrawSig(k){ const el=$('#sig_'+k); if(!el) return; const w=document.createElement('div'); w.innerHTML=sigSlot(k,SIG_SEC[k]==='fix'?!canEditMain(cur):!canEditQA(cur)); el.replaceWith(w.firstElementChild); fillPhotos($('#sig_'+k)); }
+/* 框選視窗：pages＝一頁一頁的圖；slots＝可以放的簽名欄；回傳 {slot, data(PNG)} */
+function cropPick(pages,slots,title){ return new Promise(res=>{ let k=0, slot=slots[0], R=null, drag=null, bg=true;
+  const m=document.createElement('div'); m.className='modal'; document.body.appendChild(m);
+  const done=v=>{ m.remove(); res(v); };
+  const draw=()=>{ m.innerHTML=`<div class="box crop"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b>✍ 框選簽名位置</b><span class="small muted">${esc(title||'')}${pages.length>1?`　第 ${k+1} / ${pages.length} 頁 <button type="button" class="sm" id="cpP">◀</button><button type="button" class="sm" id="cpN">▶</button>`:''}</span></div>
+     <div class="small muted" style="margin-bottom:6px">在圖上<b>按住拖曳</b>框出簽名或印章的範圍；不框就用整張。</div>
+     <div class="cpw" id="cpW"><img id="cpI" src="${pages[k]}" alt="第 ${k+1} 頁" draggable="false"><div class="cpb" id="cpB" hidden></div></div>
+     ${slots.length>1?`<div class="row" style="margin-top:8px"><span class="small">放到：</span>${slots.map(s=>`<button type="button" class="sm ${s===slot?'pri':''}" data-s="${s}">${SIGS[s]}</button>`).join('')}</div>`:`<div class="small" style="margin-top:8px">放到：<b>${SIGS[slot]}</b></div>`}
+     <label class="small" style="display:inline-flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="cpBg" ${bg?'checked':''} style="width:auto">去掉白底（簽名看起來比較乾淨）</label>
+     <div class="row" style="justify-content:flex-end;margin-top:10px"><button type="button" id="cpX">取消</button><button type="button" class="pri" id="cpOk">放上去</button></div></div>`;
+    const W=m.querySelector('#cpW'), B=m.querySelector('#cpB'), I=m.querySelector('#cpI');
+    const show=()=>{ if(!R){ B.hidden=true; return; } B.hidden=false; Object.assign(B.style,{left:R.x+'px',top:R.y+'px',width:R.w+'px',height:R.h+'px'}); };
+    const pt=e=>{ const r=I.getBoundingClientRect(); return [Math.max(0,Math.min(r.width,e.clientX-r.left)),Math.max(0,Math.min(r.height,e.clientY-r.top))]; };
+    W.onpointerdown=e=>{ e.preventDefault(); W.setPointerCapture(e.pointerId); drag=pt(e); R=null; show(); };
+    W.onpointermove=e=>{ if(!drag) return; const [x,y]=pt(e); R={x:Math.min(x,drag[0]),y:Math.min(y,drag[1]),w:Math.abs(x-drag[0]),h:Math.abs(y-drag[1])}; show(); };
+    W.onpointerup=()=>{ drag=null; if(R&&(R.w<8||R.h<8)){ R=null; show(); } };
+    m.querySelector('#cpX').onclick=()=>done(null);
+    m.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ slot=b.dataset.s; draw(); });
+    m.querySelector('#cpBg').onchange=e=>{ bg=e.target.checked; };
+    const pp=m.querySelector('#cpP'), nn=m.querySelector('#cpN'); if(pp) pp.onclick=()=>{ k=(k-1+pages.length)%pages.length; R=null; draw(); }; if(nn) nn.onclick=()=>{ k=(k+1)%pages.length; R=null; draw(); };
+    m.querySelector('#cpOk').onclick=async()=>{ const img=new Image(); img.src=pages[k]; await img.decode(); const sc=img.naturalWidth/I.clientWidth;
+      const sx=R?Math.round(R.x*sc):0, sy=R?Math.round(R.y*sc):0, sw=R?Math.round(R.w*sc):img.naturalWidth, sh=R?Math.round(R.h*sc):img.naturalHeight;
+      const z=Math.min(1,900/Math.max(sw,sh)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(sw*z)); c.height=Math.max(1,Math.round(sh*z)); const g=c.getContext('2d');
+      g.drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height);
+      if(bg){ const d=g.getImageData(0,0,c.width,c.height), a=d.data; for(let i=0;i<a.length;i+=4){ const l=(a[i]*299+a[i+1]*587+a[i+2]*114)/1000; if(l>215) a[i+3]=0; else if(l>170) a[i+3]=Math.round(255*(215-l)/45); } g.putImageData(d,0,0); }
+      done({slot,data:c.toDataURL('image/png')}); }; };
+  m.onclick=e=>{ if(e.target===m) done(null); }; draw(); }); }
+
 /* 工作站選擇：點選常用的（可以選兩個以上），不在清單上的用「其它」自己打字 */
 let STO=[];
-function stationPicker(){ const sel=stTok(cur.station); STO=[...new Set([...S.stations,...sel])];
-  return `<div class="wide"><label class="f">工作站（可以選兩個以上）</label><div class="stpick" id="stpick">${STO.map((n,i)=>`<button type="button" class="${sel.includes(n)?'on':''}" onclick="stToggle(${i})">${sel.includes(n)?'✓ ':''}${esc(n)}</button>`).join('')||'<span class="small muted">還沒有常用工作站，請用下面的「其它」新增</span>'}</div>
-    <div class="row" style="margin-top:6px"><input id="stOther" placeholder="其它：自己打字（例：倉儲組）" style="flex:1;min-width:150px" onkeydown="if(event.key==='Enter'){event.preventDefault();stAddOther()}"><label class="small" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="stKeep" checked style="width:auto">也加入常用選項</label><button type="button" onclick="stAddOther()">＋ 加入</button></div></div>`; }
+function stationPicker(ro){ const sel=stTok(cur.station); STO=[...new Set([...S.stations,...sel])];
+  return `<div class="wide"><label class="f">工作站（可以選兩個以上）</label><div class="stpick" id="stpick">${STO.map((n,i)=>`<button type="button" class="${sel.includes(n)?'on':''}" ${ro?'disabled':''} onclick="stToggle(${i})">${sel.includes(n)?'✓ ':''}${esc(n)}</button>`).join('')||'<span class="small muted">還沒有常用工作站，請用下面的「其它」新增</span>'}</div>
+    ${ro?'</div>':`<div class="row" style="margin-top:6px"><input id="stOther" placeholder="其它：自己打字（例：倉儲組）" style="flex:1;min-width:150px" onkeydown="if(event.key==='Enter'){event.preventDefault();stAddOther()}"><label class="small" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="stKeep" checked style="width:auto">也加入常用選項</label><button type="button" onclick="stAddOther()">＋ 加入</button></div></div>`}`; }
 function stRedraw(){ const box=$('#stpick'); if(!box) return; const w=document.createElement('div'); w.innerHTML=stationPicker(); box.replaceWith(w.querySelector('#stpick')); }
 function stToggle(i){ const n=STO[i]; if(!n) return; const sel=stTok(cur.station); setF('station',stJoin(sel.includes(n)?sel.filter(x=>x!==n):[...sel,n])); stRedraw(); }
 function stAddOther(){ const el=$('#stOther'), v=normStation(el.value).slice(0,40); if(!v) return;
@@ -710,16 +916,16 @@ function stAddOther(){ const el=$('#stOther'), v=normStation(el.value).slice(0,4
   setF('station',stJoin([...stTok(cur.station),v])); el.value=''; stRedraw(); toast(`已加入「${v}」`); }
 function daysTxt(c){ const d=procDays(c), o=openDays(c); return d!=null?`<b>${d}</b> 個工作天（發現日期 → 結案日期，不算六日和公司休假日）`:o!=null?`尚未結案，已經過 <b>${o}</b> 個工作天`:'—'; }
 let C2O=[];
-function c2Picker(on2){ const sel=c2Tok(cur.cat2); C2O=[...new Set([...on2,...sel])];
-  return `<div class="wide"><label class="f">分類二：異常原因（可以選兩個以上）</label><div class="stpick" id="c2pick">${C2O.map((n,i)=>`<button type="button" class="${sel.includes(n)?'on':''}" onclick="c2Toggle(${i})">${sel.includes(n)?'✓ ':''}${esc(n)}</button>`).join('')}</div>
-    <div class="row" style="margin-top:6px"><input id="c2Other" placeholder="其它異常原因：自己打字（例：溫度異常）" style="flex:1;min-width:150px" onkeydown="if(event.key==='Enter'){event.preventDefault();c2AddOther()}"><label class="small" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="c2Keep" checked style="width:auto">也加入常用選項</label><button type="button" onclick="c2AddOther()">＋ 加入</button></div></div>`; }
+function c2Picker(on2,ro){ const sel=c2Tok(cur.cat2); C2O=[...new Set([...on2,...sel])];
+  return `<div class="wide"><label class="f">分類二：異常原因（可以選兩個以上）</label><div class="stpick" id="c2pick">${C2O.map((n,i)=>`<button type="button" class="${sel.includes(n)?'on':''}" ${ro?'disabled':''} onclick="c2Toggle(${i})">${sel.includes(n)?'✓ ':''}${esc(n)}</button>`).join('')}</div>
+    ${ro?'</div>':`<div class="row" style="margin-top:6px"><input id="c2Other" placeholder="其它異常原因：自己打字（例：溫度異常）" style="flex:1;min-width:150px" onkeydown="if(event.key==='Enter'){event.preventDefault();c2AddOther()}"><label class="small" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="c2Keep" checked style="width:auto">也加入常用選項</label><button type="button" onclick="c2AddOther()">＋ 加入</button></div></div>`}`; }
 function c2Redraw(){ const box=$('#c2pick'); if(box){ const w=document.createElement('div'); w.innerHTML=c2Picker(S.cat2.filter(x=>x.on).map(x=>x.n)); box.replaceWith(w.querySelector('#c2pick')); } }
 function c2AddOther(){ const el=$('#c2Other'), v=el.value.replace(/[、,，;；]/g,' ').trim().slice(0,40); if(!v) return;
   if($('#c2Keep').checked&&!S.cat2.some(x=>x.n===v)){ S.cat2.push({n:v,on:true}); persist(); }
   const sel=c2Tok(cur.cat2); if(!sel.includes(v)) setF('cat2',[...sel,v].join('、')); el.value=''; c2Redraw(); toast(`已加入「${v}」`); }
 function c2Toggle(i){ const n=C2O[i]; if(!n) return; const sel=c2Tok(cur.cat2); setF('cat2',(sel.includes(n)?sel.filter(x=>x!==n):[...sel,n]).join('、'));
   c2Redraw(); }
-function setF(k,v){ cur[k]=v; if(k==='due') cur._autoDue=false; if(k==='no') cur._autoNo=!String(v).trim();
+function setF(k,v){ cur[k]=v; if(k==='qaResult'||k==='qaDate'){ if(k==='qaResult'&&v==='有效'&&!cur.qaDate){ cur.qaDate=today(); const e=$('#f_qaDate'); if(e) e.value=cur.qaDate; } cur.closeDate=deriveClose(cur); if($('#pdays')) $('#pdays').innerHTML=daysTxt(cur); } if(k==='due') cur._autoDue=false; if(k==='no') cur._autoNo=!String(v).trim();
   if(k==='date'&&cur._isNew&&cur._autoNo&&v){ cur.no=genNo(v); const el=$('#f_no'); if(el) el.value=cur.no; } if((k==='date'||k==='closeDate')&&$('#pdays')) $('#pdays').innerHTML=daysTxt(cur);
   if(k==='date'&&cur._autoDue&&v){ cur.due=addDays(v,DUE_DAYS); const el=$('#f_due'); if(el) el.value=cur.due; } markDirty(true); }
 function markDirty(v){ if(v) dirty=true; const el=$('#dm'); if(el) el.innerHTML=dirty?'<span class="dirty">● 有尚未儲存的修改</span>':''; }
@@ -760,17 +966,24 @@ async function formDel(){ if(dirty&&!(await ask('有尚未儲存的修改，確�
 async function cancelForm(){ if(dirty&&!(await ask('有尚未儲存的修改，確定要放棄嗎？','放棄修改',true))) return; await dropNewPhotos(); const wasNew=cur._isNew, id=cur.id; dirty=false; cur=null;
   if(!wasNew&&back==='view') openView(id); else { page=back==='view'?'list':back; ({list:renderList,trash:renderTrash,settings:renderSettings,stats:renderStats}[page]||renderList)(); } }
 async function saveForm(){
-  const c=cur; if(c._isNew&&c._autoNo) c.no=genNo(c.date); ['no','item','desc','station','vendor','lot'].forEach(k=>c[k]=String(c[k]||'').trim()); c.no=c.no.slice(0,30); c.station=stJoin(stTok(c.station));
+  const c=cur; if(c._isNew&&c._autoNo) c.no=genNo(c.date); ['no','item','desc','station','vendor','lot','finder'].forEach(k=>c[k]=String(c[k]||'').trim()); c.no=c.no.slice(0,30); c.station=stJoin(stTok(c.station));
   if(c.no&&C.some(x=>x.id!==c.id&&String(x.no)===c.no)){ await say(`案件編號「${c.no}」已經有別的案件在用了（也可能在「最近刪除」裡），請換一個，或留空白自動產生。`); return; }
-  if(!c.date){ await say('請先填寫：發現日期'); return; } if(!c.item&&!c.desc){ await say('「產品品項」或「異常描述」至少要填一個。'); return; }
-  if(c.closeDate&&c.closeDate<c.date){ await say('結案日期不能早於發現日期。'); return; }
-  if(c.due&&c.due<c.date){ await say('預計完成日期不能早於發現日期。'); return; }
-  const now=new Date().toISOString(), old=C.findIndex(x=>x.id===c.id), rec={id:c.id,no:c.no||genNo(c.date),photos:c.photos.slice(),fix:(c.fix||[]).slice(),createdAt:c.createdAt||now,updatedAt:now};
+  if(!c.date){ await say('請先填寫：開立日期'); return; } if(!c.item&&!c.desc){ await say('「異常品名」或「異常描述」至少要填一個。'); return; }
+  c.closeDate=deriveClose(c);
+  if(c.qaDate&&c.qaDate<c.date){ await say('確認日期不能早於開立日期。'); return; }
+  if(c.qaResult==='有效'&&!c.qaDate){ await say('確認結果選「有效」時，請填確認日期（＝結案日期）。'); return; }
+  if(c.due&&c.due<c.date){ await say('預計完成日期不能早於開立日期。'); return; }
+  /* 簽名欄：這一段有改過（或還沒有時間）就記下現在的日期、時間 */
+  const now=new Date().toISOString(), nk=secKeys(c);
+  Object.keys(SIGS).forEach(k=>{ const sg=c.sig[k], sec=SIG_SEC[k]; if(!(sg.n||sg.img)){ sg.at=''; return; } if(nk[sec]!==c._orig[sec]||!sg.at){ sg.at=now; sg.by=ME.uid||''; } });
+  const old=C.findIndex(x=>x.id===c.id), rec={id:c.id,no:c.no||genNo(c.date),photos:c.photos.slice(),fix:(c.fix||[]).slice(),atts:(c.atts||[]).map(a=>({...a})),sig:JSON.parse(JSON.stringify(c.sig)),createdAt:c.createdAt||now,updatedAt:now};
+  if(c._owner) rec._owner=c._owner;
   FIELDS.forEach(k=>rec[k]=c[k]||''); const prev=old>=0?C[old]:null;
   if(old>=0) C[old]=rec; else C.push(rec);
-  /* 新輸入的工作站／廠商／負責單位，自動加進常用選項 */
-  const oS=JSON.stringify(S); if(rec.vendor&&!S.vendors.includes(rec.vendor)) S.vendors.push(rec.vendor);
-  if(!persist()){ if(prev) C[old]=prev; else C.pop(); S=JSON.parse(oS); return; }
+  /* 新輸入的廠商，自動加進常用選項 */
+  const oS=JSON.stringify(S); if(rec.vendor&&!S.vendors.includes(rec.vendor)&&canSettings()) S.vendors.push(rec.vendor);
+  if(!(await persistCase(rec,prev))){ if(prev) C[old]=prev; else C.pop(); S=JSON.parse(oS); return; }
+  try{ if(rec.finder) localStorage.setItem('casevoraCAPA_v1_opener',rec.finder); }catch(e){}
   for(const id of c._removed){ try{ await PDB.del(id); }catch(e){} delete PHC[id]; }
   dirty=false; cur=null; toast(old>=0?'已儲存 ✦':`已新增案件 ${rec.no} ✦`); const to=back==='stats'?'stats':'list'; back='list'; page=to; (to==='stats'?renderStats:renderList)(); window.scrollTo(0,0);
 }
@@ -1381,6 +1594,7 @@ async function purgeExpired(){ const lim=addDays(today(),-30), gone=C.filter(c=>
 function renderSettings(){ page='settings'; nav();
   $('#app').innerHTML=`${headHTML('設定與資料','SETTINGS &amp; DATA','設定常用資料（工作站、廠商、分類），以及匯入、備份與還原。','設定與資料',backupTools())}
    <div class="note">把常用的工作站、廠商、分類加進來，填案件時就能直接點選或用下拉選單選。常用選項只存在此裝置此瀏覽器，「下載備份」會一起備份。<b>刪除選項不會改到已經存好的案件</b>；「編輯」改名時，用到這個名稱的案件會一起改。</div>
+   ${peopleCard()}${docCard()}
    <div class="ogrid4">${['stations','vendors','cat1','cat2'].map(optCard).join('')}${holCard()}</div>
    ${impCard()}
    <div class="card" style="margin-top:14px"><h2>📦 備份與還原</h2>
@@ -1401,6 +1615,36 @@ const OPT_USE={stations:'新增／編輯案件的「工作站」（可以選兩�
 const OPT_PH={stations:'新增工作站，例：倉儲組',vendors:'新增廠商',cat1:'新增分類一',cat2:'新增分類二'};
 const isCat=k=>k==='cat1'||k==='cat2', onm=(k,i)=>isCat(k)?S[k][i].n:S[k][i];
 const optUse=(k,n)=>live().filter(c=>k==='stations'?stTok(c.station).includes(n):k==='cat2'?c2Tok(c.cat2).includes(n):c[k==='vendors'?'vendor':k]===n).length;
+function peopleCard(){ const P=S.people||[], ro=!canSettings();
+  return `<div class="card" id="pplCard"><h2>👥 人員設定</h2>
+   <div class="small muted" style="margin-bottom:8px">表單的開立人員、負責人員、部門主管、單位主管、複查人員可以從這裡選；Email 用在案件上方的「✉ 通知」。名字隨時可以改（已存案件上的名字不會跟著變）。${MODE==='shared'?'<b>共用版</b>：身分是「品研人員」的人，才能填第五段「效果確認與結案」。':''}</div>
+   <div class="tw" style="display:block"><table class="ppl"><thead><tr><th class="ns">名字</th><th class="ns">身分</th><th class="ns">單位</th><th class="ns">Email（通知用）</th>${MODE==='shared'?'<th class="ns">claude.ai 帳號</th>':''}<th class="ns"></th></tr></thead><tbody>
+   ${P.map((x,i)=>`<tr style="cursor:default"><td><input value="${esc(x.n)}" ${ro?'disabled':''} onchange="pplSet(${i},'n',this.value)" placeholder="姓名"></td>
+     <td><select ${ro?'disabled':''} onchange="pplSet(${i},'role',this.value)">${ROLES.map(r=>`<option ${r===x.role?'selected':''}>${r}</option>`).join('')}</select></td>
+     <td><input value="${esc(x.unit)}" ${ro?'disabled':''} onchange="pplSet(${i},'unit',this.value)" placeholder="例：品研課"></td>
+     <td><input type="email" value="${esc(x.email)}" ${ro?'disabled':''} onchange="pplSet(${i},'email',this.value)" placeholder="name@example.com"></td>
+     ${MODE==='shared'?`<td class="small" data-uid="${esc(x.uid)}">${x.uid?'✅ 已綁定':'—'}</td>`:''}
+     <td style="white-space:nowrap">${ro?'':`<button class="sm" onclick="pplMove(${i},-1)" ${i?'':'disabled'} aria-label="上移">↑</button><button class="sm" onclick="pplMove(${i},1)" ${i<P.length-1?'':'disabled'} aria-label="下移">↓</button><button class="sm" onclick="pplDel(${i})">刪除</button>`}</td></tr>`).join('')||`<tr><td colspan="6" class="small muted">還沒有人員，按下面「＋ 新增人員」。</td></tr>`}
+   </tbody></table></div>
+   ${ro?'<div class="small muted" style="margin-top:6px">只有擁有者可以修改人員設定。</div>':`<div class="row" style="margin-top:8px"><button class="pri" onclick="pplAdd()">＋ 新增人員</button></div>`}
+   ${MODE==='shared'?claimBox():''}</div>`; }
+function pplSet(i,k,v){ const x=S.people[i]; if(!x) return; v=String(v||'').trim(); if(k==='n') v=v.slice(0,40); if(k==='email'&&v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ say('Email 格式看起來不對，請再確認。'); return renderSettings(); } x[k]=v; if(persist()) toast('已儲存 ✦'); }
+function pplAdd(){ S.people.push({id:'p'+newId(),n:'',role:'開立人員',unit:'',email:'',uid:''}); if(persist()){ renderSettings(); const ins=document.querySelectorAll('#pplCard tbody tr:last-child input'); if(ins[0]) ins[0].focus(); } }
+function pplMove(i,d){ const a=S.people, j=i+d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; if(persist()) renderSettings(); }
+async function pplDel(i){ const x=S.people[i]; if(!(await ask(`確定刪除「${x.n||'（未命名）'}」嗎？已存案件上的名字不會改。`,'刪除',true))) return; S.people.splice(i,1); if(persist()) renderSettings(); }
+function docCard(){ const d=S.doc, ro=!canSettings(), pos=(k)=>`<span class="ck" style="display:inline-flex">${[['left','靠左'],['center','置中'],['right','靠右']].map(([v,l])=>`<button type="button" class="${d.pos[k]===v?'on':''}" ${ro?'disabled':''} onclick="docPos('${k}','${v}')"><i>${d.pos[k]===v?'☑':'☐'}</i> ${l}</button>`).join('')}</span>`;
+  return `<div class="card"><h2>📄 表單頁尾（匯出 PDF／Word）</h2>
+   <div class="small muted" style="margin-bottom:8px">文件編號、版次、頁次會印在每一頁最下面，可以分別選靠左、置中、靠右（放在同一邊的會排在一起）。</div>
+   <div class="dset"><label>表單名稱</label><input value="${esc(d.title)}" ${ro?'disabled':''} onchange="docSetK('title',this.value)"><span></span>
+   <label>文件編號</label><input value="${esc(d.code)}" ${ro?'disabled':''} onchange="docSetK('code',this.value)" placeholder="例：4Q-07-01">${pos('code')}
+   <label>版次</label><input value="${esc(d.ver)}" ${ro?'disabled':''} onchange="docSetK('ver',this.value)" placeholder="例：1.3">${pos('ver')}
+   <label>頁次</label><span class="small muted">自動（例：1/2）</span>${pos('page')}</div>
+   <div class="small muted" style="margin-top:8px">預覽：<span class="ftp">${footParts().map(([a,t])=>`<span style="text-align:${a}">${esc(t)}</span>`).join('')}</span></div></div>`; }
+function docSetK(k,v){ S.doc[k]=String(v||'').trim().slice(0,k==='title'?40:30); if(k==='title'&&!S.doc.title) S.doc.title='異常矯正與處理記錄表'; if(persist()){ renderSettings(); toast('已儲存 ✦'); } }
+function docPos(k,v){ S.doc.pos[k]=v; if(persist()) renderSettings(); }
+/* 頁尾三格：[[左],[中],[右]] 的文字（同一格的用空白隔開）；pageTxt 給實際頁碼 */
+function footParts(pageTxt){ const d=S.doc, t={code:d.code,ver:d.ver?'版次:'+d.ver:'',page:'頁次:'+(pageTxt||'1/1')};
+  return ['left','center','right'].map(a=>[a,['code','ver','page'].filter(k=>d.pos[k]===a&&t[k]).map(k=>t[k]).join('　')]); }
 function optCard(k){ const L=S[k];
   return `<div class="card"><h2>${OPT_T[k]}</h2><div class="muted small">用在：${OPT_USE[k]}</div>
     ${L.length?`<ul class="optl">${L.map((x,i)=>`<li><span>${esc(onm(k,i))} <span class="small muted">${optUse(k,onm(k,i))} 件</span></span>
@@ -1440,18 +1684,166 @@ async function optEdit(k,i){ const old=onm(k,i), cnt=optUse(k,old); let v=await 
   if(isCat(k)) S[k][i].n=v; else S[k][i]=v;
   C.forEach(c=>{ if(k==='stations'){ const t=stTok(c.station); if(t.includes(old)) c.station=stJoin(t.map(x=>x===old?v:x)); } else if(k==='cat2'){ const t=c2Tok(c.cat2); if(t.includes(old)) c.cat2=[...new Set(t.map(x=>x===old?v:x))].join('、'); } else { const f=k==='vendors'?'vendor':k; if(c[f]===old) c[f]=v; } });
   if(!persist()){ C=JSON.parse(oC); S=JSON.parse(oS); return; } renderSettings(); toast('已改名 ✦'); }
+function claimBox(){ return ''; }
+/* ============ 單一案件匯出：PDF、Word（照「異常矯正與處理記錄表」格式） ============ */
+const ckBox=(opts,v)=>{ const sel=tok(v,opts); return [...opts,...sel.filter(x=>!opts.includes(x))].map(o=>(sel.includes(o)?'■':'□')+o).join('　'); };
+/* 表單內容整理成一列一列（PDF、Word 共用） */
+function caseRows(c){ c=upgradeCase(JSON.parse(JSON.stringify(c))); const cat1=S.cat1.map(x=>x.n), cat2=S.cat2.map(x=>x.n);
+  const sg=k=>{ const s=c.sig[k]; return {label:SIGS[k],n:s.n,at:s.at?fmtDT(s.at):'',img:s.img}; };
+  return {c, title:S.doc.title,
+    A:[['責任歸屬',ckBox(cat1,c.cat1),'異常環節',ckBox(OPT.stage,c.stage)+(c.stageOther?'　■其它：'+c.stageOther:'　□其它：')],
+       ['權責單位/供應商',[stTok(c.station).join('、'),c.vendor].filter(Boolean).join('／'),'異常品名',c.item],
+       ['異常數量',c.qty,'批號、有效日期',[c.lot,c.expiry?fmtD(c.expiry):''].filter(Boolean).join('　')],
+       ['開立人員',c.finder,'開立日期',c.date?fmtD(c.date):'']],
+    B:ckBox(cat2,c2Tok(c.cat2).join('、')),
+    desc:c.desc, photos:(c.photos||[]).slice(0,2), emer:ckBox(OPT.emer,c.emer)+(c.immediate?'　■其它說明：'+c.immediate:'　□其它說明：'), note:c.note,
+    reply:['初步判斷：'+ckBox(OPT.rJudge,c.rJudge),'影響範圍：'+ckBox(OPT.rScope,c.rScope),'可能異常環節：'+ckBox(OPT.rStage,c.rStage),'建議處理：'+ckBox(OPT.rSug,c.rSug)+(c.rSugOther?'　■其它：'+c.rSugOther:'　□其它：'),'供應商回復人員：'+(c.rBy||'＿＿＿＿＿＿')],
+    cause:['說明異常發生原因及排查結果：',ckBox(OPT.cause4m,c.cause4m),c.cause].filter(Boolean),
+    method:c.method, fix:c.fix||[], atts:c.atts||[], sig1:[sg('resp'),sg('mgr')], sig2:[sg('unit'),sg('rev')],
+    qa:[['確認結果',ckBox(OPT.qaResult,c.qaResult),'確認日期',c.qaDate?fmtD(c.qaDate):'']], verify:c.verify, mgrNote:c.mgrNote}; }
+const safeName=s=>String(s).replace(/[\\/:*?"<>|]+/g,'_').replace(/\s+/g,'');
+async function expCase(fmt){ const c=cur&&cur.id?cur:null; if(!c) return; if(dirty&&!(await ask('有尚未儲存的修改。匯出的會是「上次儲存」的內容，確定直接匯出嗎？（要匯出新內容請先按「儲存」）','直接匯出'))) return;
+  const src=C.find(x=>x.id===c.id)||c; toast(fmt==='pdf'?'正在產生 PDF…':'正在產生 Word…');
+  try{ const blob=fmt==='pdf'?await casePdf(src):await caseDocx(src); await download(blob,safeName(`${S.doc.title}_${src.no}`)+'.'+fmt); }
+  catch(e){ console.error(e); say((fmt==='pdf'?'PDF':'Word')+' 產生失敗：'+(e&&e.message||'請再試一次')+'。如果是第一次用，請確認網路可以連線（要下載產生 PDF 的工具）。'); } }
+/* 圖片資料 → {bytes, w, h, ext} */
+async function imgInfo(v){ const img=new Image(); img.src=v; await img.decode(); const png=/^data:image\/png/.test(v), jpg=/^data:image\/jpe?g/.test(v);
+  if(png||jpg) return {bytes:dataToBytes(v),w:img.naturalWidth,h:img.naturalHeight,ext:png?'png':'jpeg'};
+  const cv=document.createElement('canvas'); cv.width=img.naturalWidth; cv.height=img.naturalHeight; const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height); g.drawImage(img,0,0);
+  const d=cv.toDataURL('image/jpeg',0.9); return {bytes:dataToBytes(d),w:cv.width,h:cv.height,ext:'jpeg'}; }
+/* 附件：處理照片、附加檔案（PDF 每頁轉成圖）→ [{cap, data}] */
+async function appendixImgs(r){ const out=[];
+  for(const [i,id] of r.fix.entries()){ const v=await phGet(id); if(v) out.push({cap:`處理照片 ${i+1}`,data:v}); }
+  for(const a of r.atts){ const pg=await attPages(a,20); pg.forEach((v,j)=>out.push({cap:`附件：${a.name}${pg.length>1?`（第 ${j+1} 頁）`:''}`,data:v})); }
+  return out; }
+
+/* ---------- Word ---------- */
+const KAI='<w:rFonts w:ascii="標楷體" w:eastAsia="標楷體" w:hAnsi="標楷體"/>';
+const wr=(t,o)=>{ o=o||{}; return String(t??'').split('\n').map((ln,i)=>`${i?'<w:r><w:br/></w:r>':''}<w:r><w:rPr>${KAI}${o.b?'<w:b/>':''}<w:sz w:val="${o.sz||22}"/><w:szCs w:val="${o.sz||22}"/></w:rPr><w:t xml:space="preserve">${wx(ln)}</w:t></w:r>`).join(''); };
+const wp=(t,o)=>{ o=o||{}; return `<w:p><w:pPr><w:spacing w:before="${o.before||0}" w:after="${o.after||0}" w:line="${o.line||260}" w:lineRule="auto"/>${o.jc?`<w:jc w:val="${o.jc}"/>`:''}${o.keep?'<w:keepNext/>':''}</w:pPr>${o.raw||wr(t,o)}</w:p>`; };
+function caseDocxBuild(r,media){
+  const W=[1700,3533,1700,3533], TW=10466;
+  const pic=(info,cx)=>{ media.push(info); const id=media.length, cy=Math.round(cx*info.h/info.w);
+    return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="img${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="img${id}.${info.ext}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rImg${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`; };
+  const cell=(inner,o)=>{ o=o||{}; const w=o.w||W[0]; return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.span>1?`<w:gridSpan w:val="${o.span}"/>`:''}${o.shade?`<w:shd w:val="clear" w:color="auto" w:fill="${o.shade}"/>`:''}<w:vAlign w:val="${o.va||'center'}"/></w:tcPr>${inner||'<w:p/>'}</w:tc>`; };
+  const L=(t)=>cell(wp(t,{jc:'center',sz:22}),{w:W[0],shade:'F2F2F2'});
+  const V=(t,span)=>cell(wp(t,{sz:21}),{w:span?W.slice(1,1+span).reduce((a,b)=>a+b,0):W[1],span});
+  const tr=(cells,h)=>`<w:tr>${h?`<w:trPr><w:trHeight w:val="${h}"/></w:trPr>`:''}${cells}</w:tr>`;
+  const head=t=>tr(cell(wp(t,{b:1,sz:22}),{w:TW,span:4,shade:'D9D9D9'}));
+  const sigRun=list=>list.map(s=>`${wr(s.label+'：'+(s.n||'＿＿＿＿＿＿'),{sz:21})}${s.img&&s._img?pic(s._img,Math.round(1150000*Math.min(2.6,s._img.w/s._img.h)/2.6)):''}${s.at?wr('　'+s.at,{sz:18}):''}${wr('　　　',{sz:21})}`).join('');
+  let rows='';
+  rows+=head('一、異常基本資料');
+  r.A.forEach(a=>rows+=tr(L(a[0])+V(a[1])+L(a[2])+V(a[3])));
+  rows+=head('二、異常類別(可複選)')+tr(cell(wp(r.B,{sz:21}),{w:TW,span:4}));
+  rows+=head('三、異常描述與緊急處置');
+  rows+=tr(L('異常描述')+cell(wp(r.desc,{sz:21,after:60})+(r._ph.length?`<w:p>${r._ph.map(x=>pic(x,Math.round(Math.min(2700000,1500000*x.w/x.h)))+wr('　')).join('')}</w:p>`:''),{w:TW-W[0],span:3,va:'top'}),1000);
+  rows+=tr(L('緊急處置')+V(r.emer,3));
+  if(r.note) rows+=tr(L('備註')+V(r.note,3));
+  rows+=head('四、原因分析與改善回復(權責單位/供應商)');
+  rows+=tr(L('供應商回復')+cell(r.reply.map(t=>wp(t,{sz:21})).join(''),{w:TW-W[0],span:3}));
+  rows+=tr(L('原因分析')+cell(r.cause.map(t=>wp(t,{sz:21})).join(''),{w:TW-W[0],span:3,va:'top'}),900);
+  rows+=tr(L('矯正/預防\n再發措施')+cell(wp(r.method,{sz:21,after:60})+(r.fix.length?wp(`（處理照片 ${r.fix.length} 張，見附件頁）`,{sz:18}):'')+wp('',{jc:'right',raw:sigRun(r.sig1)}),{w:TW-W[0],span:3,va:'top'}),1000);
+  if(r.atts.length) rows+=tr(L('附件')+cell(r.atts.map(a=>wp(`📎 ${a.name}（${fmtSize(a.size)}，${fmtDT(a.at)}）`,{sz:19})).join(''),{w:TW-W[0],span:3}));
+  rows+=head('五、效果確認與結案(品研填寫)');
+  r.qa.forEach(a=>rows+=tr(L(a[0])+V(a[1])+L(a[2])+V(a[3])));
+  rows+=tr(L('效果確認')+cell(wp(r.verify,{sz:21,after:60})+wp('',{jc:'right',raw:sigRun(r.sig2)}),{w:TW-W[0],span:3,va:'top'}),900);
+  rows+=tr(L('部門主管\n批示')+V(r.mgrNote,3),600);
+  const bd='<w:tblBorders><w:top w:val="single" w:sz="8" w:color="000000"/><w:left w:val="single" w:sz="8" w:color="000000"/><w:bottom w:val="single" w:sz="8" w:color="000000"/><w:right w:val="single" w:sz="8" w:color="000000"/><w:insideH w:val="single" w:sz="4" w:color="000000"/><w:insideV w:val="single" w:sz="4" w:color="000000"/></w:tblBorders>';
+  let body=wp(r.title,{b:1,sz:32,jc:'center',after:40})+wp('案件編號：'+r.c.no,{jc:'right',sz:22,after:60});
+  body+=`<w:tbl><w:tblPr><w:tblW w:w="${TW}" w:type="dxa"/><w:tblLayout w:type="fixed"/>${bd}<w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${W.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`;
+  /* 附件頁：處理照片、附加檔案（PDF 每頁一張圖） */
+  if(r._app.length){ body+=`<w:p><w:r><w:br w:type="page"/></w:r></w:p>`+wp('附件',{b:1,sz:28,after:120});
+    r._app.forEach(x=>{ const maxW=6400000, maxH=8000000, k=Math.min(maxW/x.w,maxH/x.h,1e9); body+=wp(x.cap,{sz:20,b:1,keep:1,before:120,after:60})+`<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${pic(x,Math.round(Math.min(maxW,x.w*k)))}</w:p>`; }); }
+  return body; }
+function footerXml(){ const cellP=(a,inner)=>`<w:tc><w:tcPr><w:tcW w:w="3488" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:jc w:val="${a}"/></w:pPr>${inner}</w:p></w:tc>`;
+  const d=S.doc, fld=f=>`<w:r><w:rPr>${KAI}<w:sz w:val="20"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr>${KAI}<w:sz w:val="20"/></w:rPr><w:instrText xml:space="preserve"> ${f} </w:instrText></w:r><w:r><w:rPr>${KAI}<w:sz w:val="20"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr>${KAI}<w:sz w:val="20"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr>${KAI}<w:sz w:val="20"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>`;
+  const part={code:d.code?wr(d.code,{sz:20}):'',ver:d.ver?wr('版次:'+d.ver,{sz:20}):'',page:wr('頁次:',{sz:20})+fld('PAGE')+wr('/',{sz:20})+fld('NUMPAGES')};
+  const cells=['left','center','right'].map(a=>cellP(a,['code','ver','page'].filter(k=>d.pos[k]===a&&part[k]).map(k=>part[k]).join(wr('　',{sz:20})))).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:tbl><w:tblPr><w:tblW w:w="10466" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="3488"/><w:gridCol w:w="3490"/><w:gridCol w:w="3488"/></w:tblGrid><w:tr>${cells}</w:tr></w:tbl><w:p/></w:ftr>`; }
+async function caseDocx(c){ const r=caseRows(c); r._ph=[]; for(const id of r.photos){ const v=await phGet(id); if(v) r._ph.push(await imgInfo(v)); }
+  for(const s of [...r.sig1,...r.sig2]) if(s.img){ const v=await phGet(s.img); if(v) s._img=await imgInfo(v); }
+  r._app=[]; for(const x of await appendixImgs(r)){ try{ r._app.push(Object.assign(await imgInfo(x.data),{cap:x.cap})); }catch(e){} }
+  const media=[], body=caseDocxBuild(r,media);
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:footerReference w:type="default" r:id="rFtr"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="680" w:right="720" w:bottom="680" w:left="720" w:header="340" w:footer="283" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const files=[['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ['word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rFtr" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>'+media.map((m,i)=>`<Relationship Id="rImg${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/img${i+1}.${m.ext}"/>`).join('')+'</Relationships>'],
+    ['word/document.xml',doc],['word/footer1.xml',footerXml()],...media.map((m,i)=>[`word/media/img${i+1}.${m.ext}`,m.bytes])];
+  return new Blob([zipStore(files)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}); }
+
+/* ---------- PDF：表單排成 A4 網頁 → 轉成圖 → 每頁加頁尾 ---------- */
+async function pdfTools(){ if(!window.html2canvas) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'); if(!(window.jspdf&&window.jspdf.jsPDF)) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'); return {h2c:window.html2canvas,jsPDF:window.jspdf.jsPDF}; }
+async function casePrintHTML(r){ const e=t=>esc(t??'').replace(/\n/g,'<br>'), ph=async id=>await phGet(id)||'';
+  const sigs=async list=>{ let h=''; for(const s of list){ const im=s.img?await ph(s.img):''; h+=`<span class="ps">${esc(s.label)}：<u>${esc(s.n||'　　　　　')}</u>${im?`<img src="${im}">`:''}${s.at?`<small>${esc(s.at)}</small>`:''}</span>`; } return h; };
+  const row4=a=>`<tr><th>${e(a[0])}</th><td>${e(a[1])}</td><th>${e(a[2])}</th><td>${e(a[3])}</td></tr>`;
+  let ims=''; for(const id of r.photos){ const v=await ph(id); if(v) ims+=`<img src="${v}">`; }
+  return `<div class="pt">${esc(r.title)}</div><div class="pno">案件編號：${esc(r.c.no)}</div><table class="pf"><colgroup><col style="width:16%"><col style="width:34%"><col style="width:16%"><col style="width:34%"></colgroup>
+   <tr><td colspan="4" class="ph">一、異常基本資料</td></tr>${r.A.map(row4).join('')}
+   <tr><td colspan="4" class="ph">二、異常類別(可複選)</td></tr><tr><td colspan="4">${e(r.B)}</td></tr>
+   <tr><td colspan="4" class="ph">三、異常描述與緊急處置</td></tr><tr><th>異常描述</th><td colspan="3" style="height:120px;vertical-align:top">${e(r.desc)}${ims?`<div class="pims">${ims}</div>`:''}</td></tr>
+   <tr><th>緊急處置</th><td colspan="3">${e(r.emer)}</td></tr>${r.note?`<tr><th>備註</th><td colspan="3">${e(r.note)}</td></tr>`:''}
+   <tr><td colspan="4" class="ph">四、原因分析與改善回復(權責單位/供應商)</td></tr><tr><th>供應商回復</th><td colspan="3">${r.reply.map(e).join('<br>')}</td></tr>
+   <tr><th>原因分析</th><td colspan="3" style="height:90px;vertical-align:top">${r.cause.map(e).join('<br>')}</td></tr>
+   <tr><th>矯正/預防<br>再發措施</th><td colspan="3" style="height:110px;vertical-align:top">${e(r.method)}${r.fix.length?`<div class="pmut">（處理照片 ${r.fix.length} 張，見附件頁）</div>`:''}<div class="psg">${await sigs(r.sig1)}</div></td></tr>
+   ${r.atts.length?`<tr><th>附件</th><td colspan="3">${r.atts.map(a=>'📎 '+esc(a.name)+'（'+fmtSize(a.size)+'，'+esc(fmtDT(a.at))+'）').join('<br>')}</td></tr>`:''}
+   <tr><td colspan="4" class="ph">五、效果確認與結案(品研填寫)</td></tr>${r.qa.map(row4).join('')}
+   <tr><th>效果確認</th><td colspan="3" style="height:90px;vertical-align:top">${e(r.verify)}<div class="psg">${await sigs(r.sig2)}</div></td></tr>
+   <tr><th>部門主管<br>批示</th><td colspan="3" style="height:60px;vertical-align:top">${e(r.mgrNote)}</td></tr></table>`; }
+const PCSS=`.pw{position:fixed;left:-10000px;top:0;width:740px;background:#fff;color:#000;font:13px/1.5 "DFKai-SB","BiauKai","標楷體","Noto Serif CJK TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",serif;padding:0}
+.pw .pt{text-align:center;font-size:22px;font-weight:700;letter-spacing:2px}.pw .pno{text-align:right;margin:2px 0 4px}
+.pw table.pf{width:100%;border-collapse:collapse;table-layout:fixed;border:1.5px solid #000}.pw .pf th,.pw .pf td{border:1px solid #000;padding:4px 6px;vertical-align:middle;word-break:break-all}
+.pw .pf th{background:#f2f2f2;font-weight:400;text-align:center}.pw .pf td.ph{background:#d9d9d9;font-weight:700}
+.pw .pims{display:flex;gap:8px;margin-top:6px}.pw .pims img{max-width:48%;max-height:200px;object-fit:contain}
+.pw .psg{display:flex;justify-content:flex-end;gap:22px;flex-wrap:wrap;margin-top:8px}.pw .ps{display:inline-flex;align-items:center;gap:4px}.pw .ps img{height:36px;max-width:120px;object-fit:contain}.pw .ps small{font-size:10px;color:#333}
+.pw .pmut{font-size:11px;color:#444;margin-top:4px}.pw .pap{font-weight:700;margin:0 0 6px}.pw .pai{width:100%;max-height:900px;object-fit:contain;display:block;margin:0 auto}`;
+async function casePdf(c){ const {h2c,jsPDF}=await pdfTools(); const r=caseRows(c);
+  const st=document.createElement('style'); st.textContent=PCSS; document.head.appendChild(st);
+  const wrap=document.createElement('div'); wrap.className='pw'; document.body.appendChild(wrap);
+  try{ wrap.innerHTML=await casePrintHTML(r); await Promise.all([...wrap.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
+    /* 可以分頁的位置：每一列表格的下緣 */
+    const top=wrap.getBoundingClientRect().top, cuts=[...wrap.querySelectorAll('tr')].map(t=>t.getBoundingClientRect().bottom-top+2);
+    const SC=2, cv=await h2c(wrap,{scale:SC,backgroundColor:'#fff',useCORS:true,logging:false});
+    const PW=740, PH=Math.round(740*(297-20)/(210-14)) - 30; /* 內容區高度（px，扣掉頁尾） */
+    const pages=[]; let y=0; const H=cv.height/SC;
+    while(y<H-2){ let end=y+PH; if(end<H){ const ok=cuts.filter(v=>v>y+40&&v<=end); if(ok.length) end=Math.max(...ok); } else end=H; pages.push([y,end]); y=end; }
+    /* 附件頁：處理照片、附加檔案 */
+    const app=await appendixImgs(r);
+    const N=pages.length+app.length, pdf=new jsPDF({unit:'mm',format:'a4'}); let no=0;
+    const foot=(pg)=>{ const fc=document.createElement('canvas'); fc.width=PW*SC; fc.height=24*SC; const g=fc.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,fc.width,fc.height); g.fillStyle='#000'; g.font=`${12*SC}px "DFKai-SB","BiauKai","Noto Serif CJK TC","Noto Sans CJK TC",serif`; g.textBaseline='middle';
+      footParts(`${pg}/${N}`).forEach(([a,t])=>{ if(!t) return; g.textAlign=a; g.fillText(t,a==='left'?0:a==='center'?fc.width/2:fc.width,fc.height/2); }); return fc.toDataURL('image/png'); };
+    const add=(dataUrl,wpx,hpx)=>{ if(no) pdf.addPage(); no++; const mmW=196, mmH=hpx*mmW/wpx; pdf.addImage(dataUrl,'JPEG',7,8,mmW,Math.min(mmH,267)); pdf.addImage(foot(no),'PNG',7,282,196,196*24/PW); };
+    for(const [a,b] of pages){ const pc=document.createElement('canvas'); pc.width=cv.width; pc.height=Math.round((b-a)*SC); const g=pc.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,pc.width,pc.height); g.drawImage(cv,0,Math.round(a*SC),cv.width,pc.height,0,0,pc.width,pc.height); add(pc.toDataURL('image/jpeg',0.92),pc.width,pc.height); }
+    for(const x of app){ const img=new Image(); img.src=x.data; await img.decode(); const maxW=PW*SC, maxH=(PH-30)*SC, k=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight,2);
+      const pc=document.createElement('canvas'); pc.width=maxW; pc.height=Math.round(img.naturalHeight*k)+30*SC; const g=pc.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,pc.width,pc.height); g.fillStyle='#000'; g.font=`bold ${14*SC}px "Noto Sans CJK TC","Microsoft JhengHei",sans-serif`; g.textBaseline='top'; g.fillText(x.cap,0,0);
+      g.drawImage(img,(maxW-img.naturalWidth*k)/2,26*SC,img.naturalWidth*k,img.naturalHeight*k); add(pc.toDataURL('image/jpeg',0.9),pc.width,pc.height); }
+    return pdf.output('blob'); }
+  finally{ wrap.remove(); st.remove(); } }
+/* ✉ 通知：用 Email 程式開一封信（收件人從人員設定選） */
+function notifyCase(){ const c=C.find(x=>x.id===(cur&&cur.id))||cur; if(!c) return; const P=(S.people||[]).filter(p=>p.email);
+  if(!P.length) return say('還沒有人填 Email。請到「設定與資料 → 👥 人員設定」填上 Email。');
+  const m=document.createElement('div'); m.className='modal'; document.body.appendChild(m);
+  m.innerHTML=`<div class="box"><b>✉ 通知誰？</b><div class="small muted" style="margin:6px 0">會用你電腦上的 Email 程式開一封信（內容已經幫你寫好），確認後再按寄出。系統本身不會自動寄信。</div>
+    <div style="max-height:46vh;overflow:auto">${P.map((p,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" value="${i}" style="width:auto" ${p.role==='品研人員'||p.role==='部門主管'?'checked':''}><span>${esc(p.n)}</span><span class="small muted">${esc(p.role)}${p.unit?'・'+esc(p.unit):''}</span></label>`).join('')}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button id="nX">取消</button><button class="pri" id="nOk">開啟 Email</button></div></div>`;
+  m.querySelector('#nX').onclick=()=>m.remove();
+  m.querySelector('#nOk').onclick=()=>{ const to=[...m.querySelectorAll('input:checked')].map(x=>P[+x.value].email); if(!to.length) return; m.remove();
+    const st=(ST[statusOf(c)]||[''])[0];
+    const sub=`【異常矯正】${c.no} ${c.item||''}（${st}）`, body=`案件編號：${c.no}\n開立日期：${fmtD(c.date)}\n開立人員：${c.finder||''}\n異常品名：${c.item||''}\n異常描述：${c.desc||''}\n狀態：${st}\n預計完成日期：${fmtD(dueOf(c))}\n\n請到 Casevoras 異常矯正工作台查看並處理。`;
+    const a=document.createElement('a'); a.href=`mailto:${to.map(encodeURIComponent).join(',')}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`; a.target='_top'; document.body.appendChild(a); a.click(); a.remove(); };
+}
 /* ============ 備份與還原（照片一起放進備份檔） ============ */
 async function backup(){ toast('正在打包備份…'); const photos={}; const ids=new Set(C.flatMap(allPh));
   for(const id of ids){ const v=await phGet(id); if(v) photos[id]=v; }
   const blob=new Blob([JSON.stringify({app:'casevoraCAPA',version:1,exportedAt:new Date().toISOString(),cases:C,settings:S,photos})],{type:'application/json'});
   download(blob,`CAPA_backup_${today()}.json`); }
+function cleanSig(g){ const o={}; Object.keys(SIGS).forEach(k=>{ const x=g&&g[k]; o[k]={n:String(x&&x.n||'').slice(0,40),at:String(x&&x.at||'').slice(0,40),img:/^ph_[\w-]{1,40}$/.test(String(x&&x.img||''))?x.img:'',by:String(x&&x.by||'').slice(0,80)}; }); return o; }
 async function restore(inp){ const f=inp.files[0]; inp.value=''; if(!f) return; let d;
   try{ d=JSON.parse(await f.text()); if(!d||d.app!=='casevoraCAPA'||!Array.isArray(d.cases)) throw 0; }catch(e){ await say('無法讀取：這不是本系統的備份檔。'); return; }
   const ok=d.cases.every(c=>c&&/^[\w-]{1,40}$/.test(String(c.id))&&/^\d{4}-\d{2}-\d{2}$/.test(String(c.date||''))); if(!ok){ await say('無法還原：備份檔內有格式不正確的案件。'); return; }
   if(!(await ask(`備份檔內有 ${d.cases.filter(c=>!c.deleted).length} 件案件、${Object.keys(d.photos||{}).length} 張照片。\n還原會「取代」這台電腦目前的 ${live().length} 件案件和所有照片，確定嗎？`,'取代並還原',true))) return;
-  const cases=d.cases.map(c=>{ const o={id:String(c.id),no:String(c.no||'').slice(0,30),photos:(Array.isArray(c.photos)?c.photos:[]).filter(p=>/^ph_[\w-]{1,40}$/.test(String(p))),fix:(Array.isArray(c.fix)?c.fix:[]).filter(p=>/^ph_[\w-]{1,40}$/.test(String(p))),createdAt:String(c.createdAt||''),updatedAt:String(c.updatedAt||'')};
+  const cases=d.cases.map(c=>{ const o={id:String(c.id),no:String(c.no||'').slice(0,30),photos:(Array.isArray(c.photos)?c.photos:[]).filter(p=>/^ph_[\w-]{1,40}$/.test(String(p))),fix:(Array.isArray(c.fix)?c.fix:[]).filter(p=>/^ph_[\w-]{1,40}$/.test(String(p))),atts:(Array.isArray(c.atts)?c.atts:[]).filter(a=>a&&/^ph_[\w-]{1,40}$/.test(String(a.id))).map(a=>({id:String(a.id),name:String(a.name||'附件').slice(0,120),type:/^(application\/pdf|image\/[\w.+-]+)$/.test(String(a.type))?String(a.type):'application/octet-stream',size:+a.size||0,at:String(a.at||'')})),sig:cleanSig(c.sig),createdAt:String(c.createdAt||''),updatedAt:String(c.updatedAt||'')};
     FIELDS.forEach(k=>o[k]=String(c[k]??'')); if(c.deleted){ o.deleted=true; o.deletedAt=/^\d{4}-\d{2}-\d{2}$/.test(String(c.deletedAt))?c.deletedAt:today(); } return o; });
-  try{ await PDB.clear(); for(const [id,v] of Object.entries(d.photos||{})){ if(/^ph_[\w-]{1,40}$/.test(id)&&/^data:image\//.test(String(v))) await PDB.put(id,v); } }catch(e){ await say('照片還原失敗，瀏覽器空間可能不夠。'); return; }
+  try{ await PDB.clear(); for(const [id,v] of Object.entries(d.photos||{})){ if(/^ph_[\w-]{1,40}$/.test(id)&&/^data:(image\/|application\/pdf)/.test(String(v))) await PDB.put(id,v); } }catch(e){ await say('照片還原失敗，瀏覽器空間可能不夠。'); return; }
   Object.keys(PHC).forEach(k=>delete PHC[k]); Object.keys(PHT).forEach(k=>delete PHT[k]); const oC=C, oS=S; C=cases; S=fixS(Object.assign(defaultS(),d.settings||{}));
   if(!persist()){ C=oC; S=oS; return; } toast('還原完成 ✦'); page='list'; renderList(); }
 
