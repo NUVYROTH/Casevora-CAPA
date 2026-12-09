@@ -148,6 +148,7 @@ details.sec .body{padding:0 16px 16px}
 .sgimg .x{position:absolute;top:-8px;right:-8px;padding:0 5px;font-size:11px;line-height:16px;border-radius:50%}
 .sig .sgn{font-weight:700}.sig .sgok{color:#167a3e;font-weight:700;font-size:13px}.sig .sgwhy{color:#8a6d1c;font-size:12.5px}.sig .sgold{color:#6b7280;font-size:12.5px}
 .sig.ok{background:#eef8f1;border-radius:8px;padding:4px 8px}
+.miss{outline:2px solid #b42318!important;outline-offset:2px;border-radius:8px}
 .c2d{font-weight:400;opacity:.75;margin-left:2px}
 .rofs{border:0;padding:0;margin:0;min-width:0}.rofs[disabled] .card{opacity:.85}
 .sgd .pv{min-height:60px;border:1px dashed #b9c0cc;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:6px;background:#fff}.sgd .pv img{max-height:80px;max-width:100%}
@@ -1208,18 +1209,25 @@ async function formDel(){ if(dirty&&!(await ask('有尚未儲存的修改，確�
   if(c&&c.deleted){ await dropNewPhotos(); dirty=false; cur=null; } }
 async function cancelForm(){ if(dirty&&!(await ask('有尚未儲存的修改，確定要放棄嗎？','放棄修改',true))) return; await dropNewPhotos(); const wasNew=cur._isNew, id=cur.id; dirty=false; cur=null;
   if(!wasNew&&back==='view') openView(id); else { page=back==='view'?'list':back; ({list:renderList,trash:renderTrash,settings:renderSettings,stats:renderStats}[page]||renderList)(); } }
+/* 必填檢查：回傳 [名稱, 畫面上的位置]；沒填的會捲過去、框紅色 */
 function reqMissing(c){ const m=[], has=k=>String(c[k]||'').trim(), isSup=/供應/.test(c.cat1||''), isIn=/廠內/.test(c.cat1||'');
-  if(!has('cat1')) m.push('責任歸屬'); if(!has('stage')&&!has('stageOther')) m.push('異常環節');
-  if(isIn&&!has('station')) m.push('工作站'); else if(isSup&&!has('vendor')) m.push('供應商'); else if(!isIn&&!isSup&&!has('station')&&!has('vendor')) m.push('權責單位／供應商');
-  [['item','異常品名'],['qty','異常數量'],['lot','批號'],['expiry','有效日期'],['finder','開立人員'],['date','開立日期'],['cat2','異常類別'],['desc','異常描述']].forEach(([k,n])=>{ if(!has(k)) m.push(n); });
-  if(!has('emer')&&!has('immediate')) m.push('緊急處置'); return m; }
+  if(!has('cat1')) m.push(['責任歸屬','#ck_cat1']); if(!has('stage')&&!has('stageOther')) m.push(['異常環節','#ck_stage']);
+  if(isIn&&!has('station')) m.push(['工作站','#stpick']); else if(isSup&&!has('vendor')) m.push(['供應商','#f_vendor']); else if(!isIn&&!isSup&&!has('station')&&!has('vendor')) m.push(['權責單位／供應商','#stpick']);
+  [['item','異常品名'],['qty','異常數量'],['lot','批號'],['expiry','有效日期'],['finder','開立人員'],['date','開立日期']].forEach(([k,n])=>{ if(!has(k)) m.push([n,'#f_'+k]); });
+  if(!has('cat2')) m.push(['異常類別','#c2pick']); if(!has('desc')) m.push(['異常描述','#f_desc']);
+  if(!has('emer')&&!has('immediate')) m.push(['緊急處置','#ck_emer']); return m; }
+function showMissing(m){ document.querySelectorAll('.miss').forEach(x=>x.classList.remove('miss'));
+  m.forEach(([,sel])=>{ const el=$(sel); if(!el) return; el.classList.add('miss'); const off=()=>el.classList.remove('miss'); el.addEventListener('input',off,{once:true}); el.addEventListener('click',off,{once:true}); });
+  const first=m.map(([,sel])=>$(sel)).find(Boolean); if(!first) return;
+  first.scrollIntoView({behavior:'smooth',block:'center'}); if(/^(INPUT|TEXTAREA)$/.test(first.tagName)) setTimeout(()=>first.focus({preventScroll:true}),350); }
 async function saveForm(){
   const c=cur; if(c._isNew&&c._autoNo) c.no=genNo(c.date); ['no','item','desc','station','vendor','lot','finder'].forEach(k=>c[k]=String(c[k]||'').trim()); c.no=c.no.slice(0,30); c.station=stJoin(stTok(c.station));
   if(c.no&&C.some(x=>x.id!==c.id&&String(x.no)===c.no)){ await say(`案件編號「${c.no}」已經有別的案件在用了（也可能在「最近刪除」裡），請換一個，或留空白自動產生。`); return; }
   /* 一、二、三段都必填：新案件沒填完不能存；舊案件（以前匯入的）提醒後可以先存 */
   if(canEditMain(c)){ const miss=reqMissing(c);
-    if(miss.length&&c._isNew){ await say('還有必填沒填：\n'+miss.join('、')+'\n\n一、異常基本資料、二、異常類別、三、異常描述與緊急處置都要填。'); return; }
-    if(miss.length&&!(await ask('這件還有必填沒填：\n'+miss.join('、')+'\n\n（以前的案件可以先存，之後再補）仍要儲存嗎？','仍要儲存'))) return; }
+    const mn=miss.map(x=>x[0]).join('、');
+    if(miss.length&&c._isNew){ await say('還有必填沒填：\n'+mn+'\n\n按「知道了」會帶你到第一個沒填的地方（紅框）。'); showMissing(miss); return; }
+    if(miss.length&&!(await ask('這件還有必填沒填：\n'+mn+'\n\n（以前的案件可以先存，之後再補）仍要儲存嗎？','仍要儲存'))){ showMissing(miss); return; } }
   if(!c.date){ await say('請先填寫：開立日期'); return; }
   c.closeDate=deriveClose(c);
   if(c.qaDate&&c.qaDate<c.date){ await say('確認日期不能早於開立日期。'); return; }
@@ -1279,7 +1287,7 @@ function listGuide(){ return guideBox('list','異常案件清單使用說明',
     `<p>電腦版表格最左邊、手機版卡片左上角有<b>勾選框</b>，勾起來可以匯出；點勾選框不會打開編輯。</p><p>電腦看到的是表格，表頭跟 Excel 同一個順序，最後多了「預計完成日期」和「狀態」；欄寬固定，一般螢幕一頁就看得完。每一列看最右邊的<b>狀態</b>標籤：<span class="st over">逾期未結</span>、<span class="st soon">即將到期</span>…。手機會自動改成卡片，左邊的色條代表一樣的意思。</p>`)); }
 function formGuide(){ return guideBox('form','新增／編輯案件使用說明',
   gS(1,'必填：一、二、三段',`${gIn('責任歸屬 *')}${gIn('異常品名 *')}</div><div class="gx-row">${gIn('異常類別 *')}${gIn('異常描述 *')}${gIn('緊急處置 *')}`,
-    `<p><b>一、異常基本資料、二、異常類別、三、異常描述與緊急處置都必填</b>（標 <b style="color:#b42318">*</b> 的格子），沒填完新案件不能存，畫面會列出還缺哪幾格。以前匯入的舊案件會提醒，但可以先存、之後再補。第四、五段可以之後再填。</p><p><b>責任歸屬</b>勾「<b>廠內異常</b>」：點工作站，<b>供應商、供應商回復鎖住不用填</b>；勾「<b>供應商</b>」：填供應商，<b>工作站鎖住不用填</b>。改勾的時候，不用填的那一格會自動清空。</p><p><b>案件編號</b>（表單右上角）：新增時會<b>自動帶出</b>，改開立日期會跟著變；也可以自己改，自己改過就不會再自動換。規則是<b>開立日期 YYYYMMDD＋三碼流水號</b>，例如 11/20 的第 1 件是 20261120001。以前匯入的編號不會改，編號不能重複。</p>`)+
+    `<p><b>一、異常基本資料、二、異常類別、三、異常描述與緊急處置都必填</b>（標 <b style="color:#b42318">*</b> 的格子），沒填完新案件不能存：會先列出還缺哪幾格，按「知道了」後<b>自動捲到第一個沒填的地方</b>，沒填的格子都會<b>框紅色</b>，填了紅框就消失。以前匯入的舊案件會提醒，但可以先存、之後再補。第四、五段可以之後再填。</p><p><b>責任歸屬</b>勾「<b>廠內異常</b>」：點工作站，<b>供應商、供應商回復鎖住不用填</b>；勾「<b>供應商</b>」：填供應商，<b>工作站鎖住不用填</b>。改勾的時候，不用填的那一格會自動清空。</p><p><b>案件編號</b>（表單右上角）：新增時會<b>自動帶出</b>，改開立日期會跟著變；也可以自己改，自己改過就不會再自動換。規則是<b>開立日期 YYYYMMDD＋三碼流水號</b>，例如 11/20 的第 1 件是 20261120001。以前匯入的編號不會改，編號不能重複。</p>`)+
   gS(2,'跟紙本「異常矯正與處理記錄表」一樣',`${gBtn('一')}<span class="small">基本資料</span>${gBtn('二')}<span class="small">異常類別</span>${gBtn('三')}<span class="small">描述與緊急處置</span></div><div class="gx-row">${gBtn('四')}<span class="small">原因分析與改善</span>${gBtn('五')}<span class="small">效果確認（品研）</span>`,
     `<p>表單照紙本的五段排：一、異常基本資料；二、異常類別；三、異常描述與緊急處置；四、原因分析與改善回復；五、效果確認與結案。</p><p>跟清單、Excel 的對應：<b>責任歸屬＝分類一</b>、<b>異常類別＝分類二</b>、異常品名＝產品品項、開立日期＝發現日期、權責單位＝工作站（廠內）、供應商＝廠商、<b>矯正／預防再發措施＝處理辦法</b>、確認日期（有效）＝結案日期。清單和匯出 Excel 還是原本的 15 欄。</p><p>以前的舊欄位（矯正措施、預防措施、改善進度…）有資料的話，會唯讀顯示在「其他（舊欄位）」，不會不見。</p>`)+
   gS(3,'用點的，以快為主',`${gBtn('☑ 供應商')}${gIn('☐ 廠內異常')}</div><div class="gx-row">${gBtn('☑ 隔離')}${gBtn('☑ 退貨')}${gIn('☐ 報廢')}`,
@@ -1295,7 +1303,7 @@ function formGuide(){ return guideBox('form','新增／編輯案件使用說明'
   gS(7,'第五段：確認結果＝結案',`${gBtn('☑ 有效')}${gIn('確認日期')}<span class="small">→</span>${gBadge('已結案','done')}`,
     `<p>確認結果選<b>「有效」並填確認日期</b>，這件就是<b>已結案</b>（結案日期＝確認日期，選有效時會自動帶今天）；「無效」「追蹤中」不算結案。</p><p><b>預計完成日期</b>（系統欄位）預設開立日期＋15 天，到期前 3 天變「即將到期」，過了沒結案變「逾期未結」。<b>處理天數</b>自動算<b>工作天</b>（隔天起算、只算週一～週五、不算公司休假日）。</p>`)+
   gS(8,'匯出 PDF、Word、通知',`${gIn('⬇ PDF')}${gIn('⬇ Word')}${gIn('✉ 通知')}`,
-    `<p>已存過的案件，上方有 <b>⬇ PDF</b>、<b>⬇ Word</b>：照「異常矯正與處理記錄表」的格式產生，含照片、勾選、簽名（名字、簽名圖、日期時間），最下面有文件編號、版次、頁次（位置在「設定與資料 → 📄 表單頁尾」設定）。匯出的是<b>上次儲存</b>的內容。第一次產生 PDF 需要網路下載工具。</p><p><b>✉ 通知</b>會用你電腦的 Email 程式開一封寫好的信，收件人從人員設定的 Email 勾選，確認後自己按寄出。</p>`)+
+    `<p>已存過的案件，上方有 <b>⬇ PDF</b>、<b>⬇ Word</b>：照「異常矯正與處理記錄表」的格式產生，含照片、勾選、簽名（名字、簽名圖、日期時間）；異常環節、異常類別、供應商回復、原因分析的 ☐ 選項跟紙本一樣<b>上下對齊排成兩欄</b>，括號說明不省略，最下面有文件編號、版次、頁次（位置在「設定與資料 → 📄 表單頁尾」設定）。匯出的是<b>上次儲存</b>的內容。第一次產生 PDF 需要網路下載工具。</p><p><b>✉ 通知</b>會用你電腦的 Email 程式開一封寫好的信，收件人從人員設定的 Email 勾選，確認後自己按寄出。</p>`)+
   gS(9,'誰可以改',`<span class="small">🔒 一～三段：開立的人</span></div><div class="gx-row"><span class="small">🔒 四：負責人員簽名後</span></div><div class="gx-row"><span class="small">🔒 五：品研人員／單位主管簽名後</span>`,
     `<p><b>claude.ai 共用版</b>：登入的人都能開立案件。<b>一～三段</b>只有開立的人（和管理者、被授權人）能改；<b>第四段</b>簽名前登入的人都能填，負責人員簽名確認後只有他能改；<b>第五段</b>簽名前只有品研人員（和管理者、被授權人）能填，單位主管簽名確認後只有他能改。不能改的格子是灰的。</p><p><b>網址版（本機）</b>沒有登入，坐在這台電腦前的人都能改；只有「簽名確認」後那一段會鎖住，撤回簽名才能再改。</p>`)+
   gS(10,'儲存',`${gBtn('儲存')}${gIn('取消')}<span class="dirty small">● 有尚未儲存的修改</span>`,
@@ -1953,23 +1961,25 @@ async function optEdit(k,i){ const old=onm(k,i), cnt=optUse(k,old); let v=await 
   if(!persist()){ C=JSON.parse(oC); S=JSON.parse(oS); return; } renderSettings(); toast('已改名 ✦'); }
 /* ============ 單一案件匯出：PDF、Word（照「異常矯正與處理記錄表」格式） ============ */
 /* 二、異常類別：照 Word 表單，括號說明不省略，一行兩個；「其它異常原因：」後面接自己打的原因 */
-function c2Lines(opts,sel){ const other=opts.find(o=>/^其它異常原因/.test(o)), base=opts.filter(o=>o!==other), extra=sel.filter(x=>!opts.includes(x));
+function c2Items(opts,sel){ const other=opts.find(o=>/^其它異常原因/.test(o)), base=opts.filter(o=>o!==other), extra=sel.filter(x=>!opts.includes(x));
   const it=base.map(o=>(sel.includes(o)?'■':'□')+c2Base(o)+(c2Desc(o)?'('+c2Desc(o)+')':''));
-  const oth=(sel.includes(other)||extra.length?'■':'□')+'其它異常原因：'+extra.join('、'); it.push(oth);
-  const L=[]; for(let i=0;i<it.length;i+=2) L.push(it.slice(i,i+2).join('　　')); return L.join('\n'); }
+  it.push((sel.includes(other)||extra.length?'■':'□')+'其它異常原因：'+extra.join('、')); return it; }
+/* 匯出用的「格子排列」：{g:[[一列的各格]], w:[各欄寬 %]}；只有一格的列會跨整列，讓勾選項目上下對齊（照 Word 範本） */
+const grid2=(items,w)=>{ const g=[]; for(let i=0;i<items.length;i+=2) g.push(items.slice(i,i+2)); return {g,w:w||[50,50]}; };
+const ckItems=(opts,v)=>{ const sel=tok(v,opts); return [...opts,...sel.filter(x=>!opts.includes(x))].map(o=>(sel.includes(o)?'■':'□')+o); };
 const ckBox=(opts,v)=>{ const sel=tok(v,opts); return [...opts,...sel.filter(x=>!opts.includes(x))].map(o=>(sel.includes(o)?'■':'□')+o).join('　'); };
 /* 表單內容整理成一列一列（PDF、Word 共用） */
 function caseRows(c){ c=upgradeCase(JSON.parse(JSON.stringify(c))); const cat1=S.cat1.map(x=>x.n), cat2=S.cat2.map(x=>x.n);
   const sg=k=>{ const s=c.sig[k]; return {label:SIGS[k],n:s.n,at:s.ok&&s.at?fmtDT(s.at):'',img:s.img}; };
   return {c, title:S.doc.title,
-    A:[['責任歸屬',ckBox(cat1,c.cat1),'異常環節',ckBox(OPT.stage,c.stage)+(c.stageOther?'　■其它：'+c.stageOther:'　□其它：')],
+    A:[['責任歸屬',ckBox(cat1,c.cat1),'異常環節',(g=>{ g.g.push([(c.stageOther?'■':'□')+'其它：'+(c.stageOther||'')]); g.sz=17; g.fs=11; return g; })(grid2(ckItems(OPT.stage,c.stage),[55,45]))],
        ['權責單位/供應商',[stTok(c.station).join('、'),c.vendor].filter(Boolean).join('／'),'異常品名',c.item],
        ['異常數量',c.qty,'批號、有效日期',[c.lot,c.expiry?fmtD(c.expiry):''].filter(Boolean).join('　')],
        ['開立人員',c.finder,'開立日期',c.date?fmtD(c.date):'']],
-    B:c2Lines(cat2,c2Tok(c.cat2)),
+    B:grid2(c2Items(cat2,c2Tok(c.cat2))),
     desc:c.desc, photos:(c.photos||[]).slice(0,2), emer:ckBox(OPT.emer,c.emer)+(c.immediate?'　■其它說明：'+c.immediate:'　□其它說明：'), note:c.note,
-    reply:['初步判斷：'+ckBox(OPT.rJudge,c.rJudge),'影響範圍：'+ckBox(OPT.rScope,c.rScope),'可能異常環節：'+ckBox(OPT.rStage,c.rStage),'建議處理：'+ckBox(OPT.rSug,c.rSug)+(c.rSugOther?'　■其它：'+c.rSugOther:'　□其它：'),'供應商回復人員：'+(c.rBy||'＿＿＿＿＿＿')],
-    cause:['說明異常發生原因及排查結果：',ckBox(OPT.cause4m,c.cause4m),c.cause].filter(Boolean),
+    reply:{w:[20,80],g:[['初步判斷：',ckBox(OPT.rJudge,c.rJudge)],['影響範圍：',ckBox(OPT.rScope,c.rScope)],['可能異常環節：',ckBox(OPT.rStage,c.rStage)],['建議處理：',ckBox(OPT.rSug,c.rSug)+(c.rSugOther?'　■其它：'+c.rSugOther:'　□其它：')],['供應商回復人員：',c.rBy||'＿＿＿＿＿＿']]},
+    cause:['說明異常發生原因及排查結果：',grid2(ckItems(OPT.cause4m,c.cause4m)),c.cause].filter(Boolean),
     method:c.method, fix:c.fix||[], atts:[...(c.atts||[]),...Object.values(c.sig).filter(g=>g.ok&&g.src&&!(c.atts||[]).some(a=>a.id===g.src.id)).map(g=>({...g.src,name:'簽名原檔：'+g.src.name}))], sig1:[sg('resp'),sg('mgr')], sig2:[sg('unit'),sg('rev')],
     qa:[['確認結果',ckBox(OPT.qaResult,c.qaResult),'確認日期',c.qaDate?fmtD(c.qaDate):'']], verify:c.verify, mgrNote:c.mgrNote}; }
 const safeName=s=>String(s).replace(/[\\/:*?"<>|]+/g,'_').replace(/\s+/g,'');
@@ -1997,21 +2007,26 @@ function caseDocxBuild(r,media){
   const pic=(info,cx)=>{ media.push(info); const id=media.length, cy=Math.round(cx*info.h/info.w);
     return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="img${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="img${id}.${info.ext}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rImg${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`; };
   const cell=(inner,o)=>{ o=o||{}; const w=o.w||W[0]; return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.span>1?`<w:gridSpan w:val="${o.span}"/>`:''}${o.shade?`<w:shd w:val="clear" w:color="auto" w:fill="${o.shade}"/>`:''}<w:vAlign w:val="${o.va||'center'}"/></w:tcPr>${inner||'<w:p/>'}</w:tc>`; };
+  const nb='<w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="nil"/>`).join('')+'</w:tblBorders>';
+  /* 勾選項目排成無框線的小表格，上下對齊；表格後面要接一個很小的段落（Word 規定） */
+  const wg=(g,tw,sz)=>{ tw-=160; const n=g.w.length, ws=g.w.map(p=>Math.floor(tw*p/100));
+    return `<w:tbl><w:tblPr><w:tblW w:w="${tw}" w:type="dxa"/><w:tblLayout w:type="fixed"/>${nb}<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="20" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${ws.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${g.g.map(row=>`<w:tr>${row.map((t,i)=>{ const sp=row.length<n?n-i:1; const w=sp>1?ws.slice(i).reduce((a,b)=>a+b,0):ws[i]; return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${sp>1?`<w:gridSpan w:val="${sp}"/>`:''}</w:tcPr>${wp(t,{sz:sz||21})}</w:tc>`; }).join('')}</w:tr>`).join('')}</w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="40" w:lineRule="exact"/></w:pPr></w:p>`; };
+  const wv=(x,tw,sz)=>x&&x.g?wg(x,tw,x.sz||sz):wp(x,{sz:sz||21});
   const L=(t)=>cell(wp(t,{jc:'center',sz:22}),{w:W[0],shade:'F2F2F2'});
-  const V=(t,span)=>cell(wp(t,{sz:21}),{w:span?W.slice(1,1+span).reduce((a,b)=>a+b,0):W[1],span});
+  const V=(t,span)=>{ const w=span?W.slice(1,1+span).reduce((a,b)=>a+b,0):W[1]; return cell(wv(t,w),{w,span}); };
   const tr=(cells,h)=>`<w:tr>${h?`<w:trPr><w:trHeight w:val="${h}"/></w:trPr>`:''}${cells}</w:tr>`;
   const head=t=>tr(cell(wp(t,{b:1,sz:22}),{w:TW,span:4,shade:'D9D9D9'}));
   const sigRun=list=>list.map(s=>`${wr(s.label+'：'+(s.n||'＿＿＿＿＿＿'),{sz:21})}${s.img&&s._img?pic(s._img,Math.round(1150000*Math.min(2.6,s._img.w/s._img.h)/2.6)):''}${s.at?wr('　'+s.at,{sz:18}):''}${wr('　　　',{sz:21})}`).join('');
   let rows='';
   rows+=head('一、異常基本資料');
   r.A.forEach(a=>rows+=tr(L(a[0])+V(a[1])+L(a[2])+V(a[3])));
-  rows+=head('二、異常類別(可複選)')+tr(cell(wp(r.B,{sz:21}),{w:TW,span:4}));
+  rows+=head('二、異常類別(可複選)')+tr(cell(wv(r.B,TW),{w:TW,span:4}));
   rows+=head('三、異常描述與緊急處置');
   rows+=tr(L('異常描述')+cell(wp(r.desc,{sz:21,after:60})+(r._ph.length?`<w:p>${r._ph.map(x=>pic(x,Math.round(Math.min(2700000,1500000*x.w/x.h)))+wr('　')).join('')}</w:p>`:''),{w:TW-W[0],span:3,va:'top'}),1000);
   rows+=tr(L('緊急處置')+V(r.emer,3));
   rows+=head('四、原因分析與改善回復(權責單位/供應商)');
-  rows+=tr(L('供應商回復')+cell(r.reply.map(t=>wp(t,{sz:21})).join(''),{w:TW-W[0],span:3}));
-  rows+=tr(L('原因分析')+cell(r.cause.map(t=>wp(t,{sz:21})).join(''),{w:TW-W[0],span:3,va:'top'}),900);
+  rows+=tr(L('供應商回復')+cell(wv(r.reply,TW-W[0]),{w:TW-W[0],span:3}));
+  rows+=tr(L('原因分析')+cell(r.cause.map(t=>wv(t,TW-W[0])).join(''),{w:TW-W[0],span:3,va:'top'}),900);
   rows+=tr(L('矯正/預防\n再發措施')+cell(wp(r.method,{sz:21,after:60})+(r.fix.length?wp(`（處理照片 ${r.fix.length} 張，見附件頁）`,{sz:18}):'')+wp('',{jc:'right',raw:sigRun(r.sig1)}),{w:TW-W[0],span:3,va:'top'}),1000);
   if(r.atts.length) rows+=tr(L('附件')+cell(r.atts.map(a=>wp(`📎 ${a.name}（${fmtSize(a.size)}，${fmtDT(a.at)}）`,{sz:19})).join(''),{w:TW-W[0],span:3}));
   rows+=head('五、效果確認與結案(品研填寫)');
@@ -2045,15 +2060,16 @@ async function caseDocx(c){ const r=caseRows(c); r._ph=[]; for(const id of r.pho
 async function pdfTools(){ if(!window.html2canvas) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'); if(!(window.jspdf&&window.jspdf.jsPDF)) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'); return {h2c:window.html2canvas,jsPDF:window.jspdf.jsPDF}; }
 async function casePrintHTML(r){ const e=t=>esc(t??'').replace(/\n/g,'<br>'), ph=async id=>await phGet(id)||'';
   const sigs=async list=>{ let h=''; for(const s of list){ const im=s.img?await ph(s.img):''; h+=`<span class="ps">${esc(s.label)}：<u>${esc(s.n||'　　　　　')}</u>${im?`<img src="${im}">`:''}${s.at?`<small>${esc(s.at)}</small>`:''}</span>`; } return h; };
-  const row4=a=>`<tr><th>${e(a[0])}</th><td>${e(a[1])}</td><th>${e(a[2])}</th><td>${e(a[3])}</td></tr>`;
+  const hg=x=>x&&x.g?`<table class="pg"${x.fs?` style="font-size:${x.fs}px"`:''}><colgroup>${x.w.map(p=>`<col style="width:${p}%">`).join('')}</colgroup>${x.g.map(row=>`<tr>${row.map((t,i)=>`<td${row.length<x.w.length?` colspan="${x.w.length-i}"`:''}>${e(t)}</td>`).join('')}</tr>`).join('')}</table>`:e(x);
+  const row4=a=>`<tr><th>${e(a[0])}</th><td>${hg(a[1])}</td><th>${e(a[2])}</th><td>${hg(a[3])}</td></tr>`;
   let ims=''; for(const id of r.photos){ const v=await ph(id); if(v) ims+=`<img src="${v}">`; }
   return `<div class="pt">${esc(r.title)}</div><div class="pno">案件編號：${esc(r.c.no)}</div><table class="pf"><colgroup><col style="width:16%"><col style="width:34%"><col style="width:16%"><col style="width:34%"></colgroup>
    <tr><td colspan="4" class="ph">一、異常基本資料</td></tr>${r.A.map(row4).join('')}
-   <tr><td colspan="4" class="ph">二、異常類別(可複選)</td></tr><tr><td colspan="4"><table style="width:100%;border:0">${r.B.split('\n').map(l=>`<tr>${l.split('　　').map(x=>`<td style="border:0;padding:1px 4px;width:50%">${e(x)}</td>`).join('')}</tr>`).join('')}</table></td></tr>
+   <tr><td colspan="4" class="ph">二、異常類別(可複選)</td></tr><tr><td colspan="4">${hg(r.B)}</td></tr>
    <tr><td colspan="4" class="ph">三、異常描述與緊急處置</td></tr><tr><th>異常描述</th><td colspan="3" style="height:120px;vertical-align:top">${e(r.desc)}${ims?`<div class="pims">${ims}</div>`:''}</td></tr>
    <tr><th>緊急處置</th><td colspan="3">${e(r.emer)}</td></tr>
-   <tr><td colspan="4" class="ph">四、原因分析與改善回復(權責單位/供應商)</td></tr><tr><th>供應商回復</th><td colspan="3">${r.reply.map(e).join('<br>')}</td></tr>
-   <tr><th>原因分析</th><td colspan="3" style="height:90px;vertical-align:top">${r.cause.map(e).join('<br>')}</td></tr>
+   <tr><td colspan="4" class="ph">四、原因分析與改善回復(權責單位/供應商)</td></tr><tr><th>供應商回復</th><td colspan="3">${hg(r.reply)}</td></tr>
+   <tr><th>原因分析</th><td colspan="3" style="height:90px;vertical-align:top">${r.cause.map(x=>x&&x.g?hg(x):`<div>${e(x)}</div>`).join('')}</td></tr>
    <tr><th>矯正/預防<br>再發措施</th><td colspan="3" style="height:110px;vertical-align:top">${e(r.method)}${r.fix.length?`<div class="pmut">（處理照片 ${r.fix.length} 張，見附件頁）</div>`:''}<div class="psg">${await sigs(r.sig1)}</div></td></tr>
    ${r.atts.length?`<tr><th>附件</th><td colspan="3">${r.atts.map(a=>'📎 '+esc(a.name)+'（'+fmtSize(a.size)+'，'+esc(fmtDT(a.at))+'）').join('<br>')}</td></tr>`:''}
    <tr><td colspan="4" class="ph">五、效果確認與結案(品研填寫)</td></tr>${r.qa.map(row4).join('')}
@@ -2065,13 +2081,14 @@ const PCSS=`.pw{position:fixed;left:-10000px;top:0;width:740px;background:#fff;c
 .pw .pf th{background:#f2f2f2;font-weight:400;text-align:center}.pw .pf td.ph{background:#d9d9d9;font-weight:700}
 .pw .pims{display:flex;gap:8px;margin-top:6px}.pw .pims img{max-width:48%;max-height:200px;object-fit:contain}
 .pw .psg{display:flex;justify-content:flex-end;gap:22px;flex-wrap:wrap;margin-top:8px}.pw .ps{display:inline-flex;align-items:center;gap:4px}.pw .ps img{height:36px;max-width:120px;object-fit:contain}.pw .ps small{font-size:10px;color:#333}
+.pw table.pg{width:100%;border-collapse:collapse;table-layout:fixed;border:0}.pw .pf table.pg td{border:0;padding:1px 4px 1px 0;vertical-align:top}
 .pw .pmut{font-size:11px;color:#444;margin-top:4px}.pw .pap{font-weight:700;margin:0 0 6px}.pw .pai{width:100%;max-height:900px;object-fit:contain;display:block;margin:0 auto}`;
 async function casePdf(c){ const {h2c,jsPDF}=await pdfTools(); const r=caseRows(c);
   const st=document.createElement('style'); st.textContent=PCSS; document.head.appendChild(st);
   const wrap=document.createElement('div'); wrap.className='pw'; document.body.appendChild(wrap);
   try{ wrap.innerHTML=await casePrintHTML(r); await Promise.all([...wrap.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
     /* 可以分頁的位置：每一列表格的下緣 */
-    const top=wrap.getBoundingClientRect().top, cuts=[...wrap.querySelectorAll('tr')].map(t=>t.getBoundingClientRect().bottom-top+2);
+    const top=wrap.getBoundingClientRect().top, cuts=[...wrap.querySelectorAll('table.pf > tbody > tr, table.pf > tr')].map(t=>t.getBoundingClientRect().bottom-top+2);
     const SC=2, cv=await h2c(wrap,{scale:SC,backgroundColor:'#fff',useCORS:true,logging:false});
     const PW=740, PH=Math.round(740*(297-20)/(210-14)) - 30; /* 內容區高度（px，扣掉頁尾） */
     const pages=[]; let y=0; const H=cv.height/SC;
