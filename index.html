@@ -607,7 +607,10 @@ function canEditMain(c){ if(MODE!=='shared') return true; if(!ME.uid) return fal
 function canEditFix(c){ const r=c&&c.sig&&c.sig.resp; if(sigOk(r)) return MODE==='shared'&&!!ME.uid&&r.by===ME.uid; if(MODE!=='shared') return true; return !!ME.uid; }
 /* 五段：複查人員簽名確認後，只有他能改（舊資料只有單位主管簽的，照舊由單位主管鎖）；簽名前只有品研人員（和管理者、被授權人） */
 const qaLockK=c=>{ const s=c&&c.sig||{}; return sigOk(s.rev)?'rev':sigOk(s.unit)?'unit':''; };
-function canEditQA(c){ const lk=qaLockK(c), u=lk&&c.sig[lk]; if(sigOk(u)) return MODE==='shared'&&!!ME.uid&&u.by===ME.uid; if(MODE!=='shared') return true; return ['admin','qa'].includes(myLvl()); }
+/* 第五段（效果確認與結案）只開放品研人員、品研組長（＝品研主管）填寫、簽名；管理者、被授權人照舊可以（擁有者 2026-12-09） */
+const QA5_ROLES=['品研人員','品研組長'];
+const canQA5=()=>MODE!=='shared'||myLvl()==='admin'||(myLvl()!=='none'&&QA5_ROLES.includes(meRole()));
+function canEditQA(c){ const lk=qaLockK(c), u=lk&&c.sig[lk]; if(sigOk(u)) return MODE==='shared'&&!!ME.uid&&u.by===ME.uid; if(MODE!=='shared') return true; return canQA5(); }
 async function persistCase(rec,prev){ return persist(); }
 /* 誠實提醒：本機版（GitHub 網址）每頁上方紅框照實說；共用版擁有者要求頁首不要列這個紅框（2026-12-09），照實說明放在「設定與資料」的備份卡和使用說明（SHARED_LI） */
 const SHARED_NOTE='claude.ai 共用版 · 資料存在這個 claude.ai 頁面的共用資料庫 · 要登入 claude.ai · 依帳號與身分鎖定、簽名確認後鎖定（防止平常誤改） · 頁面擁有者（管理者）技術上可以修改全部，受邀的「編輯者」技術上也能改頁面 · 定期下載備份';
@@ -616,7 +619,7 @@ const LOCAL_LI=`<li><b>本機儲存 · 僅在此裝置此瀏覽器有效。</b>�
        <li>沒有登入與權限控管：坐在這台電腦前的人都能看到、修改。請用電腦本身的開機密碼保護。</li>
        <li>這是公司內部資料，是否可以存在這台電腦的瀏覽器裡，請依公司規定。</li>`;
 const SHARED_LI=`<li><b>claude.ai 共用版：</b>資料存在這個 claude.ai 頁面的共用資料庫，被分享到這個頁面、而且有「可以使用」權限的同事都看得到。</li>
-       <li>管理者（或被授權人）在「👥 人員設定」設定身分後才能使用；還沒設定身分的人只看得到等候畫面（這是畫面上的限制，不是防駭）。一～三段只有開立的人（和管理者、被授權人）能改；第四段由負責人員「簽名確認」後只有他能改，第五段由複查人員「簽名確認」後只有他能改；部門主管批示目前鎖住；簽名只有簽的人自己能撤回。<b>頁面擁有者（管理者）技術上可以修改全部資料</b>。</li>
+       <li>管理者（或被授權人）在「👥 人員設定」設定身分後才能使用；還沒設定身分的人只看得到等候畫面（這是畫面上的限制，不是防駭）。一～三段只有開立的人（和管理者、被授權人）能改；第四段由負責人員「簽名確認」後只有他能改，第五段只有品研人員、品研組長填寫、簽名，複查人員「簽名確認」後只有他能改；部門主管批示目前鎖住；簽名只有簽的人自己能撤回。<b>頁面擁有者（管理者）技術上可以修改全部資料</b>。</li>
        <li>同事要能填寫，擁有者要在 claude.ai 的「分享」用 Email 邀請他（個人帳號要選「編輯者」）。編輯者技術上可以發布新版頁面，所以這個鎖是防止平常誤改、留下紀錄，不是防駭；重要文件請另外下載備份、保存 PDF。</li>
        <li>請定期「下載備份」。從備份還原在共用版是「加入」：編號已經存在的案件會略過，不會蓋掉別人的資料。</li>
        <li>共用資料庫有容量上限，照片、PDF 附件太多可能存不下；存不下時畫面會提醒。</li>
@@ -676,7 +679,7 @@ function shMerge(){ const byCase={};
     const signedBy=(k,sec)=>{ const s=c.sig[k]; if(!s.ok) return null; const d=(L.find(([u])=>u===s.by)||[])[1]; return d&&d[sec]?[s.by,d[sec]]:null; };
     const fx=c.sig.resp.ok?signedBy('resp','fixs'):latest(()=>true,'fixs');
     FIX_K.forEach(k=>c[k]=''); c.fix=[]; c.atts=[]; if(fx){ const f=clone(fx[1]); delete f._at; Object.assign(c,f); }
-    const qa=c.sig.rev.ok?signedBy('rev','qa'):c.sig.unit.ok?signedBy('unit','qa'):latest(u=>isAdminUid(u)||roleOfUid(u)==='品研人員','qa');
+    const qa=c.sig.rev.ok?signedBy('rev','qa'):c.sig.unit.ok?signedBy('unit','qa'):latest(u=>isAdminUid(u)||QA5_ROLES.includes(roleOfUid(u)),'qa');
     QA_K.forEach(k=>c[k]=''); if(qa) QA_K.forEach(k=>c[k]=String(qa[1][k]||''));
     const u=upgradeCase(c); u.closeDate=deriveClose(u); out.push(u);
     const sec=secOf(u); SH.sent[id]={main:sj(sec.main),fixs:sj(sec.fixs),qa:sj(sec.qa)}; }
@@ -1055,7 +1058,7 @@ function sigWhy(k){ const c=cur, s=c.sig;
   if(c._isNew) return '先儲存才能簽';
   if(k==='mgr'&&!sigOk(s.resp)) return '等負責人員簽完';
   if(k==='unit'&&!sigOk(s.rev)) return '等複查人員簽完';
-  if(MODE==='shared'){ if(!ME.uid) return '沒有身分，不能簽名'; if(!ME.owner&&!mePerson()) return '要先綁定身分（人員名單上的人才能簽）'; }
+  if(MODE==='shared'){ if(!ME.uid) return '沒有身分，不能簽名'; if(!ME.owner&&!mePerson()) return '要先綁定身分（人員名單上的人才能簽）'; if(SIG_SEC[k]==='qa'&&!canQA5()) return '只有品研人員、品研組長能簽'; }
   return ''; }
 const canUnsign=s=>sigOk(s)&&(MODE!=='shared'||(!!ME.uid&&s.by===ME.uid));
 function sigSlot(k){ const s=cur.sig[k];
@@ -1122,7 +1125,7 @@ function drawForm(){
   const roM=!canEditMain(c), noC1=!roM&&!String(c.cat1||'').trim(), roM1=roM||noC1, roF=!canEditFix(c), roQ=!canEditQA(c), sh=MODE==='shared', isSup=/供應/.test(c.cat1||''), isIn=/廠內/.test(c.cat1||''), roR=roF||isIn;
   const lk=[roM?'這件是「'+esc(c.finder||'其他人')+'」開立的，一～三段只有開立的人（和管理者、被授權人）可以修改。':'',
     roF?(sigOk(c.sig.resp)?`第四段已由負責人員「${esc(c.sig.resp.n)}」簽名確認，${sh?'只有他可以修改':'要先撤回簽名才能修改'}。`:'第四段要登入才能填寫。'):'',
-    roQ?(qaLockK(c)?`第五段已由${SIGS[qaLockK(c)]}「${esc(c.sig[qaLockK(c)].n)}」簽名確認，${sh?'只有他可以修改':'要先撤回簽名才能修改'}。`:'第五段「效果確認與結案」只有品研人員（和管理者、被授權人）可以填寫。'):''].filter(Boolean);
+    roQ?(qaLockK(c)?`第五段已由${SIGS[qaLockK(c)]}「${esc(c.sig[qaLockK(c)].n)}」簽名確認，${sh?'只有他可以修改':'要先撤回簽名才能修改'}。`:'第五段「效果確認與結案」只有品研人員、品研組長（和管理者、被授權人）可以填寫、簽名。'):''].filter(Boolean);
   const lockNote=lk.length?`<div class="note warn" style="margin-bottom:12px">🔒 ${lk.join('<br>')}</div>`:'';
   $('#app').innerHTML=`${headHTML(c._isNew?'新增異常案件':'編輯案件 '+esc(c.no),c._isNew?'NEW CASE':'EDIT CASE',c._isNew?'照「異常矯正與處理記錄表」填寫；案件編號已自動帶出。':'修改後記得按最下面的「儲存」。',c._isNew?'新增異常案件':'編輯案件',
      `<button class="lite" onclick="cancelForm()">← 返回</button>${c._isNew?'':`<button onclick="expCase('pdf')">⬇ PDF</button><button onclick="expCase('docx')">⬇ Word</button><button onclick="notifyCase()">✉ 通知</button>${roM?'':`<button class="dng" onclick="formDel()">刪除</button>`}`}`)}
@@ -1357,7 +1360,7 @@ function listGuide(){ return guideBox('list','異常案件清單使用說明',
   gS(4,'排序',`<span class="small">排序：</span>${gIn('緊急程度（預設） ▾')}${gN(1)}<span class="small">→ 發現日期：新 → 舊</span>`,
     `<p>預設依<b>緊急程度</b>排：逾期未結 → 即將到期 → 其他，最急的在最上面。</p><p>表格上方的「排序」選單${gN(1)}可以改成<b>發現日期（新 → 舊／舊 → 新）</b>、案件編號、預計完成日期，看這一次用。<b>重新打開網頁，或點左邊的「異常案件清單」，就會回到緊急程度（預設）</b>；從案件按「返回」回清單時，維持剛剛選的排序。</p><p>電腦版也可以直接點表格的<b>欄位標題</b>排序，再點一次反過來。</p>`)+
   gS(5,'點一列直接編輯',`${gIn('← 返回')}<span class="gin" style="color:#b42318">刪除</span>${gBtn('儲存')}`,
-    `<p>點任一列（手機是點卡片）會<b>直接打開表單</b>（跟紙本「異常矯正與處理記錄表」一樣的五段），改完按最下面的「儲存」；表單上方可以 ⬇ PDF、⬇ Word 匯出這一件。共用版裡別人開立的案件會是唯讀（🔒），品研人員只能填第五段。</p><p>儲存後會回到清單。<b>點清單上的小圖可以看大圖</b>（不會進入編輯），同一件有兩張以上用 ◀ ▶ 或鍵盤左右鍵切換，Esc 關閉。看大圖時按住 <b>Ctrl＋滾輪</b>可以<b>放大縮小</b>（以滑鼠位置為中心，最大 800%），放大後按住拖曳移動，點兩下放大／還原；手機用上方 <b>＋ －</b> 或兩指捏合，「還原」回到原本大小。圖片下方有 <span class="fxl" style="cursor:default">📎 處理 2</span> 的，表示有附<b>處理與結案照片</b>，點一下就能看。上方「刪除」會先問一次，再移到「最近刪除」，30 天內都能救回來。</p>`)+
+    `<p>點任一列（手機是點卡片）會<b>直接打開表單</b>（跟紙本「異常矯正與處理記錄表」一樣的五段），改完按最下面的「儲存」；表單上方可以 ⬇ PDF、⬇ Word 匯出這一件。共用版裡別人開立的案件會是唯讀（🔒），第五段只有品研人員、品研組長能填、能簽。</p><p>儲存後會回到清單。<b>點清單上的小圖可以看大圖</b>（不會進入編輯），同一件有兩張以上用 ◀ ▶ 或鍵盤左右鍵切換，Esc 關閉。看大圖時按住 <b>Ctrl＋滾輪</b>可以<b>放大縮小</b>（以滑鼠位置為中心，最大 800%），放大後按住拖曳移動，點兩下放大／還原；手機用上方 <b>＋ －</b> 或兩指捏合，「還原」回到原本大小。圖片下方有 <span class="fxl" style="cursor:default">📎 處理 2</span> 的，表示有附<b>處理與結案照片</b>，點一下就能看。上方「刪除」會先問一次，再移到「最近刪除」，30 天內都能救回來。</p>`)+
   gS(6,'從 Excel 匯入、匯出 Excel',`${gIn('從 Excel 匯入')}${gN(1)}${gIn('下載匯入範本')}${gN(2)}</div><div class="gx-row">${gBtn('匯出 Excel')}${gN(3)}${gIn('2026 年 ▾')}${gIn('11 月 ▾')}</div><div class="gx-row"><span class="gin" style="background:#fff6df;border-color:#e8d27a">☑ 已勾選 3 件　📤 匯出勾選的 3 件</span>`,
     `<p>按上方「從 Excel 匯入」${gN(1)}，會先看到<b>匯入表格要放哪些欄位</b>：案件編號、發現日期、工作站、品項、廠商、批號、效期、異常、圖片(1)、圖片(2)、備註、處理辦法、結案日期、分類一、分類二。不確定就按「下載匯入範本」${gN(2)}照著填。</p><p>匯入只會<b>新增</b>，不會覆蓋原本的案件；分好幾個檔案匯入也可以，重複的會自動略過。</p><p>「<b>匯出 Excel</b>」${gN(3)}有三種：<b>勾選匯出</b>（在清單最左邊打勾，表格上方會出現「📤 匯出勾選的 N 件」，表頭的勾選框可以全選），<b>選期間匯出</b>（選年度，例如 2026 年；也可以再選月份，例如 2026 年 11 月，依發現日期、已結案和未結案都會匯出），或<b>匯出目前清單上篩出來的</b>（例：2026 年、未結案、打漿組）。格式跟原本的「事件記錄表」一樣：第一列標題、15 欄表頭、分類一黃底、分類二藍底，<b>圖片(1)、圖片(2) 直接放在格子裡</b>；有附<b>處理與結案照片</b>的，會在最右邊多出「處理照片(1)、(2)…」欄，照片也放在格子裡（「圖片清晰度」選<b>清晰</b>會放原圖，在 Excel 把圖片拉大或按右鍵「另存成圖片」都清楚；選<b>一般</b>檔案較小），日期是 Excel 日期格式，A4 橫印、每頁都有表頭，依發現日期排序。匯出的檔案也可以再用「從 Excel 匯入」讀回來（編號重複的會略過）。</p><p>${MODE==='shared'?'<b>共用版</b>：從 Excel 匯入、匯出 Excel、下載備份只有管理者、被授權人、品研人員看得到；品研組長、組長、管衛人員和還沒綁定身分的人，左邊選單只有清單、新增、最近刪除。':''}</p>`)+
   gS(7,'電腦和手機',`<span class="small">電腦：表格　手機：卡片</span>`,
@@ -1375,14 +1378,14 @@ function formGuide(){ return guideBox('form','新增／編輯案件使用說明'
     `<p>第四段「矯正／預防再發措施」下面按 <b>📎 附加照片</b>，附處理過程、改善後的照片，張數不限；處理辦法空白時會自動填「如附件」。</p><p>供應商回覆單、簽核過的 PDF，用 <b>📎 附加檔案（PDF／圖片）</b>附在這件案件裡（每個檔案 20 MB 以內），<b>原始檔留在案件上</b>，對方不能說沒有；點檔名可以看、可以下載。匯出 PDF、Word 時，處理照片和附件（PDF 每一頁）會放在最後面的「附件」頁。</p>`)+
   gS(6,'✍ 簽名確認',`<span class="small">負責人員：</span>${gBtn('✍ 簽名確認')}</div><div class="gx-row"><span class="small">負責人員：<b>王小明</b> <b style="color:#167a3e">✅ 已簽名確認</b> 🕒 2026/12/9 14:05</span>`,
     `<p>負責人員、部門主管（第四段）、複查人員、單位主管（第五段）都是按格子<b>右下角</b>（第四段在「矯正／預防再發措施」格子裡、第五段在「效果確認」格子裡，跟 Word 一樣）的「<b>✍ 簽名確認</b>」簽名：會記下名字、<b>日期時間</b>${MODE==='shared'?'和你登入的帳號（名字＝你綁定的名字）':''}，也可以放<b>電子簽名圖</b>（上傳圖片或 <b>PDF</b> 框出簽名的位置，或從附件框選；原檔會留著當證明）。案件要先儲存才能簽，簽的是<b>已儲存的內容</b>。</p>
-    <p><b>簽名後會鎖定</b>：負責人員簽了，第四段只有他能改；部門主管只能簽名、不能改，要等負責人員簽完才能簽。<b>複查人員</b>先簽，第五段只有他能改；<b>單位主管</b>只能簽名、不能改，要等複查人員簽完才能簽。${MODE==='shared'?'<b>部門主管批示</b>目前鎖住，不能填寫。':''}</p>
+    <p><b>簽名後會鎖定</b>：負責人員簽了，第四段只有他能改；部門主管只能簽名、不能改，要等負責人員簽完才能簽。<b>複查人員</b>先簽，第五段只有他能改；<b>單位主管</b>只能簽名、不能改，要等複查人員簽完才能簽。${MODE==='shared'?'第五段（複查人員、單位主管）<b>只有品研人員、品研組長能填寫、簽名</b>（管理者、被授權人也可以）。':''}${MODE==='shared'?'<b>部門主管批示</b>目前鎖住，不能填寫。':''}</p>
     <p><b>撤回簽名</b>：${MODE==='shared'?'只有簽名的人自己（同一個登入帳號）能撤回':'按「撤回簽名」'}；部門主管（或單位主管）已經簽了，要先請他撤回，負責人員（或複查人員）才能撤回。以前的資料只有名字的，會顯示「舊資料（尚未簽名確認）」。${MODE==='shared'?'':'<b>本機版沒有登入，無法確認簽名者身分</b>。'}</p>`)+
   gS(7,'第五段：確認結果＝結案',`${gBtn('☑ 有效')}${gIn('確認日期')}<span class="small">→</span>${gBadge('已結案','done')}`,
     `<p>確認結果選<b>「有效」並填確認日期</b>，這件就是<b>已結案</b>（結案日期＝確認日期，選有效時會自動帶今天）；「無效」「追蹤中」不算結案。</p><p><b>預計完成日期</b>（系統欄位）預設開立日期＋15 天，到期前 3 天變「即將到期」，過了沒結案變「逾期未結」。<b>處理天數</b>自動算<b>工作天</b>（隔天起算、只算週一～週五、不算公司休假日）。</p>`)+
   gS(8,'匯出 PDF、Word、通知',`${gIn('⬇ PDF')}${gIn('⬇ Word')}${gIn('✉ 通知')}`,
     `<p>已存過的案件，上方有 <b>⬇ PDF</b>、<b>⬇ Word</b>：照「異常矯正與處理記錄表」的格式產生，含照片、勾選、簽名（名字、簽名圖、日期時間）；異常環節、異常類別、供應商回復、原因分析的 ☐ 選項跟紙本一樣<b>上下對齊排成兩欄</b>，括號說明不省略，最下面有文件編號、版次、頁次（位置在「設定與資料 → 📄 表單頁尾」設定）。匯出的是<b>上次儲存</b>的內容。第一次產生 PDF 需要網路下載工具。</p><p><b>✉ 通知</b>會用你電腦的 Email 程式開一封寫好的信，收件人從人員設定的 Email 勾選，確認後自己按寄出。</p>`)+
   gS(9,'誰可以改',`<span class="small">🔒 一～三段：開立的人</span></div><div class="gx-row"><span class="small">🔒 四：負責人員簽名後</span></div><div class="gx-row"><span class="small">🔒 五：品研人員／複查人員簽名後</span>`,
-    `<p><b>claude.ai 共用版</b>：登入的人都能開立案件。<b>一～三段</b>只有開立的人（和管理者、被授權人）能改；<b>第四段</b>簽名前登入的人都能填，負責人員簽名確認後只有他能改；<b>第五段</b>簽名前只有品研人員（和管理者、被授權人）能填，複查人員簽名確認後只有他能改；<b>部門主管批示</b>目前鎖住，不能填寫。不能改的格子是灰的。</p><p><b>網址版（本機）</b>沒有登入，坐在這台電腦前的人都能改；只有「簽名確認」後那一段會鎖住，撤回簽名才能再改。</p>`)+
+    `<p><b>claude.ai 共用版</b>：登入的人都能開立案件。<b>一～三段</b>只有開立的人（和管理者、被授權人）能改；<b>第四段</b>簽名前登入的人都能填，負責人員簽名確認後只有他能改；<b>第五段</b>只有品研人員、品研組長（和管理者、被授權人）能填寫、簽名，複查人員簽名確認後只有他能改；<b>部門主管批示</b>目前鎖住，不能填寫。不能改的格子是灰的。</p><p><b>網址版（本機）</b>沒有登入，坐在這台電腦前的人都能改；只有「簽名確認」後那一段會鎖住，撤回簽名才能再改。</p>`)+
   gS(10,'儲存',`${gBtn('儲存')}${gIn('取消')}<span class="dirty small">● 有尚未儲存的修改</span>`,
     `<p>儲存按鈕固定在畫面最下面。改了還沒存會顯示「● 有尚未儲存的修改」，離開前系統會先問你。儲存後回到清單（從統計分析點進來的就回到統計分析）。編輯舊案件時，上方有「刪除」。</p>`)); }
 function peopleGuide(){ return guideBox('people','人員設定使用說明',
@@ -1391,9 +1394,9 @@ function peopleGuide(){ return guideBox('people','人員設定使用說明',
   gS(2,'指定身分',`${gIn('王小明（假）')}${gBtn('組長')}${gN(1)}${gBtn('包裝組')}${gN(2)}${gBtn('確定')}${gN(3)}`,
     `<p>在「⏳ 等待設定」選身分${gN(1)}（被授權人只有管理者能指定）；組長、管衛人員再選區域${gN(2)}，按「確定」${gN(3)}。對方的畫面會自動打開（沒有的話請他重新整理）。</p><p>以前手動加過他的名字的話，可以用「對應到：」選那個名字，名字和 Email 就沿用。不認識的人按「不是同事，忽略」。</p><p>選錯了：在「✅ 已設定」按「<b>重新設定</b>」，對方回到等待設定，再選一次。要完全不讓他打開，請到右上角「分享」把他刪掉。還沒設定身分的人<b>看不到任何案件</b>（這是畫面上的限制，不是防駭）。</p>`)+
   gS(3,'名字、Email、各身分能做什麼',`${gIn('王小明')}${gIn('公司信箱')}`,
-    `<p>「✅ 已設定」的<b>名字</b>可以直接改成公司裡的稱呼，簽名欄、開立人員會用這個名字；<b>Email</b> 用在案件上方的「✉ 通知」，請填公司信箱。第一列是管理者自己。</p><p><b>管理者</b>＝頁面擁有者，全部功能；<b>被授權人</b>＝什麼都能改，但不能改管理者，也不能指定被授權人；<b>品研人員</b>＝新增、編輯案件、匯出 Excel、設定與資料（常用選項、頁尾、休假日），可填第五段；<b>品研組長、組長、管衛人員、課長、其他</b>＝只能新增、編輯案件、匯出 Excel。統計分析、最近刪除、人員設定、Excel 匯入、備份與還原只有管理者、被授權人。</p>`)
+    `<p>「✅ 已設定」的<b>名字</b>可以直接改成公司裡的稱呼，簽名欄、開立人員會用這個名字；<b>Email</b> 用在案件上方的「✉ 通知」，請填公司信箱。第一列是管理者自己。</p><p><b>管理者</b>＝頁面擁有者，全部功能；<b>被授權人</b>＝什麼都能改，但不能改管理者，也不能指定被授權人；<b>品研人員</b>＝新增、編輯案件、匯出 Excel、設定與資料（常用選項、頁尾、休假日），可填第五段；<b>品研組長、組長、管衛人員、課長、其他</b>＝只能新增、編輯案件、匯出 Excel（<b>品研組長</b>＝品研主管，另外可以跟品研人員一樣填寫、簽名第五段）。統計分析、最近刪除、人員設定、Excel 匯入、備份與還原只有管理者、被授權人。</p>`)
   :gS(1,'人員名單',`${gIn('王小明')}${gIn('品研人員')}${gIn('包裝組')}${gIn('品研課')}${gIn('Email')}`,
-    `<p>名字（隨時可以改，已簽名的名字不會跟著變）、身分、區域（例：包裝組，只是標示）、單位、Email（案件上方「✉ 通知」用）。簽名欄、開立人員的名字從這份名單選。</p><p><b>身分</b>：管理者＝頁面擁有者（不用選）；被授權人＝什麼都能改，但不能改管理者，也只有管理者能指定被授權人；品研人員＝新增、編輯案件、匯出 Excel、設定與資料（常用選項、頁尾、休假日），可填第五段；品研組長、組長、管衛人員、課長、其他＝只能新增、編輯案件、匯出 Excel（統計、最近刪除、人員設定、匯入、備份只有管理者、被授權人）。</p>`))); }
+    `<p>名字（隨時可以改，已簽名的名字不會跟著變）、身分、區域（例：包裝組，只是標示）、單位、Email（案件上方「✉ 通知」用）。簽名欄、開立人員的名字從這份名單選。</p><p><b>身分</b>：管理者＝頁面擁有者（不用選）；被授權人＝什麼都能改，但不能改管理者，也只有管理者能指定被授權人；品研人員＝新增、編輯案件、匯出 Excel、設定與資料（常用選項、頁尾、休假日），可填第五段；品研組長、組長、管衛人員、課長、其他＝只能新增、編輯案件、匯出 Excel（統計、最近刪除、人員設定、匯入、備份只有管理者、被授權人）（品研組長另外可以填寫、簽名第五段）。</p>`))); }
 function trashGuide(){ return guideBox('trash','最近刪除使用說明',
   gS(1,'刪除的案件會先放這裡',`<span class="small">保留 <b>30 天</b>・剩 12 天</span>`,
     `<p>在案件裡按「刪除」，不會馬上消失，會先移到這裡保留 30 天，按錯了還能救回來。超過 30 天的會在下次打開系統時永久刪除，照片一起刪除。</p>`)+
@@ -1978,7 +1981,7 @@ const isOwnerRow=x=>MODE==='shared'&&!!x.uid&&x.uid===SH.ownerUid;
 const pplLock=x=>!canPeople()||(MODE==='shared'&&!ME.owner&&(isOwnerRow(x)||x.role==='被授權人'));
 function peopleCard(){ const P=S.people||[], ro=!canPeople(), stl=[...new Set(['包裝組','打漿組','蒸煮組','儲運組',...S.stations])];
   return `<div class="card" id="pplCard" style="margin-top:14px"><h2>👥 人員名單</h2>
-   <div class="small muted" style="margin-bottom:8px">簽名欄、開立人員從這裡選；Email 用在案件上方的「✉ 通知」。名字隨時可以改（已簽名的名字不會跟著變）。<b>身分</b>：被授權人＝什麼都能改（管理者的資料除外，只有管理者能指定被授權人）；品研人員＝新增、編輯案件、匯出 Excel、設定與資料（常用選項、頁尾、休假日），可填第五段；品研組長、組長、管衛人員、課長、其他＝只能新增、編輯案件、匯出 Excel；<b>區域</b>只是標示（例：包裝組）。${MODE==='shared'?'還沒設定身分的同事會出現在上面「⏳ 待設定」，設定前只看得到等候畫面。':''}</div>
+   <div class="small muted" style="margin-bottom:8px">簽名欄、開立人員從這裡選；Email 用在案件上方的「✉ 通知」。名字隨時可以改（已簽名的名字不會跟著變）。<b>身分</b>：被授權人＝什麼都能改（管理者的資料除外，只有管理者能指定被授權人）；品研人員＝新增、編輯案件、匯出 Excel、設定與資料（常用選項、頁尾、休假日），可填第五段；品研組長、組長、管衛人員、課長、其他＝只能新增、編輯案件、匯出 Excel（品研組長另外可以填寫、簽名第五段）；<b>區域</b>只是標示（例：包裝組）。${MODE==='shared'?'還沒設定身分的同事會出現在上面「⏳ 待設定」，設定前只看得到等候畫面。':''}</div>
    <datalist id="dlArea">${stl.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
    <div class="tw" style="display:block"><table class="ppl"><thead><tr><th class="ns">名字</th><th class="ns">身分</th><th class="ns">區域</th><th class="ns">單位</th><th class="ns">Email（通知用）</th>${MODE==='shared'?'<th class="ns">claude.ai 帳號</th>':''}<th class="ns"></th></tr></thead><tbody>
    ${P.map((x,i)=>{ const lk=pplLock(x), own=isOwnerRow(x), rl=lk||(MODE==='shared'&&!ME.owner); return `<tr style="cursor:default"><td><input value="${esc(x.n)}" ${lk?'disabled':''} onchange="pplSet(${i},'n',this.value)" placeholder="姓名"></td>
