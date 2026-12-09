@@ -135,6 +135,7 @@ details.sec .body{padding:0 16px 16px}
 .wl.req:after{content:" *";color:var(--bad)}
 .wv{padding:8px 10px;min-width:0}
 .wv label.f{margin-top:0}
+.c1need{margin-top:8px;color:#b42318;font-weight:700;font-size:14px}
 label.f.big{font-size:16px;color:#0f5f8c;font-weight:800;border-left:4px solid #0f5f8c;padding-left:8px;margin-bottom:6px}
 .wv .wide{grid-column:auto}
 .ck{display:flex;flex-wrap:wrap;gap:6px}
@@ -147,12 +148,11 @@ label.f.big{font-size:16px;color:#0f5f8c;font-weight:800;border-left:4px solid #
 .dph{display:flex;flex-direction:column;gap:8px}.dph .photos .ph{width:150px}.dph .phx{border-top:1px dashed #b9c0cc;padding-top:8px}.dph .phx .row{gap:8px;align-items:center}
 .dph .photos .ph,.dph .photos img{width:112px}
 .dph .photos img{height:112px}
-.sigrow{display:flex;justify-content:flex-end;padding:10px 12px;border-top:1px dashed #b9c0cc;background:#fbfaf6}
-.sigs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;width:100%}
-.sigs .sig{border:2px solid #d8dde6;border-radius:12px;padding:8px 12px;background:#fff;min-width:230px;justify-content:flex-end}
-.sigs .sig.ok{border-color:#9bd3b0;background:#f2fbf5}
-.sigbtn{font-size:16px;padding:9px 18px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
-@media(max-width:600px){.sigs .sig{min-width:0;width:100%}}
+.sigs{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px 34px;margin-top:12px}
+.sigs .sig{justify-content:flex-end}
+.sigs .sig .sl{min-width:0}
+.sigs .sig .sgln{display:inline-block;min-width:90px;border-bottom:1px solid #8b93a1;height:1.2em}
+.sigbtn{font-size:14.5px;padding:6px 14px;border-radius:8px;font-weight:700}
 .sig{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .sig .sl{font-weight:700;min-width:70px}
 .sig input{max-width:160px;padding:4px 8px}
@@ -616,7 +616,7 @@ const LOCAL_LI=`<li><b>本機儲存 · 僅在此裝置此瀏覽器有效。</b>�
        <li>沒有登入與權限控管：坐在這台電腦前的人都能看到、修改。請用電腦本身的開機密碼保護。</li>
        <li>這是公司內部資料，是否可以存在這台電腦的瀏覽器裡，請依公司規定。</li>`;
 const SHARED_LI=`<li><b>claude.ai 共用版：</b>資料存在這個 claude.ai 頁面的共用資料庫，被分享到這個頁面、而且有「可以使用」權限的同事都看得到。</li>
-       <li>管理者（或被授權人）在「👥 人員設定」設定身分後才能使用；還沒設定身分的人只看得到等候畫面（這是畫面上的限制，不是防駭）。一～三段只有開立的人（和管理者、被授權人）能改；第四段由負責人員「簽名確認」後只有他能改，第五段由複查人員「簽名確認」後只有他能改；部門主管批示目前不開放填寫；簽名只有簽的人自己能撤回。<b>頁面擁有者（管理者）技術上可以修改全部資料</b>。</li>
+       <li>管理者（或被授權人）在「👥 人員設定」設定身分後才能使用；還沒設定身分的人只看得到等候畫面（這是畫面上的限制，不是防駭）。一～三段只有開立的人（和管理者、被授權人）能改；第四段由負責人員「簽名確認」後只有他能改，第五段由複查人員「簽名確認」後只有他能改；部門主管批示目前鎖住；簽名只有簽的人自己能撤回。<b>頁面擁有者（管理者）技術上可以修改全部資料</b>。</li>
        <li>同事要能填寫，擁有者要在 claude.ai 的「分享」用 Email 邀請他（個人帳號要選「編輯者」）。編輯者技術上可以發布新版頁面，所以這個鎖是防止平常誤改、留下紀錄，不是防駭；重要文件請另外下載備份、保存 PDF。</li>
        <li>請定期「下載備份」。從備份還原在共用版是「加入」：編號已經存在的案件會略過，不會蓋掉別人的資料。</li>
        <li>共用資料庫有容量上限，照片、PDF 附件太多可能存不下；存不下時畫面會提醒。</li>
@@ -827,8 +827,8 @@ function pplUnbind(i){ const p=S.people[i]; if(!p||!canPeople()) return; if(pplL
 async function shNames(){ if(MODE!=='shared'||!SH.user) return; const els=[...document.querySelectorAll('[data-uid]')].filter(e=>e.dataset.uid); if(!els.length) return;
   const ps=await SH.user.profiles([...new Set(els.map(e=>e.dataset.uid))]); els.forEach(e=>{ const p=ps[e.dataset.uid]; if(e.classList.contains('whoin')){ if(!e.value&&p&&p.name) e.value=String(p.name).slice(0,40); } else if(e.classList.contains('who')) e.textContent=p&&p.name||'某位同事'; else e.textContent='✅ '+(p&&p.name||'已綁定'); }); }
 const live=()=>C.filter(c=>!c.deleted);
-/* 案件編號＝今天 YYYYMMDD＋三碼流水號（擁有者 2026-12-09 要求：跟開立日期無關），所有案件（含最近刪除）都不重複 */
-function genNo(){ const pre=today().replace(/-/g,''); let mx=0; C.forEach(c=>{ if(String(c.no||'').startsWith(pre)){ const n=+String(c.no).slice(pre.length)||0; if(n>mx) mx=n; } }); return pre+String(mx+1).padStart(3,'0'); }
+/* 案件編號＝開立日期 YYYYMMDD＋三碼流水號（例：20261209001～20261209999），所有案件（含最近刪除）都不重複；改開立日期會跟著換 */
+function genNo(date){ const pre=(date||today()).replace(/-/g,''); let mx=0; C.forEach(c=>{ if(String(c.no||'').startsWith(pre)){ const n=+String(c.no).slice(pre.length)||0; if(n>mx) mx=n; } }); return pre+String(mx+1).padStart(3,'0'); }
 /* 案件狀態由內容自動判斷，不會跟資料互相矛盾 */
 /* 預計完成日期：沒填就用「發現日期＋15 天」 */
 const DUE_DAYS=15;
@@ -1011,7 +1011,7 @@ const OPT={
 const SIGS={resp:'負責人員',mgr:'部門主管',unit:'單位主管',rev:'複查人員'};
 const SIG_SEC={resp:'fix',mgr:'fix',unit:'qa',rev:'qa'};
 const QA_F=['qaResult','qaDate','verify','mgrNote'];
-function blankCase(){ const o={id:newId(),no:'',photos:[],fix:[],atts:[],sig:{}}; FIELDS.forEach(k=>o[k]=''); o.date=today(); o.due=addDays(o.date,DUE_DAYS); o._autoDue=true; o.no=genNo(); o._autoNo=true;
+function blankCase(){ const o={id:newId(),no:'',photos:[],fix:[],atts:[],sig:{}}; FIELDS.forEach(k=>o[k]=''); o.date=today(); o.due=addDays(o.date,DUE_DAYS); o._autoDue=true; o.no=genNo(o.date); o._autoNo=true;
   o.finder=meName()||lastOpener(); return o; }
 function deriveClose(c){ return c.qaResult==='有效'&&c.qaDate?c.qaDate:''; }
 function lastOpener(){ try{ return localStorage.getItem('casevoraCAPA_v1_opener')||''; }catch(e){ return ''; } }
@@ -1052,9 +1052,9 @@ const peopleNames=role=>(S.people||[]).filter(p=>!role||p.role===role).map(p=>p.
 /* 簽名欄：按「✍ 簽名確認」才算簽名（記下名字、簽名圖、日期時間、登入帳號）；
    負責人員簽了→第四段只有他能改；複查人員簽了→第五段只有他能改；部門主管、單位主管只簽名（要等前一位簽完）；簽名只有簽的人自己能撤回 */
 function sigWhy(k){ const c=cur, s=c.sig;
-  if(c._isNew) return '新案件請先按「儲存」，再簽名確認';
-  if(k==='mgr'&&!sigOk(s.resp)) return '等負責人員簽名確認後才能簽';
-  if(k==='unit'&&!sigOk(s.rev)) return '等複查人員簽名確認後才能簽';
+  if(c._isNew) return '先儲存才能簽';
+  if(k==='mgr'&&!sigOk(s.resp)) return '等負責人員簽完';
+  if(k==='unit'&&!sigOk(s.rev)) return '等複查人員簽完';
   if(MODE==='shared'){ if(!ME.uid) return '沒有身分，不能簽名'; if(!ME.owner&&!mePerson()) return '要先綁定身分（人員名單上的人才能簽）'; }
   return ''; }
 const canUnsign=s=>sigOk(s)&&(MODE!=='shared'||(!!ME.uid&&s.by===ME.uid));
@@ -1066,7 +1066,7 @@ function sigSlot(k){ const s=cur.sig[k];
   const why=sigWhy(k);
   return `<div class="sig" id="sig_${k}"><span class="sl">${SIGS[k]}：</span>
     ${s.n||s.img?`<span class="sgold">舊資料：${esc(s.n)}</span>${s.img?`<span class="sgimg"><img data-ph="${s.img}" alt="${SIGS[k]}簽名（舊資料）" onclick="viewPhoto('${s.img}')"></span>`:''}<span class="sgold">（尚未簽名確認）</span>`:''}
-    ${why?`<span class="sgwhy">${esc(why)}</span>`:`<button type="button" class="pri sigbtn" onclick="signSlot('${k}')">✍ 簽名確認</button>`}</div>`; }
+    ${s.n||s.img?'':'<span class="sgln"></span>'}${why?`<span class="sgwhy" title="${esc(why)}">（${esc(why)}）</span>`:`<button type="button" class="pri sigbtn" onclick="signSlot('${k}')">✍ 簽名確認</button>`}</div>`; }
 function redrawSig(k){ const el=$('#sig_'+k); if(!el) return; const w=document.createElement('div'); w.innerHTML=sigSlot(k); el.replaceWith(w.firstElementChild); fillPhotos($('#sig_'+k)); }
 async function viewSigSrc(k){ const r=cur.sig[k].src; if(!r) return; const v=await phGet(r.id); if(!v) return say('原檔遺失。');
   const pg=/^image\//.test(r.type)?[v]:(await pdfPages(v,30,2).catch(()=>({pages:[]}))).pages; if(!pg.length) return say('這個檔案打不開。');
@@ -1119,7 +1119,7 @@ const fmtDT=iso=>{ if(!iso) return ''; const d=new Date(iso); if(isNaN(d)) retur
 function drawUnitHint(){ const el=$('#unitHint'); if(!el) return; const v=String(cur.cat1||''); el.textContent=/供應/.test(v)?'供應商：請填「供應商」；工作站不用填':/廠內/.test(v)?'廠內異常：請點「工作站」；供應商、供應商回復不用填':'先勾責任歸屬'; }
 function drawForm(){
   const c=cur, on1=S.cat1.filter(x=>x.on).map(x=>x.n), on2=S.cat2.filter(x=>x.on).map(x=>x.n);
-  const roM=!canEditMain(c), roF=!canEditFix(c), roQ=!canEditQA(c), sh=MODE==='shared', isSup=/供應/.test(c.cat1||''), isIn=/廠內/.test(c.cat1||''), roR=roF||isIn;
+  const roM=!canEditMain(c), noC1=!roM&&!String(c.cat1||'').trim(), roM1=roM||noC1, roF=!canEditFix(c), roQ=!canEditQA(c), sh=MODE==='shared', isSup=/供應/.test(c.cat1||''), isIn=/廠內/.test(c.cat1||''), roR=roF||isIn;
   const lk=[roM?'這件是「'+esc(c.finder||'其他人')+'」開立的，一～三段只有開立的人（和管理者、被授權人）可以修改。':'',
     roF?(sigOk(c.sig.resp)?`第四段已由負責人員「${esc(c.sig.resp.n)}」簽名確認，${sh?'只有他可以修改':'要先撤回簽名才能修改'}。`:'第四段要登入才能填寫。'):'',
     roQ?(qaLockK(c)?`第五段已由${SIGS[qaLockK(c)]}「${esc(c.sig[qaLockK(c)].n)}」簽名確認，${sh?'只有他可以修改':'要先撤回簽名才能修改'}。`:'第五段「效果確認與結案」只有品研人員（和管理者、被授權人）可以填寫。'):''].filter(Boolean);
@@ -1128,20 +1128,20 @@ function drawForm(){
      `<button class="lite" onclick="cancelForm()">← 返回</button>${c._isNew?'':`<button onclick="expCase('pdf')">⬇ PDF</button><button onclick="expCase('docx')">⬇ Word</button><button onclick="notifyCase()">✉ 通知</button>${roM?'':`<button class="dng" onclick="formDel()">刪除</button>`}`}`)}
    ${lockNote}
    <div class="wf">
-   <div class="wf-title">異常矯正與處理記錄表<span class="wf-no">案件編號：<input id="f_no" value="${esc(c.no)}" ${roM?'disabled':''} oninput="setF('no',this.value)" placeholder="空白自動產生" title="自動帶入：今天日期＋流水號，可以修改（不能跟別的案件重複）"></span></div>
+   <div class="wf-title">異常矯正與處理記錄表<span class="wf-no">案件編號：<input id="f_no" value="${esc(c.no)}" ${roM?'disabled':''} oninput="setF('no',this.value)" placeholder="空白自動產生" title="自動帶入：開立日期＋流水號，可以修改（不能跟別的案件重複）"></span></div>
    <section class="wfs" id="secA"><h3>一、異常基本資料</h3>
-     <div class="wr"><div class="wl req">責任歸屬</div><div class="wv">${chips('cat1',on1,0,roM)}</div></div>
-     <div class="wr"><div class="wl req">異常環節</div><div class="wv">${chips('stage',OPT.stage,1,roM)}<input id="f_stageOther" value="${esc(c.stageOther)}" ${roM?'disabled':''} oninput="setF('stageOther',this.value)" placeholder="其它：自己打字" style="margin-top:6px"></div></div>
-     <div class="wr"><div class="wl req">權責單位／供應商<div class="small muted" id="unitHint"></div></div><div class="wv">${stationPicker(roM||isSup)}<div style="margin-top:8px">${inp('vendor','供應商（廠商；沒填＝公司內部）','list',{opts:optsOf('vendors','vendor'),ro:roM||isIn,lc:'big',ph:isIn?'廠內異常不用填':'可選擇或直接輸入'})}</div></div></div>
-     <div class="wr4"><div class="wl req">異常品名</div><div class="wv">${inp('item','','text',{ro:roM})}</div><div class="wl req">異常數量</div><div class="wv">${inp('qty','','text',{ro:roM,ph:'例：3 盒、31 公斤'})}</div></div>
-     <div class="wr4"><div class="wl">批號</div><div class="wv">${inp('lot','','text',{ro:roM})}</div><div class="wl">有效日期</div><div class="wv">${inp('expiry','','date',{ro:roM})}</div></div>
-     <div class="wr4"><div class="wl req">開立人員</div><div class="wv">${inp('finder','','list',{opts:[...new Set([...peopleNames('開立人員'),...peopleNames('')])],ro:roM||MODE==='shared',ph:'姓名'})}</div><div class="wl req">開立日期</div><div class="wv">${inp('date','','date',{ro:roM})}</div></div>
+     <div class="wr"><div class="wl req">責任歸屬</div><div class="wv">${chips('cat1',on1,0,roM)}${noC1?'<div class="c1need">👆 請先勾「責任歸屬」，下面的欄位才會打開</div>':''}</div></div>
+     <div class="wr"><div class="wl req">異常環節</div><div class="wv">${chips('stage',OPT.stage,1,roM1)}<input id="f_stageOther" value="${esc(c.stageOther)}" ${roM1?'disabled':''} oninput="setF('stageOther',this.value)" placeholder="其它：自己打字" style="margin-top:6px"></div></div>
+     <div class="wr"><div class="wl req">權責單位／供應商<div class="small muted" id="unitHint"></div></div><div class="wv">${stationPicker(roM1||isSup)}<div style="margin-top:8px">${inp('vendor','供應商（廠商；沒填＝公司內部）','list',{opts:optsOf('vendors','vendor'),ro:roM1||isIn,lc:'big',ph:isIn?'廠內異常不用填':'可選擇或直接輸入'})}</div></div></div>
+     <div class="wr4"><div class="wl req">異常品名</div><div class="wv">${inp('item','','text',{ro:roM1})}</div><div class="wl req">異常數量</div><div class="wv">${inp('qty','','text',{ro:roM1,ph:'例：3 盒、31 公斤'})}</div></div>
+     <div class="wr4"><div class="wl">批號</div><div class="wv">${inp('lot','','text',{ro:roM1})}</div><div class="wl">有效日期</div><div class="wv">${inp('expiry','','date',{ro:roM1})}</div></div>
+     <div class="wr4"><div class="wl req">開立人員</div><div class="wv">${inp('finder','','list',{opts:[...new Set([...peopleNames('開立人員'),...peopleNames('')])],ro:roM1||MODE==='shared',ph:'姓名'})}</div><div class="wl req">開立日期</div><div class="wv">${inp('date','','date',{ro:roM1})}</div></div>
    </section>
-   <section class="wfs"><h3>二、異常類別（可複選，必填）</h3><div class="wr"><div class="wv" style="grid-column:1/-1">${c2Picker(on2,roM)}<div class="small muted" style="margin-top:4px"><b>規格不符</b>可為數量／重量／配方。</div></div></div></section>
+   <section class="wfs"><h3>二、異常類別（可複選，必填）</h3><div class="wr"><div class="wv" style="grid-column:1/-1">${c2Picker(on2,roM1)}<div class="small muted" style="margin-top:4px"><b>規格不符</b>可為數量／重量／配方。</div></div></div></section>
    <section class="wfs" id="secB"><h3>三、異常描述與緊急處置</h3>
-     <div class="wr"><div class="wl req">異常描述</div><div class="wv"><div class="dph">${inp('desc','','ta',{big:true,ro:roM,ph:'例：外箱破損，內袋可見黑色異物約 0.5cm'})}
-       <div class="phx"><div class="small muted" style="margin-bottom:4px">異常照片（前 2 張＝Excel 圖片(1)(2)）</div><div class="photos" id="phbox"></div>${roM?'':`<div class="row" style="margin-top:6px"><button onclick="PT='ph';this.nextElementSibling.click()">＋ 加入照片</button><input type="file" id="phIn" accept="image/*" multiple hidden onchange="addPhotos(this)"><div class="pzone" tabindex="0" role="button" aria-label="貼上或拖曳照片" style="margin:0;flex:1;min-width:180px">📋 Ctrl+V 貼上照片（或拖進來）</div></div>`}</div></div></div></div>
-     <div class="wr"><div class="wl req">緊急處置</div><div class="wv">${chips('emer',OPT.emer,1,roM)}<input id="f_immediate" value="${esc(c.immediate)}" ${roM?'disabled':''} oninput="setF('immediate',this.value)" placeholder="其它說明" style="margin-top:6px"></div></div>
+     <div class="wr"><div class="wl req">異常描述</div><div class="wv"><div class="dph">${inp('desc','','ta',{big:true,ro:roM1,ph:'例：外箱破損，內袋可見黑色異物約 0.5cm'})}
+       <div class="phx"><div class="small muted" style="margin-bottom:4px">異常照片（前 2 張＝Excel 圖片(1)(2)）</div><div class="photos" id="phbox"></div>${roM1?'':`<div class="row" style="margin-top:6px"><button onclick="PT='ph';this.nextElementSibling.click()">＋ 加入照片</button><input type="file" id="phIn" accept="image/*" multiple hidden onchange="addPhotos(this)"><div class="pzone" tabindex="0" role="button" aria-label="貼上或拖曳照片" style="margin:0;flex:1;min-width:180px">📋 Ctrl+V 貼上照片（或拖進來）</div></div>`}</div></div></div></div>
+     <div class="wr"><div class="wl req">緊急處置</div><div class="wv">${chips('emer',OPT.emer,1,roM1)}<input id="f_immediate" value="${esc(c.immediate)}" ${roM1?'disabled':''} oninput="setF('immediate',this.value)" placeholder="其它說明" style="margin-top:6px"></div></div>
    </section>
    <section class="wfs" id="secC"><h3>四、原因分析與改善回復（權責單位／供應商）</h3>
      <div class="wr"><div class="wl">供應商回復${isIn?'<div class="small muted">廠內異常不用填</div>':''}</div><div class="wv">
@@ -1152,16 +1152,14 @@ function drawForm(){
      <div class="wr"><div class="wl">矯正／預防<br>再發措施</div><div class="wv">${inp('method','','ta',{ro:roF,ph:'處理辦法（Excel 的「處理辦法」欄）'})}
        <label class="f" style="margin-top:8px">處理照片（處理過程、改善後、矯正單…張數不限；處理辦法空白時會自動填「如附件」）</label><div class="photos" id="fxbox"></div>
        ${roF?'':`<div class="fxatt"><button type="button" class="att" onclick="PT='fix';this.nextElementSibling.click()">📎 附加照片</button><input type="file" id="fxIn" accept="image/*" multiple hidden onchange="addPhotos(this,'fix')"><span class="pzone fxz" data-t="fix" tabindex="0" role="button" aria-label="貼上或拖曳處理照片" style="margin:0;flex:1;min-width:180px">📋 點這裡後 Ctrl+V 貼上，或把照片拖進來</span></div>`}
-       </div></div>
-     <div class="sigrow"><div class="sigs">${sigSlot('resp')}${sigSlot('mgr')}</div></div>
+       <div class="sigs">${sigSlot('resp')}${sigSlot('mgr')}</div></div></div>
      <div class="wr"><div class="wl">附件<div class="small muted">PDF／圖片</div></div><div class="wv"><div id="attbox"></div>
        ${roF?'':`<div class="row" style="margin-top:6px"><button type="button" class="att" onclick="this.nextElementSibling.click()">📎 附加檔案（PDF／圖片）</button><input type="file" id="atIn" accept="application/pdf,image/*" multiple hidden onchange="addAtts(this)"><span class="small muted">供應商回覆單、電子簽核單等原始檔，留存在案件裡；簽名確認時也可以從附件框選簽名。</span></div>`}</div></div>
    </section>
    <section class="wfs qa" id="secQ"><h3>五、效果確認與結案（品研填寫）</h3>
      <div class="wr4"><div class="wl">確認結果</div><div class="wv">${chips('qaResult',OPT.qaResult,0,roQ)}</div><div class="wl">確認日期</div><div class="wv">${inp('qaDate','','date',{ro:roQ})}</div></div>
-     <div class="wr"><div class="wl">效果確認</div><div class="wv">${inp('verify','','ta',{ro:roQ})}</div></div>
-     <div class="sigrow"><div class="sigs">${sigSlot('rev')}${sigSlot('unit')}</div></div>
-     <div class="wr"><div class="wl">部門主管批示</div><div class="wv">${inp('mgrNote','','ta',{ro:roQ||sh,ph:sh?'目前共用版不開放填寫':''})}</div></div>
+     <div class="wr"><div class="wl">效果確認</div><div class="wv">${inp('verify','','ta',{ro:roQ})}<div class="sigs">${sigSlot('rev')}${sigSlot('unit')}</div></div></div>
+     <div class="wr"><div class="wl">部門主管批示</div><div class="wv">${inp('mgrNote','','ta',{ro:roQ||sh})}</div></div>
      <div class="small muted" style="padding:6px 10px">確認結果選「有效」並填確認日期＝<b>結案</b>（結案日期＝確認日期）；「無效」或「追蹤中」不算結案。</div>
    </section>
    <section class="wfs"><h3>系統欄位</h3>
@@ -1249,7 +1247,7 @@ function c2AddOther(){ const el=$('#c2Other'), v=el.value.replace(/[、,，;；]
 function c2Toggle(i){ const n=C2O[i]; if(!n) return; const sel=c2Tok(cur.cat2); setF('cat2',(sel.includes(n)?sel.filter(x=>x!==n):[...sel,n]).join('、'));
   c2Redraw(); }
 function setF(k,v){ cur[k]=v; if(k==='qaResult'||k==='qaDate'){ if(k==='qaResult'&&v==='有效'&&!cur.qaDate){ cur.qaDate=today(); const e=$('#f_qaDate'); if(e) e.value=cur.qaDate; } cur.closeDate=deriveClose(cur); if($('#pdays')) $('#pdays').innerHTML=daysTxt(cur); } if(k==='due') cur._autoDue=false; if(k==='no') cur._autoNo=!String(v).trim();
-  if((k==='date'||k==='closeDate')&&$('#pdays')) $('#pdays').innerHTML=daysTxt(cur);
+  if(k==='date'&&cur._isNew&&cur._autoNo&&v){ cur.no=genNo(v); const el=$('#f_no'); if(el) el.value=cur.no; } if((k==='date'||k==='closeDate')&&$('#pdays')) $('#pdays').innerHTML=daysTxt(cur);
   if(k==='date'&&cur._autoDue&&v){ cur.due=addDays(v,DUE_DAYS); const el=$('#f_due'); if(el) el.value=cur.due; } markDirty(true); }
 function markDirty(v){ if(v) dirty=true; const el=$('#dm'); if(el) el.innerHTML=dirty?'<span class="dirty">● 有尚未儲存的修改</span>':''; }
 /* t：'ph'＝異常圖片（Excel 圖片(1)(2)）；'fix'＝處理與結案照片 */
@@ -1270,7 +1268,7 @@ function rmPhoto(i,t){ const id=phArr(t).splice(i,1)[0]; cur._removed.push(id); 
 let PT='ph';
 document.addEventListener('pointerdown',e=>{ if(page!=='edit'||!cur||!e.target.closest) return; if(e.target.closest('#app')) PT=e.target.closest('#secC')?'fix':'ph'; },true);
 document.addEventListener('focusin',e=>{ if(page!=='edit'||!cur||!e.target.closest||!e.target.closest('#app')) return; PT=e.target.closest('#secC')?'fix':'ph'; });
-document.addEventListener('paste',e=>{ if(page!=='edit'||!cur) return; const dt=e.clipboardData; if(!dt) return;
+document.addEventListener('paste',e=>{ if(page!=='edit'||!cur) return; if(!String(cur.cat1||'').trim()&&canEditMain(cur)) return; const dt=e.clipboardData; if(!dt) return;
   const imgs=[...dt.items].filter(it=>it.kind==='file'&&/^image\//.test(it.type)).map(it=>it.getAsFile()).filter(Boolean); if(!imgs.length) return;
   const z=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.pzone');
   const t=e.target, inText=t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&!/^(file|checkbox|radio|button)$/.test(t.type)));
@@ -1300,7 +1298,7 @@ function showMissing(m){ document.querySelectorAll('.miss').forEach(x=>x.classLi
   const first=m.map(([,sel])=>$(sel)).find(Boolean); if(!first) return;
   first.scrollIntoView({behavior:'smooth',block:'center'}); if(/^(INPUT|TEXTAREA)$/.test(first.tagName)) setTimeout(()=>first.focus({preventScroll:true}),350); }
 async function saveForm(){
-  const c=cur; if(c._isNew&&(c._autoNo||!String(c.no||'').trim())) c.no=genNo(); ['no','item','desc','station','vendor','lot','finder'].forEach(k=>c[k]=String(c[k]||'').trim()); c.no=c.no.slice(0,30); c.station=stJoin(stTok(c.station));
+  const c=cur; if(c._isNew&&(c._autoNo||!String(c.no||'').trim())) c.no=genNo(c.date); ['no','item','desc','station','vendor','lot','finder'].forEach(k=>c[k]=String(c[k]||'').trim()); c.no=c.no.slice(0,30); c.station=stJoin(stTok(c.station));
   if(c.no&&C.some(x=>x.id!==c.id&&String(x.no)===c.no)){ await say(`案件編號「${c.no}」已經有別的案件在用了（也可能在「最近刪除」裡），請換一個，或留空白自動產生。`); return; }
   /* 一、二、三段都必填：新案件沒填完不能存；舊案件（以前匯入的）提醒後可以先存 */
   if(canEditMain(c)){ const miss=reqMissing(c);
@@ -1366,7 +1364,7 @@ function listGuide(){ return guideBox('list','異常案件清單使用說明',
     `<p>電腦版表格最左邊、手機版卡片左上角有<b>勾選框</b>，勾起來可以匯出；點勾選框不會打開編輯。</p><p>電腦看到的是表格，表頭跟 Excel 同一個順序，最後多了「預計完成日期」和「狀態」；欄寬固定，一般螢幕一頁就看得完。每一列看最右邊的<b>狀態</b>標籤：<span class="st over">逾期未結</span>、<span class="st soon">即將到期</span>…。手機會自動改成卡片，左邊的色條代表一樣的意思。</p>`)); }
 function formGuide(){ return guideBox('form','新增／編輯案件使用說明',
   gS(1,'必填：一、二、三段',`${gIn('責任歸屬 *')}${gIn('異常品名 *')}</div><div class="gx-row">${gIn('異常類別 *')}${gIn('異常描述 *')}${gIn('緊急處置 *')}`,
-    `<p><b>一、異常基本資料、二、異常類別、三、異常描述與緊急處置都必填</b>（標 <b style="color:#b42318">*</b> 的格子；<b>批號、有效日期</b>沒有的話可以不填），沒填完新案件不能存：會先列出還缺哪幾格，按「知道了」後<b>自動捲到第一個沒填的地方</b>，沒填的格子都會<b>框紅色</b>，填了紅框就消失。以前匯入的舊案件會提醒，但可以先存、之後再補。第四、五段可以之後再填。</p><p><b>責任歸屬</b>勾「<b>廠內異常</b>」：點工作站，<b>供應商、供應商回復鎖住不用填</b>；勾「<b>供應商</b>」：填供應商，<b>工作站鎖住不用填</b>。改勾的時候，不用填的那一格會自動清空。</p><p><b>案件編號</b>（表單右上角）：新增時會<b>自動帶出</b>，規則是<b>今天的日期 YYYYMMDD＋三碼流水號</b>（跟開立日期無關），例如 2026/12/9 第 1 件是 20261209001、第 2 件 20261209002…，<b>依序往下排、不會重複</b>（最近刪除裡的也算）。也可以自己改，但不能跟別的案件重複；清空就會自動重新帶入。以前匯入的編號不會改。</p>`)+
+    `<p><b>先勾「責任歸屬」</b>（廠內異常或供應商），一～三段的其他欄位才會打開（還沒勾時是灰的，貼照片也不會收）。</p><p><b>一、異常基本資料、二、異常類別、三、異常描述與緊急處置都必填</b>（標 <b style="color:#b42318">*</b> 的格子；<b>批號、有效日期</b>沒有的話可以不填），沒填完新案件不能存：會先列出還缺哪幾格，按「知道了」後<b>自動捲到第一個沒填的地方</b>，沒填的格子都會<b>框紅色</b>，填了紅框就消失。以前匯入的舊案件會提醒，但可以先存、之後再補。第四、五段可以之後再填。</p><p><b>責任歸屬</b>勾「<b>廠內異常</b>」：點工作站，<b>供應商、供應商回復鎖住不用填</b>；勾「<b>供應商</b>」：填供應商，<b>工作站鎖住不用填</b>。改勾的時候，不用填的那一格會自動清空。</p><p><b>案件編號</b>（表單右上角）：新增時會<b>自動帶出</b>，規則是<b>開立日期 YYYYMMDD＋三碼流水號</b>，例如開立日期 2026/12/9 的第 1 件是 20261209001、第 2 件 20261209002…，<b>依序往下排、不會重複</b>（最近刪除裡的也算）；改開立日期，編號會跟著換。也可以自己改，但不能跟別的案件重複；清空就會自動重新帶入。以前匯入的編號不會改。</p>`)+
   gS(2,'跟紙本「異常矯正與處理記錄表」一樣',`${gBtn('一')}<span class="small">基本資料</span>${gBtn('二')}<span class="small">異常類別</span>${gBtn('三')}<span class="small">描述與緊急處置</span></div><div class="gx-row">${gBtn('四')}<span class="small">原因分析與改善</span>${gBtn('五')}<span class="small">效果確認（品研）</span>`,
     `<p>表單照紙本的五段排：一、異常基本資料；二、異常類別；三、異常描述與緊急處置；四、原因分析與改善回復；五、效果確認與結案。</p><p>跟清單、Excel 的對應：<b>責任歸屬＝分類一</b>、<b>異常類別＝分類二</b>、異常品名＝產品品項、開立日期＝發現日期、權責單位＝工作站（廠內）、供應商＝廠商、<b>矯正／預防再發措施＝處理辦法</b>、確認日期（有效）＝結案日期。清單和匯出 Excel 還是原本的 15 欄。</p><p>以前的舊欄位（矯正措施、預防措施、改善進度…）有資料的話，會唯讀顯示在「其他（舊欄位）」，不會不見。</p>`)+
   gS(3,'用點的，以快為主',`${gBtn('☑ 供應商')}${gIn('☐ 廠內異常')}</div><div class="gx-row">${gBtn('☑ 隔離')}${gBtn('☑ 退貨')}${gIn('☐ 報廢')}`,
@@ -1376,15 +1374,15 @@ function formGuide(){ return guideBox('form','新增／編輯案件使用說明'
   gS(5,'處理照片、附件（PDF 也可以）',`<span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加照片</span><span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加檔案（PDF／圖片）</span>`,
     `<p>第四段「矯正／預防再發措施」下面按 <b>📎 附加照片</b>，附處理過程、改善後的照片，張數不限；處理辦法空白時會自動填「如附件」。</p><p>供應商回覆單、簽核過的 PDF，用 <b>📎 附加檔案（PDF／圖片）</b>附在這件案件裡（每個檔案 20 MB 以內），<b>原始檔留在案件上</b>，對方不能說沒有；點檔名可以看、可以下載。匯出 PDF、Word 時，處理照片和附件（PDF 每一頁）會放在最後面的「附件」頁。</p>`)+
   gS(6,'✍ 簽名確認',`<span class="small">負責人員：</span>${gBtn('✍ 簽名確認')}</div><div class="gx-row"><span class="small">負責人員：<b>王小明</b> <b style="color:#167a3e">✅ 已簽名確認</b> 🕒 2026/12/9 14:05</span>`,
-    `<p>負責人員、部門主管（第四段）、複查人員、單位主管（第五段）都是按每一段<b>右下角</b>的「<b>✍ 簽名確認</b>」簽名：會記下名字、<b>日期時間</b>${MODE==='shared'?'和你登入的帳號（名字＝你綁定的名字）':''}，也可以放<b>電子簽名圖</b>（上傳圖片或 <b>PDF</b> 框出簽名的位置，或從附件框選；原檔會留著當證明）。案件要先儲存才能簽，簽的是<b>已儲存的內容</b>。</p>
-    <p><b>簽名後會鎖定</b>：負責人員簽了，第四段只有他能改；部門主管只能簽名、不能改，要等負責人員簽完才能簽。<b>複查人員</b>先簽，第五段只有他能改；<b>單位主管</b>只能簽名、不能改，要等複查人員簽完才能簽。${MODE==='shared'?'<b>部門主管批示</b>目前共用版不開放填寫。':''}</p>
+    `<p>負責人員、部門主管（第四段）、複查人員、單位主管（第五段）都是按格子<b>右下角</b>（第四段在「矯正／預防再發措施」格子裡、第五段在「效果確認」格子裡，跟 Word 一樣）的「<b>✍ 簽名確認</b>」簽名：會記下名字、<b>日期時間</b>${MODE==='shared'?'和你登入的帳號（名字＝你綁定的名字）':''}，也可以放<b>電子簽名圖</b>（上傳圖片或 <b>PDF</b> 框出簽名的位置，或從附件框選；原檔會留著當證明）。案件要先儲存才能簽，簽的是<b>已儲存的內容</b>。</p>
+    <p><b>簽名後會鎖定</b>：負責人員簽了，第四段只有他能改；部門主管只能簽名、不能改，要等負責人員簽完才能簽。<b>複查人員</b>先簽，第五段只有他能改；<b>單位主管</b>只能簽名、不能改，要等複查人員簽完才能簽。${MODE==='shared'?'<b>部門主管批示</b>目前鎖住，不能填寫。':''}</p>
     <p><b>撤回簽名</b>：${MODE==='shared'?'只有簽名的人自己（同一個登入帳號）能撤回':'按「撤回簽名」'}；部門主管（或單位主管）已經簽了，要先請他撤回，負責人員（或複查人員）才能撤回。以前的資料只有名字的，會顯示「舊資料（尚未簽名確認）」。${MODE==='shared'?'':'<b>本機版沒有登入，無法確認簽名者身分</b>。'}</p>`)+
   gS(7,'第五段：確認結果＝結案',`${gBtn('☑ 有效')}${gIn('確認日期')}<span class="small">→</span>${gBadge('已結案','done')}`,
     `<p>確認結果選<b>「有效」並填確認日期</b>，這件就是<b>已結案</b>（結案日期＝確認日期，選有效時會自動帶今天）；「無效」「追蹤中」不算結案。</p><p><b>預計完成日期</b>（系統欄位）預設開立日期＋15 天，到期前 3 天變「即將到期」，過了沒結案變「逾期未結」。<b>處理天數</b>自動算<b>工作天</b>（隔天起算、只算週一～週五、不算公司休假日）。</p>`)+
   gS(8,'匯出 PDF、Word、通知',`${gIn('⬇ PDF')}${gIn('⬇ Word')}${gIn('✉ 通知')}`,
     `<p>已存過的案件，上方有 <b>⬇ PDF</b>、<b>⬇ Word</b>：照「異常矯正與處理記錄表」的格式產生，含照片、勾選、簽名（名字、簽名圖、日期時間）；異常環節、異常類別、供應商回復、原因分析的 ☐ 選項跟紙本一樣<b>上下對齊排成兩欄</b>，括號說明不省略，最下面有文件編號、版次、頁次（位置在「設定與資料 → 📄 表單頁尾」設定）。匯出的是<b>上次儲存</b>的內容。第一次產生 PDF 需要網路下載工具。</p><p><b>✉ 通知</b>會用你電腦的 Email 程式開一封寫好的信，收件人從人員設定的 Email 勾選，確認後自己按寄出。</p>`)+
   gS(9,'誰可以改',`<span class="small">🔒 一～三段：開立的人</span></div><div class="gx-row"><span class="small">🔒 四：負責人員簽名後</span></div><div class="gx-row"><span class="small">🔒 五：品研人員／複查人員簽名後</span>`,
-    `<p><b>claude.ai 共用版</b>：登入的人都能開立案件。<b>一～三段</b>只有開立的人（和管理者、被授權人）能改；<b>第四段</b>簽名前登入的人都能填，負責人員簽名確認後只有他能改；<b>第五段</b>簽名前只有品研人員（和管理者、被授權人）能填，複查人員簽名確認後只有他能改；<b>部門主管批示</b>目前不開放填寫。不能改的格子是灰的。</p><p><b>網址版（本機）</b>沒有登入，坐在這台電腦前的人都能改；只有「簽名確認」後那一段會鎖住，撤回簽名才能再改。</p>`)+
+    `<p><b>claude.ai 共用版</b>：登入的人都能開立案件。<b>一～三段</b>只有開立的人（和管理者、被授權人）能改；<b>第四段</b>簽名前登入的人都能填，負責人員簽名確認後只有他能改；<b>第五段</b>簽名前只有品研人員（和管理者、被授權人）能填，複查人員簽名確認後只有他能改；<b>部門主管批示</b>目前鎖住，不能填寫。不能改的格子是灰的。</p><p><b>網址版（本機）</b>沒有登入，坐在這台電腦前的人都能改；只有「簽名確認」後那一段會鎖住，撤回簽名才能再改。</p>`)+
   gS(10,'儲存',`${gBtn('儲存')}${gIn('取消')}<span class="dirty small">● 有尚未儲存的修改</span>`,
     `<p>儲存按鈕固定在畫面最下面。改了還沒存會顯示「● 有尚未儲存的修改」，離開前系統會先問你。儲存後回到清單（從統計分析點進來的就回到統計分析）。編輯舊案件時，上方有「刪除」。</p>`)); }
 function peopleGuide(){ return guideBox('people','人員設定使用說明',
