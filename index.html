@@ -626,7 +626,7 @@ function shCfg(){ const m=SH.cfgMain; SH.ownerUid=m&&typeof m.ownerUid==='string
   let best=ownS?{s:ownS,at:String(m._at||'')}:null;
   for(const u in SH.cfgW){ const d=SH.cfgW[u]; if(SH.auth.has(u)&&d&&d.s&&typeof d.s==='object'&&(!best||String(d._at||'')>best.at)) best={s:d.s,at:String(d._at||'')}; }
   let s; try{ s=fixS(Object.assign(defaultS(),clone(best?best.s:{}))); }catch(e){ s=fixS(defaultS()); }
-  if(ownS&&best&&best.s!==ownS){ const op=peopleList(ownS.people||[]); s.people=s.people.map(p=>{ const o=op.find(x=>x.id===p.id); if(o&&(o.uid===SH.ownerUid||o.role==='被授權人')) return o; return p.role==='被授權人'?{...p,role:'其他'}:p; }); }
+  if(ownS&&best&&best.s!==ownS){ const op=peopleList(ownS.people||[]); s.people=s.people.map(p=>{ const o=op.find(x=>x.id===p.id); if(o&&(o.uid===SH.ownerUid||o.role==='被授權人')) return o; return p.role==='被授權人'?{...p,role:o&&o.role!=='被授權人'?o.role:'其他'}:p; }); }
   S=s; SH.sentS=sj(S); }
 /* 把每個人寫的內容組成清單用的案件 */
 function shMerge(){ const byCase={};
