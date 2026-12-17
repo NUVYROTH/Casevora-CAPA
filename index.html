@@ -1368,7 +1368,7 @@ const gS=(n,t,demo,txt)=>`<div class="mg-step"><div class="gx"><div class="gx-c"
 function statsGuide(){ const k=(n,l,c)=>`<span class="gx-k ${c||''}">${n}<small>${l}</small></span>`, bar=(l,w,hl)=>`<div class="gbr"><span>${l}</span><i style="width:${w}%"></i>${hl?gN(hl):''}</div>`;
   return guideBox('stats','統計分析使用說明',
     gS(1,'選期間',`${gN(1)}<span class="gx-seg"><i>年度</i><i>每季</i><i class="on">每月</i></span></div><div class="gx-row">${gN(2)}<span class="gx-b">◀</span><span class="gx-in">2026 年 ▾</span><span class="gx-in">11 月 ▾</span><span class="gx-b">▶</span>`,
-      `<p>先選「年度／每季／每月」${gN(1)}，再選年份、月份或第幾季${gN(2)}；◀ ▶ 可以直接跳上一期、下一期。左邊「統計報表」的數字、明細和排行都會跟著換。</p>`)+
+      `<p>先選「年度／每季／每月」${gN(1)}，再選年份、月份或第幾季${gN(2)}；◀ ▶ 可以直接跳上一期、下一期。左邊「統計報表」的數字、明細和排行都會跟著換。</p><p><b>合併的案件</b>（案件編號打好幾筆，用「、」分開）<b>一筆算一次</b>：打 3 筆就算 3 件，排行、圖表、結案率、Word 報表都一樣；點開的案件清單同一件只列一次。</p>`)+
     gS(2,'看四個數字、點開案件',`${k(12,'新增')}${k(5,'已結案','ok')}${k(5,'尚未結案','b')}${gN(1)}${k(2,'逾期未結','rd')}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b42318;background:#fff"><b style="color:#b42318">48</b> 跨月逾期</span><span class="gin" style="border:2px dashed #c9bda6;background:#fff"><b style="color:#c9bda6">1</b> 刪除件數</span></div><div class="gx-row"><span class="small"><b>⏱ 結案率</b> 20%　<b>平均</b> 5 天</span>`,
       `<p><b>最上面四格是現在的總覽</b>（不跟著期間變）：本月新增（附上月件數）、未結案（其中逾期幾件，點了會到清單看全部年度的未結案）、今年結案率、今年最多的異常原因。</p><p>左邊「統計報表」的四個大數字：新增 ＝ 已結案 ＋ 尚未結案 ＋ 逾期未結，都是看本期新增的案件「到今天」的狀態。下面兩個虛線框跟衛生追蹤一樣：<b>跨月逾期</b>（比本期早發現、到今天還沒結又逾期的，不含在四個數字裡）和<b>刪除件數</b>。再往下「<b>⏱ 結案率與處理天數</b>」表比較本期和上期的結案率、平均處理天數（<b>工作天</b>，不算六日和公司休假日），另有各工作站、各異常原因的平均處理天數。</p><p>點任一格${gN(1)}，下面會列出是哪幾件；再點案件就能直接打開編輯。</p>`)+
     gS(3,'逾期明細、各分類排行',`<div style="flex:1">${bar('包裝組',80,1)}${bar('打漿組',45)}${bar('生產課',25)}</div><span class="small" style="color:#b42318;font-weight:700">逾期 2</span></div><div class="gx-row"><span class="small">逾期未結明細・<b>跨月逾期明細</b></span>`,
@@ -1402,7 +1402,7 @@ function listGuide(){ return guideBox('list','異常案件清單使用說明',
     `<p>電腦版表格最左邊、手機版卡片左上角有<b>勾選框</b>，勾起來可以匯出；點勾選框不會打開編輯。</p><p>電腦看到的是表格，表頭跟 Excel 同一個順序，最後多了「預計完成日期」和「狀態」；欄寬固定，一般螢幕一頁就看得完。每一列看最右邊的<b>狀態</b>標籤：<span class="st over">逾期未結</span>、<span class="st soon">即將到期</span>…。手機會自動改成卡片，左邊的色條代表一樣的意思。</p>`)); }
 function formGuide(){ return guideBox('form','新增／編輯案件使用說明',
   gS(1,'必填：一、二、三段',`${gIn('責任歸屬 *')}${gIn('異常品名 *')}</div><div class="gx-row">${gIn('異常類別 *')}${gIn('異常描述 *')}${gIn('緊急處置 *')}`,
-    `<p><b>先勾「責任歸屬」</b>（廠內異常或供應商），一～三段的其他欄位才會打開（還沒勾時是灰的，貼照片也不會收）。<b>開立日期</b>不用等，一開始就可以改（案件編號會跟著開立日期換）。${MODE==='shared'?'<b>開立人員</b>新案件會自動帶你的名字；<b>只有管理者、被授權人可以修改</b>（新案件、舊案件都可以，例如幫同事代開、補填匯入時空白的）。':''}</p><p><b>一、異常基本資料、二、異常類別、三、異常描述與緊急處置都必填</b>（標 <b style="color:#b42318">*</b> 的格子；<b>批號、有效日期</b>沒有的話可以不填），沒填完新案件不能存：會先列出還缺哪幾格，按「知道了」後<b>自動捲到第一個沒填的地方</b>，沒填的格子都會<b>框紅色</b>，填了紅框就消失。以前匯入的舊案件會提醒，但可以先存、之後再補。<b>有效日期</b>可以不只一筆：按「＋ 再加一個有效日期」，不要的按 ✕。很多筆合在一起的案件編號、批號，清單裡會一筆一行顯示（超過 3 筆收起來，點「…還有 N 筆」展開）。第四、五段可以之後再填，但<b>有寫「原因說明」就要勾「人、機、料、法、環」</b>，<b>有寫「效果確認」就要勾「確認結果」</b>（沒勾會框紅色提醒）。</p><p><b>責任歸屬</b>勾「<b>廠內異常</b>」：點工作站，<b>供應商、供應商回復鎖住不用填</b>；勾「<b>供應商</b>」：填供應商；<b>工作站不鎖</b>，可以點在哪裡發現的（選填，<b>可以選兩個以上</b>）。第四段的<b>供應商回復</b>只有勾「供應商」才能勾選、填寫，其他情況都鎖住（變灰）。從供應商改勾廠內異常時，供應商、供應商回復會自動清空；改勾供應商時，已選的工作站會留著。</p><p><b>案件編號</b>（表單右上角）：新增時會<b>自動帶出</b>，規則是<b>開立日期 YYYYMMDD＋三碼流水號</b>，例如開立日期 2026/12/9 的第 1 件是 20261209001、第 2 件 20261209002…，<b>依序往下排、不會重複</b>（最近刪除裡的也算）；改開立日期，編號會跟著換。也可以自己改，但不能跟別的案件重複；清空就會自動重新帶入。以前匯入的編號不會改。</p>`)+
+    `<p><b>先勾「責任歸屬」</b>（廠內異常或供應商），一～三段的其他欄位才會打開（還沒勾時是灰的，貼照片也不會收）。<b>開立日期</b>不用等，一開始就可以改（案件編號會跟著開立日期換）。${MODE==='shared'?'<b>開立人員</b>新案件會自動帶你的名字；<b>只有管理者、被授權人可以修改</b>（新案件、舊案件都可以，例如幫同事代開、補填匯入時空白的）。':''}</p><p><b>一、異常基本資料、二、異常類別、三、異常描述與緊急處置都必填</b>（標 <b style="color:#b42318">*</b> 的格子；<b>批號、有效日期</b>沒有的話可以不填），沒填完新案件不能存：會先列出還缺哪幾格，按「知道了」後<b>自動捲到第一個沒填的地方</b>，沒填的格子都會<b>框紅色</b>，填了紅框就消失。以前匯入的舊案件會提醒，但可以先存、之後再補。<b>有效日期</b>可以不只一筆：按「＋ 再加一個有效日期」，不要的按 ✕。很多筆合在一起的案件編號、批號，清單裡會一筆一行顯示（超過 3 筆收起來，點「…還有 N 筆」展開）。<b>統計時一筆算一次</b>：案件編號打 3 筆，統計就算 3 件。第四、五段可以之後再填，但<b>有寫「原因說明」就要勾「人、機、料、法、環」</b>，<b>有寫「效果確認」就要勾「確認結果」</b>（沒勾會框紅色提醒）。</p><p><b>責任歸屬</b>勾「<b>廠內異常</b>」：點工作站，<b>供應商、供應商回復鎖住不用填</b>；勾「<b>供應商</b>」：填供應商；<b>工作站不鎖</b>，可以點在哪裡發現的（選填，<b>可以選兩個以上</b>）。第四段的<b>供應商回復</b>只有勾「供應商」才能勾選、填寫，其他情況都鎖住（變灰）。從供應商改勾廠內異常時，供應商、供應商回復會自動清空；改勾供應商時，已選的工作站會留著。</p><p><b>案件編號</b>（表單右上角）：新增時會<b>自動帶出</b>，規則是<b>開立日期 YYYYMMDD＋三碼流水號</b>，例如開立日期 2026/12/9 的第 1 件是 20261209001、第 2 件 20261209002…，<b>依序往下排、不會重複</b>（最近刪除裡的也算）；改開立日期，編號會跟著換。也可以自己改，但不能跟別的案件重複；清空就會自動重新帶入。以前匯入的編號不會改。</p>`)+
   gS(2,'跟紙本「異常矯正與處理記錄表」一樣',`${gBtn('一')}<span class="small">基本資料</span>${gBtn('二')}<span class="small">異常類別</span>${gBtn('三')}<span class="small">描述與緊急處置</span></div><div class="gx-row">${gBtn('四')}<span class="small">原因分析與改善</span>${gBtn('五')}<span class="small">效果確認（品研）</span>`,
     `<p>表單照紙本的五段排：一、異常基本資料；二、異常類別；三、異常描述與緊急處置；四、原因分析與改善回復；五、效果確認與結案。</p><p>跟清單、Excel 的對應：<b>責任歸屬＝分類一</b>、<b>異常類別＝分類二</b>、異常品名＝產品品項、開立日期＝發現日期、權責單位＝工作站（廠內）、供應商＝廠商、<b>矯正／預防再發措施＝處理辦法</b>、部門主管批示＋結案日期＝結案日期（2026/12/17 以前的舊案件是確認「有效」＋確認日期；清單、統計、匯出 Excel 的「結案日期」都照這個：舊案件＝確認日期、新案件＝結案日期）。清單和匯出 Excel 還是原本的 15 欄。</p><p>以前的舊欄位（矯正措施、預防措施、改善進度…）有資料的話，會唯讀顯示在「其他（舊欄位）」，不會不見。</p>`)+
   gS(3,'用點的，以快為主',`${gBtn('☑ 供應商')}${gIn('☐ 廠內異常')}</div><div class="gx-row">${gBtn('☑ 隔離')}${gBtn('☑ 退貨')}${gIn('☐ 報廢')}`,
@@ -1473,7 +1473,11 @@ function pShift(v,y,a,k){ if(v==='month'){ const t=y*12+a-1+k; return {y:Math.fl
 /* 上期：本期還沒過完時，上期只算到「同一天」（例：11/1～11/19 比 10/1～10/19），才不會拿半個月比整個月 */
 function prevRange(v,y,a){ const rg=pRange(v,y,a), pv=pShift(v,y,a,-1), pr=pRange(v,pv.y,pv.a), t=today();
   if(t>=rg.start&&t<rg.end){ const e=addDays(pr.start,daysBetween(rg.start,t)); if(e<pr.end){ pr.end=e; pr.same=true; } } return pr; }
-function stCompute(rg){ const a=live(), inP=d=>d&&d>=rg.start&&d<=rg.end, cases=a.filter(c=>inP(c.date));
+/* 合併的案件（案件編號用「、」放好幾筆）：統計時一筆算一次（擁有者 2026-12-17：打 3 筆就算 3 次） */
+const nOf=c=>Math.max(1,String(c.no||'').split(/[、,，;；\s]+/).filter(Boolean).length);
+const liveW=()=>live().flatMap(c=>{ const n=nOf(c); return n>1?Array(n).fill(c):[c]; });
+const uniqC=L=>[...new Set(L)];
+function stCompute(rg){ const a=liveW(), inP=d=>d&&d>=rg.start&&d<=rg.end, cases=a.filter(c=>inP(c.date));
   const done=cases.filter(c=>statusOf(c)==='done'), over=cases.filter(c=>statusOf(c)==='over'), open=cases.filter(c=>{ const s=statusOf(c); return s!=='done'&&s!=='over'; });
   const ds=done.map(procDays).filter(d=>d!=null&&d>=0), avg=ds.length?Math.round(ds.reduce((a,b)=>a+b,0)/ds.length*10)/10:null;
   return {cases,done,open,over,avg,maxD:ds.length?Math.max(...ds):null,nDays:ds.length}; }
@@ -1500,12 +1504,12 @@ function stData(){ stInit(); const rg=pRange(stV,stY,stA()), pr=prevRange(stV,st
   const yStatus=['open','track','soon','over','done'].map(k=>({k,n:ST[k][0],v:yC.cases.filter(c=>statusOf(c)===k).length}));
   const ySide=f=>{ const pm=new Map(countBy(yP.cases,f)); return countBy(yC.cases,f).map(([k,v])=>({k,v,pv:pm.get(k)||0})); };
   const t=today(), months=[...Array(12)].map((_,i)=>{ const pre=`${stY}-${p2(i+1)}`, fut=pre>t.slice(0,7);
-    return {m:i+1,fut,nw:fut?null:live().filter(c=>(c.date||'').startsWith(pre)).length,cl:fut?null:live().filter(c=>(c.closeDate||'').startsWith(pre)).length}; });
-  const topSeries=f=>{ const yr=live().filter(c=>(c.date||'').startsWith(stY+'-')); return countBy(yr,f).filter(([k])=>k).slice(0,5).map(([k],i)=>({name:k,color:LCOL[i],vals:months.map(m=>m.fut?null:yr.filter(c=>valsOf(c,f).includes(k)&&(c.date||'').slice(5,7)===p2(m.m)).length)})); };
+    return {m:i+1,fut,nw:fut?null:liveW().filter(c=>(c.date||'').startsWith(pre)).length,cl:fut?null:liveW().filter(c=>(c.closeDate||'').startsWith(pre)).length}; });
+  const topSeries=f=>{ const yr=liveW().filter(c=>(c.date||'').startsWith(stY+'-')); return countBy(yr,f).filter(([k])=>k).slice(0,5).map(([k],i)=>({name:k,color:LCOL[i],vals:months.map(m=>m.fut?null:yr.filter(c=>valsOf(c,f).includes(k)&&(c.date||'').slice(5,7)===p2(m.m)).length)})); };
   const overList=cur.over.slice().sort((a,b)=>dueOf(a).localeCompare(dueOf(b)));
   /* 跨月逾期：比本期早發現、到今天還沒結案而且已經逾期（不含在上面四個數字裡） */
-  const crossList=live().filter(c=>c.date&&c.date<rg.start&&statusOf(c)==='over').sort((a,b)=>dueOf(a).localeCompare(dueOf(b)));
-  const delN=C.filter(c=>c.deleted&&c.date>=rg.start&&c.date<=rg.end).length;
+  const crossList=liveW().filter(c=>c.date&&c.date<rg.start&&statusOf(c)==='over').sort((a,b)=>dueOf(a).localeCompare(dueOf(b)));
+  const delN=C.filter(c=>c.deleted&&c.date>=rg.start&&c.date<=rg.end).reduce((t,c)=>t+nOf(c),0);
   /* 各工作站／各異常原因的平均處理天數（本期新增、已結案） */
   const daysBy=f=>{ const m=new Map(); cur.done.forEach(c=>{ const d=procDays(c); if(d==null||d<0) return; valsOf(c,f).forEach(k=>{ const a=m.get(k)||[]; a.push(d); m.set(k,a); }); });
     return [...m].map(([k,a])=>({k:k||'（未填）',n:a.length,avg:Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10,max:Math.max(...a)})).sort((x,y)=>y.avg-x.avg||y.n-x.n); };
@@ -1535,7 +1539,7 @@ async function dlChart(btn){ const fig=btn.closest('figure'), msg=btn.nextElemen
   btn.disabled=false; setTimeout(()=>{ msg.textContent=''; },3000); }
 function stName(){ return stV==='month'?'月報':stV==='quarter'?'季報':'年報'; }
 /* 上方四格：跟衛生追蹤一樣看「現在」 */
-function statKpis(){ const a=live(), t=today(), thisM=t.slice(0,7), [yy,mm]=thisM.split('-').map(Number), lm=mm===1?`${yy-1}-12`:`${yy}-${p2(mm-1)}`;
+function statKpis(){ const a=liveW(), t=today(), thisM=t.slice(0,7), [yy,mm]=thisM.split('-').map(Number), lm=mm===1?`${yy-1}-12`:`${yy}-${p2(mm-1)}`;
   const nM=a.filter(c=>(c.date||'').startsWith(thisM)).length, nLM=a.filter(c=>(c.date||'').startsWith(lm)).length;
   const nd=a.filter(c=>statusOf(c)!=='done'), ov=nd.filter(c=>statusOf(c)==='over').length;
   const Y=a.filter(c=>(c.date||'').startsWith(String(yy)+'-')), yd=Y.filter(c=>statusOf(c)==='done').length, rate=Y.length?Math.round(yd/Y.length*100):null;
@@ -1548,7 +1552,7 @@ function statKpis(){ const a=live(), t=today(), thisM=t.slice(0,7), [yy,mm]=this
   </div>`; }
 let stPick='';
 function stPickSet(k){ stPick=stPick===k?'':k; renderStats(); const el=$('#stList'); if(el) el.scrollIntoView({behavior:'smooth',block:'nearest'}); }
-function caseMini(list,extra){ return list.length?`<div class="tw" style="display:block"><table class="mini"><thead><tr><th class="ns">案件編號</th><th class="ns">發現日期</th><th class="ns">產品品項</th><th class="ns">廠商</th><th class="ns">預計完成</th><th class="ns">狀態</th>${extra?`<th class="ns">${extra[0]}</th>`:''}</tr></thead><tbody>${list.map(c=>`<tr onclick="openForm('${c.id}')"><td class="nw">${esc(c.no)}</td><td class="nw">${fmtD(c.date)}</td><td>${esc(c.item)}</td><td>${esc(c.vendor)}</td><td class="nw">${fmtD(dueOf(c))}</td><td>${stBadge(c)}</td>${extra?`<td class="nw">${extra[1](c)}</td>`:''}</tr>`).join('')}</tbody></table></div>`:'<div class="small muted">沒有案件。</div>'; }
+function caseMini(list,extra){ list=uniqC(list); return list.length?`<div class="tw" style="display:block"><table class="mini"><thead><tr><th class="ns">案件編號</th><th class="ns">發現日期</th><th class="ns">產品品項</th><th class="ns">廠商</th><th class="ns">預計完成</th><th class="ns">狀態</th>${extra?`<th class="ns">${extra[0]}</th>`:''}</tr></thead><tbody>${list.map(c=>`<tr onclick="openForm('${c.id}')"><td class="nw">${multiCell(c.no)}</td><td class="nw">${fmtD(c.date)}</td><td>${esc(c.item)}</td><td>${esc(c.vendor)}</td><td class="nw">${fmtD(dueOf(c))}</td><td>${stBadge(c)}</td>${extra?`<td class="nw">${extra[1](c)}</td>`:''}</tr>`).join('')}</tbody></table></div>`:'<div class="small muted">沒有案件。</div>'; }
 function renderStats(){ if(!canPage('stats')){ page='list'; return renderList(); } page='stats'; nav(); stInit(); const D=stData(), {rg,pr,cur,prv,tot}=D; STB=[];
   const ys=[...new Set([...yearsOf().map(Number),stY])].sort((a,b)=>b-a), pn=stV==='month'?'上月':stV==='quarter'?'上季':'去年';
   const vt=(k,n)=>`<button class="${stV===k?'on':''}" onclick="setStat('v','${k}')">${n}</button>`;
