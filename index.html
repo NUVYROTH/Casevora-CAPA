@@ -955,7 +955,7 @@ function drawList(){
   const anyF=F.q||F.year!==curYear()||F.month||F.station||F.vendor||F.cat1||F.cat2||F.status!=='notdone';
   const oy=F.year; let other=0; if(oy){ F.year=''; other=filtered().length-rows.length; F.year=oy; }
   el.innerHTML=`${other>0?`<div class="yearnote">⚠ 其他年份還有 <b>${other}</b> 件符合目前條件的案件${F.status==='notdone'||F.status==='over'?'（可能有去年還沒結案的）':''}。<a href="#" onclick="F.year='';renderList();return false">看全部年度</a></div>`:''}<div class="row small muted" style="margin-bottom:6px"><span>符合 <b>${rows.length}</b> 件</span><span class="sp"></span><span class="row" style="gap:6px"><label for="srtSel">排序：</label>${sortSel()}${F.sort==='urgent'?`<span>（<span class="st over">逾期未結</span> → <span class="st soon">即將到期</span> → 其他）</span>`:''}</span>${anyF?'・<a href="#" onclick="clearF();return false">清除篩選</a>':''}</div>
-   ${SEL.size?`<div class="selbar">☑ 已勾選 <b>${SEL.size}</b> 件<span class="sp"></span><button class="pri sm" onclick="expSelected()" ${canExport()?'':'hidden'}>📤 匯出勾選的 ${SEL.size} 件</button><button class="sm" onclick="SEL=new Set();drawList()">取消勾選</button></div>`:''}
+   ${SEL.size?`<div class="selbar">☑ 已勾選 <b>${SEL.size}</b> 件<span class="sp"></span><button class="pri sm" onclick="expSelected()" ${canExport()?'':'hidden'}>📤 匯出勾選的 ${SEL.size} 件</button><button class="sm dng" onclick="delSelected()">🗑 刪除勾選的 ${SEL.size} 件</button><button class="sm" onclick="SEL=new Set();drawList()">取消勾選</button></div>`:''}
    ${rows.length?`<div class="tw"><table class="lt"><colgroup><col style="width:30px">${COLS.map(([k])=>`<col style="width:${COLW[k]||'auto'}">`).join('')}</colgroup><thead><tr><th class="ns ck"><input type="checkbox" aria-label="全選" title="全選／全不選" ${rows.every(c=>SEL.has(c.id))?'checked':''} onclick="event.stopPropagation();selAll(this.checked)"></th>
      ${COLS.map(([k,n])=>k.startsWith('ph')?`<th class="ns">${n}</th>`:`<th onclick="sortBy('${k}')">${n}${ar(k)}</th>`).join('')}</tr></thead><tbody>
      ${rows.map(c=>`<tr class="r-${statusOf(c)} ${SEL.has(c.id)?'sel':''}" onclick="openForm('${c.id}')"><td class="ck" onclick="event.stopPropagation()"><input type="checkbox" aria-label="勾選 ${esc(c.no)}" ${SEL.has(c.id)?'checked':''} onchange="tog('${c.id}',this.checked)"></td>
@@ -1152,7 +1152,7 @@ function drawForm(){
     roQ?(qaLockK(c)?`第五段已由${SIGS[qaLockK(c)]}「${esc(c.sig[qaLockK(c)].n)}」簽名確認，${sh?'只有他可以修改':'要先撤回簽名才能修改'}。`:'第五段「效果確認與結案」只有品研人員、品研組長（和管理者、被授權人）可以填寫、簽名。'):''].filter(Boolean);
   const lockNote=lk.length?`<div class="note warn" style="margin-bottom:12px">🔒 ${lk.join('<br>')}</div>`:'';
   $('#app').innerHTML=`${headHTML(c._isNew?'新增異常案件':'編輯案件 '+esc(c.no),c._isNew?'NEW CASE':'EDIT CASE',c._isNew?'照「異常矯正與處理記錄表」填寫；案件編號已自動帶出。':'修改後記得按最下面的「儲存」。',c._isNew?'新增異常案件':'編輯案件',
-     `<button class="lite" onclick="cancelForm()">← 返回</button>${c._isNew?'':`<button onclick="expCase('pdf')">⬇ PDF</button><button onclick="expCase('docx')">⬇ Word</button><button onclick="notifyCase()">✉ 通知</button>${roM?'':`<button class="dng" onclick="formDel()">刪除</button>`}`}`)}
+     `<button class="lite" onclick="cancelForm()">← 返回</button>${c._isNew?'':`<button onclick="expCase('pdf')">⬇ PDF</button><button onclick="expCase('docx')">⬇ Word</button><button onclick="notifyCase()">✉ 通知</button>${roM?'':`<button class="dng" onclick="formDel()">🗑 刪除這件</button>`}`}`)}
    ${lockNote}
    <div class="wf">
    <div class="wf-title">異常矯正與處理記錄表<span class="wf-no">案件編號：<input id="f_no" value="${esc(c.no)}" ${roM?'disabled':''} oninput="setF('no',this.value)" placeholder="空白自動產生" title="自動帶入：開立日期＋流水號，可以修改（不能跟別的案件重複）"></span></div>
@@ -1397,7 +1397,7 @@ function listGuide(){ return guideBox('list','異常案件清單使用說明',
   gS(5,'點一列直接編輯',`${gIn('← 返回')}<span class="gin" style="color:#b42318">刪除</span>${gBtn('儲存')}`,
     `<p>點任一列（手機是點卡片）會<b>直接打開表單</b>（跟紙本「異常矯正與處理記錄表」一樣的五段），改完按最下面的「儲存」；表單上方可以 ⬇ PDF、⬇ Word 匯出這一件。共用版裡別人開立的案件會是唯讀（🔒），第五段只有品研人員、品研組長能填、能簽。</p><p>儲存後會回到清單。<b>點清單上的小圖可以看大圖</b>（不會進入編輯），同一件有兩張以上用 ◀ ▶ 或鍵盤左右鍵切換，Esc 關閉。看大圖時按住 <b>Ctrl＋滾輪</b>可以<b>放大縮小</b>（以滑鼠位置為中心，最大 800%），放大後按住拖曳移動，點兩下放大／還原；手機用上方 <b>＋ －</b> 或兩指捏合，「還原」回到原本大小。圖片下方有 <span class="fxl" style="cursor:default">📎 處理 2</span> 的，表示有附<b>處理與結案照片</b>，點一下就能看。上方「刪除」會先問一次，再移到「最近刪除」，30 天內都能救回來。</p>`)+
   gS(6,'從 Excel 匯入、匯出 Excel',`${gIn('從 Excel 匯入')}${gN(1)}${gIn('下載匯入範本')}${gN(2)}</div><div class="gx-row">${gBtn('匯出 Excel')}${gN(3)}${gIn('2026 年 ▾')}${gIn('11 月 ▾')}</div><div class="gx-row"><span class="gin" style="background:#fff6df;border-color:#e8d27a">☑ 已勾選 3 件　📤 匯出勾選的 3 件</span>`,
-    `<p>按上方「從 Excel 匯入」${gN(1)}，會先看到<b>匯入表格要放哪些欄位</b>：案件編號、發現日期、工作站、品項、廠商、批號、效期、異常、圖片(1)、圖片(2)、備註、處理辦法、結案日期、分類一、分類二。不確定就按「下載匯入範本」${gN(2)}照著填。</p><p>匯入只會<b>新增</b>，不會覆蓋原本的案件；分好幾個檔案匯入也可以，重複的會自動略過。</p><p>「<b>匯出 Excel</b>」${gN(3)}有三種：<b>勾選匯出</b>（在清單最左邊打勾，表格上方會出現「📤 匯出勾選的 N 件」，表頭的勾選框可以全選），<b>選期間匯出</b>（選年度，例如 2026 年；也可以再選月份，例如 2026 年 11 月，依發現日期、已結案和未結案都會匯出），或<b>匯出目前清單上篩出來的</b>（例：2026 年、未結案、打漿組）。格式跟原本的「事件記錄表」一樣：第一列標題、15 欄表頭、分類一黃底、分類二藍底，<b>圖片(1)、圖片(2) 直接放在格子裡</b>；有附<b>處理與結案照片</b>的，會在最右邊多出「處理照片(1)、(2)…」欄，照片也放在格子裡（「圖片清晰度」選<b>清晰</b>會放原圖，在 Excel 把圖片拉大或按右鍵「另存成圖片」都清楚；選<b>一般</b>檔案較小），日期是 Excel 日期格式，A4 橫印、每頁都有表頭，依發現日期排序。匯出的檔案也可以再用「從 Excel 匯入」讀回來（編號重複的會略過）。</p><p>${MODE==='shared'?'<b>共用版</b>：從 Excel 匯入、匯出 Excel、下載備份只有管理者、被授權人、品研人員看得到；品研組長、組長、管衛人員和還沒綁定身分的人，左邊選單只有清單、新增、最近刪除。':''}</p>`)+
+    `<p>按上方「從 Excel 匯入」${gN(1)}，會先看到<b>匯入表格要放哪些欄位</b>：案件編號、發現日期、工作站、品項、廠商、批號、效期、異常、圖片(1)、圖片(2)、備註、處理辦法、結案日期、分類一、分類二。不確定就按「下載匯入範本」${gN(2)}照著填。</p><p>匯入只會<b>新增</b>，不會覆蓋原本的案件；分好幾個檔案匯入也可以，重複的會自動略過。</p><p>「<b>匯出 Excel</b>」${gN(3)}有三種：<b>勾選匯出</b>（在清單最左邊打勾，表格上方會出現「📤 匯出勾選的 N 件」和「<b>🗑 刪除勾選的 N 件</b>」（多的、重複的案件勾起來一次刪掉，會先移到「最近刪除」，30 天內可以還原；只有開立的人、管理者、被授權人能刪），表頭的勾選框可以全選），<b>選期間匯出</b>（選年度，例如 2026 年；也可以再選月份，例如 2026 年 11 月，依發現日期、已結案和未結案都會匯出），或<b>匯出目前清單上篩出來的</b>（例：2026 年、未結案、打漿組）。格式跟原本的「事件記錄表」一樣：第一列標題、15 欄表頭、分類一黃底、分類二藍底，<b>圖片(1)、圖片(2) 直接放在格子裡</b>；有附<b>處理與結案照片</b>的，會在最右邊多出「處理照片(1)、(2)…」欄，照片也放在格子裡（「圖片清晰度」選<b>清晰</b>會放原圖，在 Excel 把圖片拉大或按右鍵「另存成圖片」都清楚；選<b>一般</b>檔案較小），日期是 Excel 日期格式，A4 橫印、每頁都有表頭，依發現日期排序。匯出的檔案也可以再用「從 Excel 匯入」讀回來（編號重複的會略過）。</p><p>${MODE==='shared'?'<b>共用版</b>：從 Excel 匯入、匯出 Excel、下載備份只有管理者、被授權人、品研人員看得到；品研組長、組長、管衛人員和還沒綁定身分的人，左邊選單只有清單、新增、最近刪除。':''}</p>`)+
   gS(7,'電腦和手機',`<span class="small">電腦：表格　手機：卡片</span>`,
     `<p>電腦版表格最左邊、手機版卡片左上角有<b>勾選框</b>，勾起來可以匯出；點勾選框不會打開編輯。</p><p>電腦看到的是表格，表頭跟 Excel 同一個順序，最後多了「預計完成日期」和「狀態」；欄寬固定，一般螢幕一頁就看得完。每一列看最右邊的<b>狀態</b>標籤：<span class="st over">逾期未結</span>、<span class="st soon">即將到期</span>…。手機會自動改成卡片，左邊的色條代表一樣的意思。</p>`)); }
 function formGuide(){ return guideBox('form','新增／編輯案件使用說明',
@@ -1970,6 +1970,13 @@ function impCard(){ const show=['no','date','station','item','vendor','lot','exp
    </tbody></table></div>
    <div class="small muted" style="margin-top:6px">另外可以加一欄「預計完成日期」；沒有這一欄或沒填，就以發現日期＋15 天計算逾期。</div></div>`; }
 /* ============ 刪除與最近刪除（保留 30 天） ============ */
+/* 清單勾選後一次刪除（擁有者 2026-12-17：多的案件找不到刪除的地方）；只刪自己能改一～三段的，其他略過 */
+async function delSelected(){ const L=C.filter(c=>SEL.has(c.id)&&!c.deleted), ok=L.filter(c=>canEditMain(c)), no=L.length-ok.length;
+  if(!ok.length){ await say('勾選的案件你都沒有權限刪除（只有開立的人、管理者、被授權人可以刪）。'); return; }
+  if(!(await ask(`確定要刪除這 ${ok.length} 件嗎？\n${ok.slice(0,8).map(c=>'・'+String(c.no).split('、').join('、')+'　'+(c.item||'')).join('\n')}${ok.length>8?`\n…等 ${ok.length} 件`:''}${no?`\n（另外 ${no} 件你沒有權限刪除，會略過）`:''}\n\n會先移到「最近刪除」，30 天內可以還原。`,'刪除',true))) return;
+  const d=today(); ok.forEach(c=>{ c.deleted=true; c.deletedAt=d; });
+  if(!persist()){ ok.forEach(c=>{ c.deleted=false; delete c.deletedAt; }); return; }
+  ok.forEach(c=>SEL.delete(c.id)); toast(`已把 ${ok.length} 件移到「最近刪除」`); renderList(); }
 async function delCase(id){ const c=C.find(x=>x.id===id); if(!c) return;
   if(!(await ask(`確定要刪除案件 ${c.no} 嗎？\n會先移到「最近刪除」，30 天內可以還原。`,'刪除',true))) return;
   c.deleted=true; c.deletedAt=today(); if(!persist()){ c.deleted=false; delete c.deletedAt; return; } toast('已移到「最近刪除」'); page='list'; renderList(); }
