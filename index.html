@@ -694,7 +694,7 @@ function shMerge(){ const byCase={};
 /* 資料庫有變動：重新組合、重畫（正在編輯的表單不打擾） */
 function shChanged(){ clearTimeout(SH.rt); SH.rt=setTimeout(()=>{ shCfg(); shMerge(); ME.pid=((S.people||[]).find(p=>p.uid&&p.uid===ME.uid)||{}).id||null;
   shBar(); shGate(); if(waitGate()) return; if(page==='wait'||(!canPage(page)&&page!=='edit')){ page='list'; }
-  if(page==='list') renderList(); else if(page==='stats') renderStats(); else if(page==='trash') renderTrash(); else if((page==='settings'||page==='people')&&!document.activeElement.closest('#app input,#app select,#app textarea')) (page==='people'?renderPeople:renderSettings)(); else nav(); },120); }
+  if(page==='list'){ const ae=document.activeElement; if(ae&&ae.id==='fq'){ F.q=ae.value; drawList(); } else renderList(); } else if(page==='stats') renderStats(); else if(page==='trash') renderTrash(); else if((page==='settings'||page==='people')&&!document.activeElement.closest('#app input,#app select,#app textarea')) (page==='people'?renderPeople:renderSettings)(); else nav(); },120); }
 /* 還沒設定身分：打開頁面時自動在 claims/<自己> 記一筆（管理者的「待設定」會出現）；管理者打開頁面時有待設定的人就自動跳到人員設定 */
 const pendList=()=>Object.entries(SH.claims).filter(([u])=>u!==SH.ownerUid&&!(S.people||[]).some(p=>p.uid===u)).sort((a,b)=>String(b[1].at).localeCompare(String(a[1].at)));
 function shGate(){ if(MODE!=='shared'||!SH.ready||!SH.clReady) return;
@@ -920,7 +920,7 @@ function renderList(){
    ${listKpis()}
    <div class="card"><div class="phd"><b>異常案件清單</b><span class="small muted">共 ${all.length} 件・未結 ${all.length-cnt('done')} 件</span></div>
     <div class="chips">${chip('notdone','未結案（'+(all.length-cnt('done'))+'）')}${chip('open','未處理（'+cnt('open')+'）')}${chip('track','改善追蹤中（'+cnt('track')+'）')}${chip('over','逾期未結（'+cnt('over')+'）')}${chip('soon','即將到期（'+cnt('soon')+'）')}${chip('done','已結案（'+cnt('done')+'）')}${chip('','全部（'+all.length+'）')}</div>
-    <input type="search" id="fq" placeholder="搜尋：案件編號、品項、廠商、批號、異常描述、處理辦法…（空格可多個關鍵字）" value="${esc(F.q)}" oninput="F.q=this.value;if(!event.isComposing)drawList()" oncompositionend="F.q=this.value;drawList()" style="margin-bottom:8px">
+    <input type="search" id="fq" placeholder="搜尋：案件編號、品項、廠商、批號、異常描述、處理辦法…（空格可多個關鍵字）" value="${esc(F.q)}" oninput="qIn(this)" oncompositionend="qIn(this)" onkeyup="qIn(this)" onchange="qIn(this)" style="margin-bottom:8px">
     <div class="filters">
       ${sel('year',F.year,yearsOf().map(y=>[y,y+' 年']),'全部年度')}
       ${sel('month',F.month,[...Array(12)].map((_,i)=>[p2(i+1),(i+1)+' 月']),'全部月份')}
@@ -976,6 +976,8 @@ function drawList(){
 function emptyHint(){ if(!F.status) return '沒有符合條件的案件'; const o=F.status; F.status=''; const alt=filtered(); F.status=o; if(!alt.length) return '沒有符合條件的案件';
   const nm={notdone:'未結案',open:'未處理',track:'改善追蹤中',over:'逾期未結',soon:'即將到期',done:'已結案'}[o]||'目前狀態', dn=alt.filter(c=>statusOf(c)==='done').length;
   return `目前「${nm}」裡沒有符合的案件，但「全部」有 <b>${alt.length}</b> 件（其中已結案 ${dn} 件）。<div style="margin-top:10px"><button class="pri" onclick="F.status='';renderList()">看全部 ${alt.length} 件</button></div>`; }
+/* 搜尋框：打字（含注音、倉頡選字）就篩選；只重畫下面的表格，不動搜尋框，輸入法才不會被打斷 */
+function qIn(el){ if(F.q===el.value) return; F.q=el.value; clearTimeout(qIn.t); qIn.t=setTimeout(drawList,150); }
 function sortBy(k){ if(F.sort===k) F.dir=-F.dir; else { F.sort=k; F.dir=['date','no','due','closeDate','expiry'].includes(k)?-1:1; } drawList(); }
 /* 排序選單：只在這次瀏覽有效；重新打開網頁或從左邊選單點「異常案件清單」就回到緊急程度（預設） */
 const SORTS=[['urgent:1','緊急程度（預設）'],['date:-1','發現日期：新 → 舊'],['date:1','發現日期：舊 → 新'],['no:-1','案件編號：大 → 小'],['due:1','預計完成日期：近 → 遠']];
