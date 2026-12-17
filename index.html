@@ -169,6 +169,7 @@ label.f.big{font-size:16px;color:#0f5f8c;font-weight:800;border-left:4px solid #
 .sgd .pv{min-height:60px;border:1px dashed #b9c0cc;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:6px;background:#fff}.sgd .pv img{max-height:80px;max-width:100%}
 .attr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 0;border-bottom:1px dashed #d5d9e1}
 .attr .an{font-weight:600;word-break:break-all}
+.attr .ath{width:96px;height:72px;object-fit:cover;object-position:top;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:zoom-in;flex:none}
 button.sm{padding:2px 9px;font-size:12.5px}
 .note.warn{background:#fff4e0;border-color:#e8b96a;color:#7a3d06}
 .modal .box.crop{max-width:min(860px,96vw);width:100%}
@@ -1211,7 +1212,10 @@ function drawForm(){
 const fmtSize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 const fileToDataURL=f=>new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=()=>no(r.error); r.readAsDataURL(f); });
 function drawAtts(){ const box=$('#attbox'); if(!box) return; const ro=!canEditFix(cur);
-  box.innerHTML=cur.atts.length?cur.atts.map((a,i)=>`<div class="attr"><span>${/pdf/.test(a.type)?'📄':'🖼'}</span><span class="an">${esc(a.name)}</span><span class="small muted">${fmtSize(a.size)}・${fmtDT(a.at)}</span><button type="button" class="sm" onclick="viewAtt(${i})">看</button><button type="button" class="sm" onclick="saveAtt(${i})">下載</button>${ro||Object.values(cur.sig).some(g=>sigOk(g)&&g.src&&g.src.id===a.id)?'':`<button type="button" class="sm" aria-label="刪除附件" onclick="rmAtt(${i})">✕</button>`}</div>`).join(''):'<span class="small muted">還沒有附件</span>'; }
+  box.innerHTML=cur.atts.length?cur.atts.map((a,i)=>`<div class="attr"><img class="ath" data-ai="${i}" alt="${esc(a.name)} 預覽" title="點一下看大圖" onclick="viewAtt(${i})"><span>${/pdf/.test(a.type)?'📄':'🖼'}</span><span class="an">${esc(a.name)}</span><span class="small muted">${fmtSize(a.size)}・${fmtDT(a.at)}</span><button type="button" class="sm" onclick="viewAtt(${i})">看</button><button type="button" class="sm" onclick="saveAtt(${i})">下載</button>${ro||Object.values(cur.sig).some(g=>sigOk(g)&&g.src&&g.src.id===a.id)?'':`<button type="button" class="sm" aria-label="刪除附件" onclick="rmAtt(${i})">✕</button>`}</div>`).join(''):'<span class="small muted">還沒有附件</span>';
+  /* 附件縮圖：圖片直接縮小，PDF 顯示第一頁 */
+  box.querySelectorAll('img.ath').forEach(async el=>{ const a=cur.atts[+el.dataset.ai]; if(!a) return; try{ let v=ATH[a.id]; if(!v){ if(/^image\//.test(a.type)) v=await phThumb(a.id)||await phGet(a.id); else { const d=await phGet(a.id); v=d?(await pdfPages(d,1,0.6)).pages[0]:''; } if(v) ATH[a.id]=v; } if(!v) throw 0; if(el.isConnected) el.src=v; }catch(e){ el.remove(); } }); }
+const ATH={};
 async function addAtts(inpEl){ const files=[...inpEl.files]; inpEl.value=''; let n=0; for(const f of files){ if(await addAttFile(f)) n++; } drawAtts(); if(n){ markDirty(true); toast(`已附加 ${n} 個檔案 ✦`); } }
 async function addAttFile(f){ if(!/^(application\/pdf|image\/)/.test(f.type)){ await say(`「${f.name}」不是 PDF 或圖片，已略過。`); return null; }
   if(f.size>20*1048576){ await say(`「${f.name}」超過 20 MB，請先壓縮再附加。`); return null; }
@@ -1418,7 +1422,7 @@ function formGuide(){ return guideBox('form','新增／編輯案件使用說明'
   gS(4,'異常照片：放在異常描述下面',`<span class="gdonut" style="border-radius:6px;-webkit-mask:none;mask:none;background:#cfe3d6;width:40px;height:30px"></span><span class="gin">＋ 加入照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 Ctrl+V 貼上</span>${gN(2)}`,
     `<p>照片放在<b>三、異常描述</b>文字框的<b>下面</b>（前 2 張＝Excel 的圖片(1)、圖片(2)）。按「＋ 加入照片」${gN(1)}、拖進虛線框，或截圖後<b>在表單任何地方按 Ctrl+V</b>${gN(2)}（剛點過第四段的話會貼到處理照片）。</p><p><b>點照片看大圖</b>：Ctrl＋滾輪放大縮小、按住拖曳、點兩下放大／還原（手機用 ＋ － 或兩指捏合）。刪除點照片右上角 ✕，按「儲存」才會真的刪除。</p>`)+
   gS(5,'處理照片、附件（PDF 也可以）',`<span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加照片</span><span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加檔案（PDF／圖片）</span>`,
-    `<p>第四段「矯正／預防再發措施」下面按 <b>📎 附加照片</b>，附處理過程、改善後的照片，張數不限；處理辦法空白時會自動填「如附件」。</p><p>供應商回覆單、簽核過的 PDF，用 <b>📎 附加檔案（PDF／圖片）</b>，或點附件格子後按 <b>Ctrl+V</b> 貼上、把檔案拖進虛線框，附在這件案件裡（每個檔案 20 MB 以內），<b>原始檔留在案件上</b>，對方不能說沒有；點檔名可以看、可以下載。匯出 PDF、Word 時，處理照片和附件（PDF 每一頁）會放在最後面的「附件」頁。</p>`)+
+    `<p>第四段「矯正／預防再發措施」下面按 <b>📎 附加照片</b>，附處理過程、改善後的照片，張數不限；處理辦法空白時會自動填「如附件」。</p><p>供應商回覆單、簽核過的 PDF，用 <b>📎 附加檔案（PDF／圖片）</b>，或點附件格子後按 <b>Ctrl+V</b> 貼上、把檔案拖進虛線框，附在這件案件裡（每個檔案 20 MB 以內），<b>原始檔留在案件上</b>，對方不能說沒有；每個附件前面有<b>小圖</b>（圖片縮小、PDF 顯示第一頁），點小圖或「看」可以看大圖，也可以下載。匯出 PDF、Word 時，處理照片和附件（PDF 每一頁）會放在最後面的「附件」頁。</p>`)+
   gS(6,'✍ 簽名確認',`<span class="small">負責人員：</span>${gBtn('✍ 簽名確認')}</div><div class="gx-row"><span class="small">負責人員：<b>王小明</b> <b style="color:#167a3e">✅ 已簽名確認</b> 🕒 2026/12/9 14:05</span>`,
     `<p>負責人員、部門主管（第四段）、複查人員、單位主管（第五段）都是按格子<b>右下角</b>（第四段在「矯正／預防再發措施」格子裡、第五段在「效果確認」格子裡，跟 Word 一樣）的「<b>✍ 簽名確認</b>」簽名：會記下名字、<b>日期時間</b>${MODE==='shared'?'和你登入的帳號（名字＝你綁定的名字）':''}，也可以放<b>電子簽名圖</b>（上傳圖片或 <b>PDF</b> 框出簽名的位置，或從附件框選；原檔會留著當證明）。案件要先儲存才能簽，簽的是<b>已儲存的內容</b>。</p>
     <p><b>簽名後會鎖定</b>：負責人員簽了，第四段只有他能改；部門主管只能簽名、不能改，要等負責人員簽完才能簽。<b>複查人員</b>先簽，第五段只有他能改；<b>單位主管</b>只能簽名、不能改，要等複查人員簽完才能簽。${MODE==='shared'?'第五段（複查人員、單位主管）<b>只有品研人員、品研組長能填寫、簽名</b>（管理者、被授權人也可以）。':''}${MODE==='shared'?'<b>部門主管批示</b>、<b>結案日期</b>只有管理者、被授權人能填。':''}</p>
