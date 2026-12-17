@@ -896,10 +896,13 @@ window.addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.ret
 const curYear=()=>today().slice(0,4);
 const F={q:'',year:curYear(),month:'',station:'',vendor:'',cat1:'',cat2:'',status:'notdone',sort:'urgent',dir:1}; let SEL=new Set();
 function yearsOf(){ return [...new Set([today().slice(0,4),...live().map(c=>(c.date||'').slice(0,4)).filter(Boolean)])].sort().reverse(); }
-function caseText(c){ return [c.no,c.date,c.station,c.item,c.vendor,c.lot,c.expiry,c.finder,c.note,c.desc,c.cause,c.immediate,c.corrective,c.preventive,c.method,c.unit,c.owner,c.progress,c.result,c.verify,c.verifier,c.note2,c.cat1,c.cat2].join(' ').toLowerCase(); }
+/* 搜尋日期：2026-02-09、2026/2/9、20260209 都找得到（發現、結案、有效、預計完成日期） */
+const dCompact=v=>String(v||'').split(/[、,，\s]+/).map(x=>{ const m=x.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/); return m?m[1]+m[2].padStart(2,'0')+m[3].padStart(2,'0'):''; }).filter(Boolean).join(' ');
+const qWord=w=>{ const m=w.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/); return m?m[1]+m[2].padStart(2,'0')+m[3].padStart(2,'0'):w; };
+function caseText(c){ return [dCompact(c.date),dCompact(c.closeDate),dCompact(c.clDate),dCompact(c.qaDate),dCompact(c.expiry),dCompact(dueOf(c)),c.no,c.date,c.station,c.item,c.vendor,c.lot,c.expiry,c.finder,c.note,c.desc,c.cause,c.immediate,c.corrective,c.preventive,c.method,c.unit,c.owner,c.progress,c.result,c.verify,c.verifier,c.note2,c.cat1,c.cat2].join(' ').toLowerCase(); }
 function filtered(){ const ws=F.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   let a=live().filter(c=>(!F.year||(c.date||'').startsWith(F.year))&&(!F.month||(c.date||'').slice(5,7)===F.month)&&(!F.station||stTok(c.station).includes(F.station))&&(!F.vendor||c.vendor===F.vendor)
-    &&(!F.cat1||c.cat1===F.cat1)&&(!F.cat2||c2Tok(c.cat2).includes(F.cat2))&&(!F.status||statusOf(c)===F.status||(F.status==='notdone'&&statusOf(c)!=='done'))&&ws.every(w=>caseText(c).includes(w)));
+    &&(!F.cat1||c.cat1===F.cat1)&&(!F.cat2||c2Tok(c.cat2).includes(F.cat2))&&(!F.status||statusOf(c)===F.status||(F.status==='notdone'&&statusOf(c)!=='done'))&&(!ws.length||(t=>ws.every(w=>t.includes(w)||t.includes(qWord(w))))(caseText(c))));
   const k=F.sort, d=F.dir;
   if(k==='urgent') a.sort((x,y)=>(URG[statusOf(x)]-URG[statusOf(y)])||(URG[statusOf(x)]<2?String(dueOf(x)).localeCompare(String(dueOf(y))):0)||String(y.date).localeCompare(String(x.date))||String(y.no).localeCompare(String(x.no)));
   else a.sort((x,y)=>{ const vx=k==='status'?URG[statusOf(x)]:k==='due'?dueOf(x):String(x[k]||''), vy=k==='status'?URG[statusOf(y)]:k==='due'?dueOf(y):String(y[k]||''); return (vx<vy?-1:vx>vy?1:0)*d||String(y.no).localeCompare(String(x.no)); });
@@ -920,7 +923,7 @@ function renderList(){
    ${listKpis()}
    <div class="card"><div class="phd"><b>異常案件清單</b><span class="small muted">共 ${all.length} 件・未結 ${all.length-cnt('done')} 件</span></div>
     <div class="chips">${chip('notdone','未結案（'+(all.length-cnt('done'))+'）')}${chip('open','未處理（'+cnt('open')+'）')}${chip('track','改善追蹤中（'+cnt('track')+'）')}${chip('over','逾期未結（'+cnt('over')+'）')}${chip('soon','即將到期（'+cnt('soon')+'）')}${chip('done','已結案（'+cnt('done')+'）')}${chip('','全部（'+all.length+'）')}</div>
-    <input type="search" id="fq" placeholder="搜尋：案件編號、品項、廠商、批號、異常描述、處理辦法…（空格可多個關鍵字）" value="${esc(F.q)}" oninput="qIn(this)" oncompositionend="qIn(this)" onkeyup="qIn(this)" onchange="qIn(this)" style="margin-bottom:8px">
+    <input type="search" id="fq" placeholder="搜尋：案件編號、日期（20260209）、品項、廠商、批號、異常描述…（空格可多個關鍵字）" value="${esc(F.q)}" oninput="qIn(this)" oncompositionend="qIn(this)" onkeyup="qIn(this)" onchange="qIn(this)" style="margin-bottom:8px">
     <div class="filters">
       ${sel('year',F.year,yearsOf().map(y=>[y,y+' 年']),'全部年度')}
       ${sel('month',F.month,[...Array(12)].map((_,i)=>[p2(i+1),(i+1)+' 月']),'全部月份')}
@@ -954,7 +957,8 @@ function drawList(){
   const ar=k=>F.sort===k?(F.dir>0?' ▲':' ▼'):'';
   const anyF=F.q||F.year!==curYear()||F.month||F.station||F.vendor||F.cat1||F.cat2||F.status!=='notdone';
   const oy=F.year; let other=0; if(oy){ F.year=''; other=filtered().length-rows.length; F.year=oy; }
-  el.innerHTML=`${other>0?`<div class="yearnote">⚠ 其他年份還有 <b>${other}</b> 件符合目前條件的案件${F.status==='notdone'||F.status==='over'?'（可能有去年還沒結案的）':''}。<a href="#" onclick="F.year='';renderList();return false">看全部年度</a></div>`:''}<div class="row small muted" style="margin-bottom:6px"><span>符合 <b>${rows.length}</b> 件</span><span class="sp"></span><span class="row" style="gap:6px"><label for="srtSel">排序：</label>${sortSel()}${F.sort==='urgent'?`<span>（<span class="st over">逾期未結</span> → <span class="st soon">即將到期</span> → 其他）</span>`:''}</span>${anyF?'・<a href="#" onclick="clearF();return false">清除篩選</a>':''}</div>
+  let othS=0; if(F.q.trim()&&F.status){ const os=F.status; F.status=''; othS=filtered().length-rows.length; F.status=os; }
+  el.innerHTML=`${othS>0?`<div class="yearnote">⚠ 其他狀態（例如已結案）還有 <b>${othS}</b> 件符合「${esc(F.q.trim())}」。<a href="#" onclick="F.status='';renderList();return false">看全部狀態</a></div>`:''}${other>0?`<div class="yearnote">⚠ 其他年份還有 <b>${other}</b> 件符合目前條件的案件${F.status==='notdone'||F.status==='over'?'（可能有去年還沒結案的）':''}。<a href="#" onclick="F.year='';renderList();return false">看全部年度</a></div>`:''}<div class="row small muted" style="margin-bottom:6px"><span>符合 <b>${rows.length}</b> 件</span><span class="sp"></span><span class="row" style="gap:6px"><label for="srtSel">排序：</label>${sortSel()}${F.sort==='urgent'?`<span>（<span class="st over">逾期未結</span> → <span class="st soon">即將到期</span> → 其他）</span>`:''}</span>${anyF?'・<a href="#" onclick="clearF();return false">清除篩選</a>':''}</div>
    ${SEL.size?`<div class="selbar">☑ 已勾選 <b>${SEL.size}</b> 件<span class="sp"></span><button class="pri sm" onclick="expSelected()" ${canExport()?'':'hidden'}>📤 匯出勾選的 ${SEL.size} 件</button><button class="sm dng" onclick="delSelected()">🗑 刪除勾選的 ${SEL.size} 件</button><button class="sm" onclick="SEL=new Set();drawList()">取消勾選</button></div>`:''}
    ${rows.length?`<div class="tw"><table class="lt"><colgroup><col style="width:30px">${COLS.map(([k])=>`<col style="width:${COLW[k]||'auto'}">`).join('')}</colgroup><thead><tr><th class="ns ck"><input type="checkbox" aria-label="全選" title="全選／全不選" ${rows.every(c=>SEL.has(c.id))?'checked':''} onclick="event.stopPropagation();selAll(this.checked)"></th>
      ${COLS.map(([k,n])=>k.startsWith('ph')?`<th class="ns">${n}</th>`:`<th onclick="sortBy('${k}')">${n}${ar(k)}</th>`).join('')}</tr></thead><tbody>
@@ -1393,7 +1397,7 @@ function listGuide(){ return guideBox('list','異常案件清單使用說明',
   gS(2,'依狀態切換',`${gBtn('未結案')}${gIn('未處理')}${gIn('改善追蹤中')}${gIn('逾期未結')}${gIn('即將到期')}${gIn('已結案')}${gIn('全部')}`,
     `<p>一打開清單<b>預設只顯示今年的「未結案」</b>（跟衛生追蹤一樣），要看已結案的請按「已結案」或最右邊的「全部」；按「清除篩選」也會回到今年、未結案。</p><p>狀態是系統<b>自動判斷</b>的，不用自己改：</p><p>${gBadge('已結案','done')} 有填結案日期<br>${gBadge('逾期未結','over')} 過了預計完成日期還沒結案<br>${gBadge('即將到期','soon')} 3 天內到期<br>${gBadge('改善追蹤中','track')} 有填處理辦法<br>${gBadge('未處理','open')} 其他</p>`)+
   gS(3,'搜尋與篩選',`${gIn('🔍 包裝區 黑色異物')}${gN(1)}</div><div class="gx-row">${gIn('2026 年 ▾')}${gIn('打漿組（11） ▾')}${gN(2)}</div><div class="gx-row"><span class="gin" style="background:#fff4e0;color:#7a3d06;border-color:#f1c88b">⚠ 其他年份還有 3 件　看全部年度</span>${gN(3)}`,
-    `<p>搜尋欄${gN(1)}可以打案件編號、產品品項、廠商、批號、異常描述、處理辦法等；用<b>空格</b>分開可以同時找多個關鍵字。</p><p>下拉選單${gN(2)}可以依年度、月份、工作站、廠商、分類一、分類二篩選；<b>年度預設是今年</b>（跨年後自動變成新的一年）；其他年份還有符合的案件時，上方會出現黃色提醒${gN(3)}，按「看全部年度」就能看到，避免漏掉去年還沒結案的；一件有兩個工作站或兩個異常原因的，選其中任一個都找得到；選項後面的（數字）是全部案件裡有幾件。如果篩完沒有結果，但「全部」裡有，會出現「看全部 N 件」按鈕，按一下就切過去。按「清除篩選」會回到預設：今年、未結案。</p>`)+
+    `<p>搜尋欄${gN(1)}可以打案件編號、產品品項、廠商、批號、異常描述、處理辦法等；用<b>空格</b>分開可以同時找多個關鍵字。<b>日期</b>打 20260209、2026/2/9、2026-02-09 都可以（發現、結案、有效、預計完成日期都會找）；打一半（例：202602）也會找出案件編號、批號開頭一樣的。清單只顯示「未結案」時，如果已結案的也有符合，上面會出現黃色提醒＋「看全部狀態」。</p><p>下拉選單${gN(2)}可以依年度、月份、工作站、廠商、分類一、分類二篩選；<b>年度預設是今年</b>（跨年後自動變成新的一年）；其他年份還有符合的案件時，上方會出現黃色提醒${gN(3)}，按「看全部年度」就能看到，避免漏掉去年還沒結案的；一件有兩個工作站或兩個異常原因的，選其中任一個都找得到；選項後面的（數字）是全部案件裡有幾件。如果篩完沒有結果，但「全部」裡有，會出現「看全部 N 件」按鈕，按一下就切過去。按「清除篩選」會回到預設：今年、未結案。</p>`)+
   gS(4,'排序',`<span class="small">排序：</span>${gIn('緊急程度（預設） ▾')}${gN(1)}<span class="small">→ 發現日期：新 → 舊</span>`,
     `<p>預設依<b>緊急程度</b>排：逾期未結 → 即將到期 → 其他，最急的在最上面。</p><p>表格上方的「排序」選單${gN(1)}可以改成<b>發現日期（新 → 舊／舊 → 新）</b>、案件編號、預計完成日期，看這一次用。<b>重新打開網頁，或點左邊的「異常案件清單」，就會回到緊急程度（預設）</b>；從案件按「返回」回清單時，維持剛剛選的排序。</p><p>電腦版也可以直接點表格的<b>欄位標題</b>排序，再點一次反過來。</p>`)+
   gS(5,'點一列直接編輯',`${gIn('← 返回')}<span class="gin" style="color:#b42318">刪除</span>${gBtn('儲存')}`,
