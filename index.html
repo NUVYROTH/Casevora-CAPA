@@ -611,6 +611,8 @@ const qaLockK=c=>{ const s=c&&c.sig||{}; return sigOk(s.rev)?'rev':sigOk(s.unit)
 /* 第五段（效果確認與結案）只開放品研人員、品研組長（＝品研主管）填寫、簽名；管理者、被授權人照舊可以（擁有者 2026-12-09） */
 const QA5_ROLES=['品研人員','品研組長'];
 const canQA5=()=>MODE!=='shared'||myLvl()==='admin'||(myLvl()!=='none'&&QA5_ROLES.includes(meRole()));
+/* 部門主管批示、結案日期：共用版只有管理者、被授權人（擁有者 2026-12-17）；本機版都能改 */
+const canEditMg=()=>MODE!=='shared'||myLvl()==='admin';
 function canEditQA(c){ const lk=qaLockK(c), u=lk&&c.sig[lk]; if(sigOk(u)) return MODE==='shared'&&!!ME.uid&&u.by===ME.uid; if(MODE!=='shared') return true; return canQA5(); }
 async function persistCase(rec,prev){ return persist(); }
 /* 誠實提醒：本機版（GitHub 網址）每頁上方紅框照實說；共用版擁有者要求頁首不要列這個紅框（2026-12-09），照實說明放在「設定與資料」的備份卡和使用說明（SHARED_LI） */
@@ -620,7 +622,7 @@ const LOCAL_LI=`<li><b>本機儲存 · 僅在此裝置此瀏覽器有效。</b>�
        <li>沒有登入與權限控管：坐在這台電腦前的人都能看到、修改。請用電腦本身的開機密碼保護。</li>
        <li>這是公司內部資料，是否可以存在這台電腦的瀏覽器裡，請依公司規定。</li>`;
 const SHARED_LI=`<li><b>claude.ai 共用版：</b>資料存在這個 claude.ai 頁面的共用資料庫，被分享到這個頁面、而且有「可以使用」權限的同事都看得到。</li>
-       <li>管理者（或被授權人）在「👥 人員設定」設定身分後才能使用；還沒設定身分的人只看得到等候畫面（這是畫面上的限制，不是防駭）。一～三段只有開立的人（和管理者、被授權人）能改；第四段由負責人員「簽名確認」後只有他能改，第五段只有品研人員、品研組長填寫、簽名，複查人員「簽名確認」後只有他能改；部門主管批示目前鎖住；簽名只有簽的人自己能撤回。<b>頁面擁有者（管理者）技術上可以修改全部資料</b>。</li>
+       <li>管理者（或被授權人）在「👥 人員設定」設定身分後才能使用；還沒設定身分的人只看得到等候畫面（這是畫面上的限制，不是防駭）。一～三段只有開立的人（和管理者、被授權人）能改；第四段由負責人員「簽名確認」後只有他能改，第五段只有品研人員、品研組長填寫、簽名，複查人員「簽名確認」後只有他能改；部門主管批示、結案日期只有管理者、被授權人能填（批示寫完＋結案日期＝結案）；簽名只有簽的人自己能撤回。<b>頁面擁有者（管理者）技術上可以修改全部資料</b>。</li>
        <li>同事要能填寫，擁有者要在 claude.ai 的「分享」用 Email 邀請他（個人帳號要選「編輯者」）。編輯者技術上可以發布新版頁面，所以這個鎖是防止平常誤改、留下紀錄，不是防駭；重要文件請另外下載備份、保存 PDF。</li>
        <li>請定期「下載備份」。從備份還原在共用版是「加入」：編號已經存在的案件會略過，不會蓋掉別人的資料。</li>
        <li>共用資料庫有容量上限，照片、PDF 附件太多可能存不下；存不下時畫面會提醒。</li>
@@ -634,17 +636,17 @@ const SHARED_LI=`<li><b>claude.ai 共用版：</b>資料存在這個 claude.ai �
    claims/<帳號>            「我打開過這一頁」：還沒設定身分的人打開頁面時自動寫，管理者在人員設定的「待設定」看到 */
 const HOST_SHARED=!!(window.claude&&typeof window.claude.use==='function');
 const SH={db:null,dl:null,user:null,ready:false,err:'',W:{},mine:{},sent:{},cfgMain:null,cfgW:{},ownerUid:'',auth:new Set(),BU:{},claims:{},clReady:false,seen:false,jumped:false,pendN:-1,mk:new Set(),sub:new Set(),q:Promise.resolve(),pend:0,rt:0,sentS:''};
-const QA_K=['qaResult','qaDate','verify','mgrNote'], FIX_K=['rJudge','rScope','rStage','rSug','rSugOther','rBy','cause4m','cause','method'];
+const QA_K=['qaResult','qaDate','verify'], MG_K=['mgrNote','clDate'], FIX_K=['rJudge','rScope','rStage','rSug','rSugOther','rBy','cause4m','cause','method'];
 const sj=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const nowISO=()=>new Date().toISOString();
 const roleOfUid=u=>((S.people||[]).find(p=>p.uid&&p.uid===u)||{}).role||'';
 const isAdminUid=u=>!!u&&(u===SH.ownerUid||SH.auth.has(u));
-/* 一件案件拆成三段：main（一～三段＋系統欄位）、fixs（四段＋處理照片、附件）、qa（五段） */
-function secOf(c){ const main={}, fixs={}, qa={};
-  Object.keys(c).forEach(k=>{ if(k[0]==='_'||k==='sig'||k==='closeDate') return; if(QA_K.includes(k)) qa[k]=c[k]; else if(FIX_K.includes(k)||k==='fix'||k==='atts') fixs[k]=c[k]; else main[k]=c[k]; });
+/* 一件案件拆成四段：main（一～三段＋系統欄位）、fixs（四段＋處理照片、附件）、qa（五段）、mg（部門主管批示＋結案日期：管理者、被授權人） */
+function secOf(c){ const main={}, fixs={}, qa={}, mg={};
+  Object.keys(c).forEach(k=>{ if(k[0]==='_'||k==='sig'||k==='closeDate') return; if(MG_K.includes(k)) mg[k]=c[k]; else if(QA_K.includes(k)) qa[k]=c[k]; else if(FIX_K.includes(k)||k==='fix'||k==='atts') fixs[k]=c[k]; else main[k]=c[k]; });
   main.sigOld={}; Object.keys(SIGS).forEach(k=>{ const s=c.sig&&c.sig[k]; if(s&&!s.ok&&(s.n||s.img)) main.sigOld[k]={n:s.n,img:s.img}; });
-  return {main,fixs,qa}; }
+  return {main,fixs,qa,mg}; }
 /* 這份文件用到的照片在誰名下 */
 function buOf(d){ const ids=[]; const m=d.main||{}, f=d.fixs||{};
   ids.push(...(m.photos||[]),...Object.values(m.sigOld||{}).map(x=>x.img),...(f.fix||[]),...(f.atts||[]).map(a=>a.id));
@@ -682,8 +684,10 @@ function shMerge(){ const byCase={};
     FIX_K.forEach(k=>c[k]=''); c.fix=[]; c.atts=[]; if(fx){ const f=clone(fx[1]); delete f._at; Object.assign(c,f); }
     const qa=c.sig.rev.ok?signedBy('rev','qa'):c.sig.unit.ok?signedBy('unit','qa'):latest(u=>isAdminUid(u)||QA5_ROLES.includes(roleOfUid(u)),'qa');
     QA_K.forEach(k=>c[k]=''); if(qa) QA_K.forEach(k=>c[k]=String(qa[1][k]||''));
+    /* 批示、結案日期：管理者、被授權人最新的；以前存在五段裡的批示照樣讀得到 */
+    const mg=latest(u=>isAdminUid(u),'mg'); MG_K.forEach(k=>c[k]=''); if(mg) MG_K.forEach(k=>c[k]=String(mg[1][k]||'')); else if(qa) c.mgrNote=String(qa[1].mgrNote||'');
     const u=upgradeCase(c); u.closeDate=deriveClose(u); out.push(u);
-    const sec=secOf(u); SH.sent[id]={main:sj(sec.main),fixs:sj(sec.fixs),qa:sj(sec.qa)}; }
+    const sec=secOf(u); SH.sent[id]={main:sj(sec.main),fixs:sj(sec.fixs),qa:sj(sec.qa),mg:sj(sec.mg)}; }
   C=out; }
 /* 資料庫有變動：重新組合、重畫（正在編輯的表單不打擾） */
 function shChanged(){ clearTimeout(SH.rt); SH.rt=setTimeout(()=>{ shCfg(); shMerge(); ME.pid=((S.people||[]).find(p=>p.uid&&p.uid===ME.uid)||{}).id||null;
@@ -741,9 +745,9 @@ function shPersist(){
     else { shCfg(); toast('常用選項只有管理者、被授權人、品研人員能修改，這次沒有存進設定'); } }
   const ids=new Set();
   for(const c of C){ ids.add(c.id); const sec=secOf(c), prev=SH.sent[c.id], isNew=!prev, cur0=prev||{};
-    const ch=['main','fixs','qa'].filter(k=>sj(sec[k])!==cur0[k]); if(!ch.length) continue;
+    const ch=['main','fixs','qa','mg'].filter(k=>sj(sec[k])!==cur0[k]); if(!ch.length) continue;
     const d=clone(SH.mine[c.id]||{id:c.id}); if(isNew){ if(!c._owner) c._owner=ME.uid; if(c._owner===ME.uid&&!d.created) d.created=c.createdAt||nowISO(); }
-    const allow={main:canEditMain(c),fixs:canEditFix(c),qa:canEditQA(c)}; let wrote=false; const sent=Object.assign({},cur0);
+    const allow={main:canEditMain(c),fixs:canEditFix(c),qa:canEditQA(c),mg:canEditMg()}; let wrote=false; const sent=Object.assign({},cur0);
     ch.forEach(k=>{ if(allow[k]){ d[k]=Object.assign(clone(sec[k]),{_at:nowISO()}); sent[k]=sj(sec[k]); wrote=true; } else skipped++; });
     if(wrote){ SH.sent[c.id]=sent; shWriteMine(c.id,d,'案件 '+(c.no||'')); } }
   /* 永久刪除：在自己名下記一筆「已刪除」（開立人員、管理者、被授權人才算數） */
@@ -1001,7 +1005,7 @@ function openView(id){ const c=C.find(x=>x.id===id); if(!c||c.deleted) return; v
    沒有對應的仍唯讀顯示在「其他（舊欄位）」 */
 const OLD_F=[['note','備註（Excel 的「備註」欄）'],['corrective','矯正措施'],['preventive','預防再發措施'],['unit','改善負責單位'],['progress','改善進度'],['result','改善結果'],['note2','追蹤備註']];
 const FIELDS=['date','station','item','vendor','lot','expiry','finder','note','desc','cause','immediate','corrective','preventive','method','unit','owner','due','progress','result','verify','verifier','closeDate','note2','cat1','cat2',
-  'qty','stage','stageOther','emer','rJudge','rScope','rStage','rSug','rSugOther','rBy','cause4m','qaResult','qaDate','mgrNote'];
+  'qty','stage','stageOther','emer','rJudge','rScope','rStage','rSug','rSugOther','rBy','cause4m','qaResult','qaDate','mgrNote','clDate'];
 /* 勾選項目（照 Word 表單） */
 const OPT={
   stage:['原物料/包材料進貨驗收','生產製程作業','品質檢驗/衛生監測','廠內日常衛生巡檢','客訴反應','內外部稽核'],
@@ -1017,7 +1021,9 @@ const SIG_SEC={resp:'fix',mgr:'fix',unit:'qa',rev:'qa'};
 const QA_F=['qaResult','qaDate','verify','mgrNote'];
 function blankCase(){ const o={id:newId(),no:'',photos:[],fix:[],atts:[],sig:{}}; FIELDS.forEach(k=>o[k]=''); o.date=today(); o.due=addDays(o.date,DUE_DAYS); o._autoDue=true; o.no=genNo(o.date); o._autoNo=true;
   o.finder=meName()||lastOpener(); return o; }
-function deriveClose(c){ return c.qaResult==='有效'&&c.qaDate?c.qaDate:''; }
+/* 結案：部門主管批示有寫＋結案日期＝結案（擁有者 2026-12-17 起）；以前（確認日期在 2026-12-17 以前）確認結果「有效」＋確認日期的照舊算結案 */
+const CL_CUT='2026-12-17';
+function deriveClose(c){ if(String(c.mgrNote||'').trim()&&c.clDate) return c.clDate; return c.qaResult==='有效'&&c.qaDate&&c.qaDate<=CL_CUT?c.qaDate:''; }
 function lastOpener(){ try{ return localStorage.getItem('casevoraCAPA_v1_opener')||''; }catch(e){ return ''; } }
 /* 舊案件打開時，把對得上的舊欄位帶進新表單（只在表單裡，按儲存才寫回） */
 /* 簽名：ok＝按過「簽名確認」（以前的資料只有名字、簽名圖，算「舊資料，尚未確認」） */
@@ -1027,6 +1033,8 @@ function upgradeCase(c){ if(c.cat2) c.cat2=c2Ren(c.cat2); if(!Array.isArray(c.fi
   Object.keys(SIGS).forEach(k=>{ c.sig[k]=normSig(c.sig[k]); });
   if(!c.sig.resp.n&&c.owner) c.sig.resp.n=c.owner; if(!c.sig.rev.n&&c.verifier) c.sig.rev.n=c.verifier;
   if(c.closeDate&&!c.qaResult&&!c.qaDate){ c.qaResult='有效'; c.qaDate=c.closeDate; }
+  /* 匯入（或舊資料）的結案日期在新規則之後：放進結案日期，批示空白就註明 */
+  if(c.closeDate&&c.closeDate>CL_CUT&&!c.clDate){ c.clDate=c.closeDate; if(!String(c.mgrNote||'').trim()) c.mgrNote='（匯入時已結案）'; }
   return c; }
 function openForm(id){
   const src=id?C.find(x=>x.id===id):null; if(id&&!src) return;
@@ -1162,8 +1170,9 @@ function drawForm(){
    <section class="wfs qa" id="secQ"><h3>五、效果確認與結案（品研填寫）</h3>
      <div class="wr4"><div class="wl">確認結果</div><div class="wv">${chips('qaResult',OPT.qaResult,0,roQ)}</div><div class="wl">確認日期</div><div class="wv">${inp('qaDate','','date',{ro:roQ})}</div></div>
      <div class="wr"><div class="wl">效果確認</div><div class="wv">${inp('verify','','ta',{ro:roQ})}<div class="sigs">${sigSlot('rev')}${sigSlot('unit')}</div></div></div>
-     <div class="wr"><div class="wl">部門主管批示</div><div class="wv">${inp('mgrNote','','ta',{ro:roQ||sh})}</div></div>
-     <div class="small muted" style="padding:6px 10px">確認結果選「有效」並填確認日期＝<b>結案</b>（結案日期＝確認日期）；「無效」或「追蹤中」不算結案。</div>
+     <div class="wr"><div class="wl">部門主管批示</div><div class="wv">${inp('mgrNote','','ta',{ro:!canEditMg()})}</div></div>
+     <div class="wr"><div class="wl">結案日期</div><div class="wv">${inp('clDate','','date',{ro:!canEditMg()})}</div></div>
+     <div class="small muted" style="padding:6px 10px"><b>部門主管批示</b>寫完＋<b>結案日期</b>＝<b>結案</b>（寫批示時結案日期自動帶當天，可以改）${sh?'；批示、結案日期只有管理者、被授權人能填':''}。確認日期不等於結案（2026/12/17 以前確認「有效」的舊案件照舊以確認日期結案）。</div>
    </section>
    <section class="wfs"><h3>系統欄位</h3>
      <div class="wr4"><div class="wl">預計完成日期</div><div class="wv">${inp('due','','date',{ro:roM})}<div class="small muted">預設開立日期＋15 天；過了還沒結案會變「逾期未結」</div></div><div class="wl">處理天數</div><div class="wv"><div class="pdays" id="pdays">${daysTxt(c)}</div></div></div>
@@ -1249,7 +1258,8 @@ function c2AddOther(){ const el=$('#c2Other'), v=el.value.replace(/[、,，;；]
   const sel=c2Tok(cur.cat2); if(!sel.includes(v)) setF('cat2',[...sel,v].join('、')); el.value=''; c2Redraw(); toast(`已加入「${v}」`); }
 function c2Toggle(i){ const n=C2O[i]; if(!n) return; const sel=c2Tok(cur.cat2); setF('cat2',(sel.includes(n)?sel.filter(x=>x!==n):[...sel,n]).join('、'));
   c2Redraw(); }
-function setF(k,v){ cur[k]=v; if(k==='qaResult'||k==='qaDate'){ if(k==='qaResult'&&v==='有效'&&!cur.qaDate){ cur.qaDate=today(); const e=$('#f_qaDate'); if(e) e.value=cur.qaDate; } cur.closeDate=deriveClose(cur); if($('#pdays')) $('#pdays').innerHTML=daysTxt(cur); } if(k==='due') cur._autoDue=false; if(k==='no') cur._autoNo=!String(v).trim();
+function setF(k,v){ cur[k]=v; if(k==='mgrNote'&&String(v).trim()&&!cur.clDate){ cur.clDate=today(); const e=$('#f_clDate'); if(e) e.value=cur.clDate; }
+  if(['qaResult','qaDate','mgrNote','clDate'].includes(k)){ if(k==='qaResult'&&v==='有效'&&!cur.qaDate){ cur.qaDate=today(); const e=$('#f_qaDate'); if(e) e.value=cur.qaDate; } cur.closeDate=deriveClose(cur); if($('#pdays')) $('#pdays').innerHTML=daysTxt(cur); } if(k==='due') cur._autoDue=false; if(k==='no') cur._autoNo=!String(v).trim();
   if(k==='date'&&cur._isNew&&cur._autoNo&&v){ cur.no=genNo(v); const el=$('#f_no'); if(el) el.value=cur.no; } if((k==='date'||k==='closeDate')&&$('#pdays')) $('#pdays').innerHTML=daysTxt(cur);
   if(k==='date'&&cur._autoDue&&v){ cur.due=addDays(v,DUE_DAYS); const el=$('#f_due'); if(el) el.value=cur.due; } markDirty(true); }
 function markDirty(v){ if(v) dirty=true; const el=$('#dm'); if(el) el.innerHTML=dirty?'<span class="dirty">● 有尚未儲存的修改</span>':''; }
@@ -1316,9 +1326,11 @@ async function saveForm(){
       if(c._isNew){ await say('還有必填沒填：\n'+mn+'\n\n按「知道了」會帶你到沒填的地方（紅框）。'); showMissing(m2); return; }
       if(!(await ask('還有必填沒填：\n'+mn+'\n\n（以前的案件可以先存，之後再補）仍要儲存嗎？','仍要儲存'))){ showMissing(m2); return; } } }
   if(!c.date){ await say('請先填寫：開立日期'); return; }
-  c.closeDate=deriveClose(c);
   if(c.qaDate&&c.qaDate<c.date){ await say('確認日期不能早於開立日期。'); return; }
-  if(c.qaResult==='有效'&&!c.qaDate){ await say('確認結果選「有效」時，請填確認日期（＝結案日期）。'); return; }
+  if(c.qaResult==='有效'&&!c.qaDate){ await say('確認結果選「有效」時，請填確認日期。'); return; }
+  if(canEditMg()&&String(c.mgrNote||'').trim()&&!c.clDate) c.clDate=today();
+  if(c.clDate&&c.clDate<c.date){ await say('結案日期不能早於開立日期。'); return; }
+  c.closeDate=deriveClose(c);
   if(c.due&&c.due<c.date){ await say('預計完成日期不能早於開立日期。'); return; }
   const now=new Date().toISOString();
   const old=C.findIndex(x=>x.id===c.id), rec={id:c.id,no:c.no||genNo(c.date),photos:c.photos.slice(),fix:(c.fix||[]).slice(),atts:(c.atts||[]).map(a=>({...a})),sig:JSON.parse(JSON.stringify((C.find(x=>x.id===c.id)||c).sig||c.sig)),createdAt:c.createdAt||now,updatedAt:now};
@@ -1376,7 +1388,7 @@ function formGuide(){ return guideBox('form','新增／編輯案件使用說明'
   gS(1,'必填：一、二、三段',`${gIn('責任歸屬 *')}${gIn('異常品名 *')}</div><div class="gx-row">${gIn('異常類別 *')}${gIn('異常描述 *')}${gIn('緊急處置 *')}`,
     `<p><b>先勾「責任歸屬」</b>（廠內異常或供應商），一～三段的其他欄位才會打開（還沒勾時是灰的，貼照片也不會收）。<b>開立日期</b>不用等，一開始就可以改（案件編號會跟著開立日期換）。${MODE==='shared'?'<b>開立人員</b>新案件會自動帶你的名字、不能改；<b>舊案件</b>（例：匯入的、開立人員空白的）只有管理者、被授權人可以補填或修改。':''}</p><p><b>一、異常基本資料、二、異常類別、三、異常描述與緊急處置都必填</b>（標 <b style="color:#b42318">*</b> 的格子；<b>批號、有效日期</b>沒有的話可以不填），沒填完新案件不能存：會先列出還缺哪幾格，按「知道了」後<b>自動捲到第一個沒填的地方</b>，沒填的格子都會<b>框紅色</b>，填了紅框就消失。以前匯入的舊案件會提醒，但可以先存、之後再補。第四、五段可以之後再填，但<b>有寫「原因說明」就要勾「人、機、料、法、環」</b>，<b>有寫「效果確認」就要勾「確認結果」</b>（沒勾會框紅色提醒）。</p><p><b>責任歸屬</b>勾「<b>廠內異常</b>」：點工作站，<b>供應商、供應商回復鎖住不用填</b>；勾「<b>供應商</b>」：填供應商；<b>工作站不鎖</b>，可以點在哪裡發現的（選填，<b>可以選兩個以上</b>）。第四段的<b>供應商回復</b>只有勾「供應商」才能勾選、填寫，其他情況都鎖住（變灰）。從供應商改勾廠內異常時，供應商、供應商回復會自動清空；改勾供應商時，已選的工作站會留著。</p><p><b>案件編號</b>（表單右上角）：新增時會<b>自動帶出</b>，規則是<b>開立日期 YYYYMMDD＋三碼流水號</b>，例如開立日期 2026/12/9 的第 1 件是 20261209001、第 2 件 20261209002…，<b>依序往下排、不會重複</b>（最近刪除裡的也算）；改開立日期，編號會跟著換。也可以自己改，但不能跟別的案件重複；清空就會自動重新帶入。以前匯入的編號不會改。</p>`)+
   gS(2,'跟紙本「異常矯正與處理記錄表」一樣',`${gBtn('一')}<span class="small">基本資料</span>${gBtn('二')}<span class="small">異常類別</span>${gBtn('三')}<span class="small">描述與緊急處置</span></div><div class="gx-row">${gBtn('四')}<span class="small">原因分析與改善</span>${gBtn('五')}<span class="small">效果確認（品研）</span>`,
-    `<p>表單照紙本的五段排：一、異常基本資料；二、異常類別；三、異常描述與緊急處置；四、原因分析與改善回復；五、效果確認與結案。</p><p>跟清單、Excel 的對應：<b>責任歸屬＝分類一</b>、<b>異常類別＝分類二</b>、異常品名＝產品品項、開立日期＝發現日期、權責單位＝工作站（廠內）、供應商＝廠商、<b>矯正／預防再發措施＝處理辦法</b>、確認日期（有效）＝結案日期。清單和匯出 Excel 還是原本的 15 欄。</p><p>以前的舊欄位（矯正措施、預防措施、改善進度…）有資料的話，會唯讀顯示在「其他（舊欄位）」，不會不見。</p>`)+
+    `<p>表單照紙本的五段排：一、異常基本資料；二、異常類別；三、異常描述與緊急處置；四、原因分析與改善回復；五、效果確認與結案。</p><p>跟清單、Excel 的對應：<b>責任歸屬＝分類一</b>、<b>異常類別＝分類二</b>、異常品名＝產品品項、開立日期＝發現日期、權責單位＝工作站（廠內）、供應商＝廠商、<b>矯正／預防再發措施＝處理辦法</b>、部門主管批示＋結案日期＝結案日期（2026/12/17 以前的舊案件是確認「有效」＋確認日期）。清單和匯出 Excel 還是原本的 15 欄。</p><p>以前的舊欄位（矯正措施、預防措施、改善進度…）有資料的話，會唯讀顯示在「其他（舊欄位）」，不會不見。</p>`)+
   gS(3,'用點的，以快為主',`${gBtn('☑ 供應商')}${gIn('☐ 廠內異常')}</div><div class="gx-row">${gBtn('☑ 隔離')}${gBtn('☑ 退貨')}${gIn('☐ 報廢')}`,
     `<p>有 ☐ 的地方點一下就勾 ☑，再點一次取消：責任歸屬、異常環節、緊急處置、供應商回復、原因分析（人、機、料、法、環）、確認結果。可以複選的（異常類別、緊急處置、原因分析…）會一起算。異常類別的按鈕上有括號說明（例：天然異物（骨刺、毛髮、蟲體、植物性異物）），匯出 PDF、Word 時也會完整印出來。</p><p>沒有的選項在旁邊「其它」格子自己打字。<b>權責單位</b>點常用的工作站（可以選兩個以上）；<b>供應商</b>可以從清單選或直接打字，打過的會自動加進常用。開立人員、簽名欄的名字可以從「👥 人員設定」的名單選。</p>`)+
   gS(4,'異常照片：放在異常描述下面',`<span class="gdonut" style="border-radius:6px;-webkit-mask:none;mask:none;background:#cfe3d6;width:40px;height:30px"></span><span class="gin">＋ 加入照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 Ctrl+V 貼上</span>${gN(2)}`,
@@ -1385,14 +1397,14 @@ function formGuide(){ return guideBox('form','新增／編輯案件使用說明'
     `<p>第四段「矯正／預防再發措施」下面按 <b>📎 附加照片</b>，附處理過程、改善後的照片，張數不限；處理辦法空白時會自動填「如附件」。</p><p>供應商回覆單、簽核過的 PDF，用 <b>📎 附加檔案（PDF／圖片）</b>附在這件案件裡（每個檔案 20 MB 以內），<b>原始檔留在案件上</b>，對方不能說沒有；點檔名可以看、可以下載。匯出 PDF、Word 時，處理照片和附件（PDF 每一頁）會放在最後面的「附件」頁。</p>`)+
   gS(6,'✍ 簽名確認',`<span class="small">負責人員：</span>${gBtn('✍ 簽名確認')}</div><div class="gx-row"><span class="small">負責人員：<b>王小明</b> <b style="color:#167a3e">✅ 已簽名確認</b> 🕒 2026/12/9 14:05</span>`,
     `<p>負責人員、部門主管（第四段）、複查人員、單位主管（第五段）都是按格子<b>右下角</b>（第四段在「矯正／預防再發措施」格子裡、第五段在「效果確認」格子裡，跟 Word 一樣）的「<b>✍ 簽名確認</b>」簽名：會記下名字、<b>日期時間</b>${MODE==='shared'?'和你登入的帳號（名字＝你綁定的名字）':''}，也可以放<b>電子簽名圖</b>（上傳圖片或 <b>PDF</b> 框出簽名的位置，或從附件框選；原檔會留著當證明）。案件要先儲存才能簽，簽的是<b>已儲存的內容</b>。</p>
-    <p><b>簽名後會鎖定</b>：負責人員簽了，第四段只有他能改；部門主管只能簽名、不能改，要等負責人員簽完才能簽。<b>複查人員</b>先簽，第五段只有他能改；<b>單位主管</b>只能簽名、不能改，要等複查人員簽完才能簽。${MODE==='shared'?'第五段（複查人員、單位主管）<b>只有品研人員、品研組長能填寫、簽名</b>（管理者、被授權人也可以）。':''}${MODE==='shared'?'<b>部門主管批示</b>目前鎖住，不能填寫。':''}</p>
+    <p><b>簽名後會鎖定</b>：負責人員簽了，第四段只有他能改；部門主管只能簽名、不能改，要等負責人員簽完才能簽。<b>複查人員</b>先簽，第五段只有他能改；<b>單位主管</b>只能簽名、不能改，要等複查人員簽完才能簽。${MODE==='shared'?'第五段（複查人員、單位主管）<b>只有品研人員、品研組長能填寫、簽名</b>（管理者、被授權人也可以）。':''}${MODE==='shared'?'<b>部門主管批示</b>、<b>結案日期</b>只有管理者、被授權人能填。':''}</p>
     <p><b>撤回簽名</b>：${MODE==='shared'?'只有簽名的人自己（同一個登入帳號）能撤回':'按「撤回簽名」'}；部門主管（或單位主管）已經簽了，要先請他撤回，負責人員（或複查人員）才能撤回。以前的資料只有名字的，會顯示「舊資料（尚未簽名確認）」。${MODE==='shared'?'':'<b>本機版沒有登入，無法確認簽名者身分</b>。'}</p>`)+
-  gS(7,'第五段：確認結果＝結案',`${gBtn('☑ 有效')}${gIn('確認日期')}<span class="small">→</span>${gBadge('已結案','done')}`,
-    `<p>確認結果選<b>「有效」並填確認日期</b>，這件就是<b>已結案</b>（結案日期＝確認日期，選有效時會自動帶今天）；「無效」「追蹤中」不算結案。</p><p><b>預計完成日期</b>（系統欄位）預設開立日期＋15 天，到期前 3 天變「即將到期」，過了沒結案變「逾期未結」。<b>處理天數</b>自動算<b>工作天</b>（隔天起算、只算週一～週五、不算公司休假日）。</p>`)+
+  gS(7,'結案：部門主管批示＋結案日期',`${gIn('部門主管批示')}${gIn('結案日期')}<span class="small">→</span>${gBadge('已結案','done')}`,
+    `<p><b>部門主管批示</b>寫完、有<b>結案日期</b>，這件就是<b>已結案</b>。開始寫批示時，結案日期會<b>自動帶當天</b>，可以改。${MODE==='shared'?'批示和結案日期<b>只有管理者、被授權人</b>能填。':''}</p><p><b>確認日期不等於結案</b>：第五段的確認結果、確認日期是品研確認效果用的。2026/12/17 以前已經確認「有效」的舊案件，照舊用確認日期當結案日期。</p><p><b>預計完成日期</b>（系統欄位）預設開立日期＋15 天，到期前 3 天變「即將到期」，過了沒結案變「逾期未結」。<b>處理天數</b>自動算<b>工作天</b>（隔天起算、只算週一～週五、不算公司休假日）。</p>`)+
   gS(8,'匯出 PDF、Word、通知',`${gIn('⬇ PDF')}${gIn('⬇ Word')}${gIn('✉ 通知')}`,
     `<p>已存過的案件，上方有 <b>⬇ PDF</b>、<b>⬇ Word</b>：照「異常矯正與處理記錄表」的格式產生，含照片、勾選、簽名（名字、簽名圖、日期時間）；異常環節、異常類別、供應商回復、原因分析的 ☐ 選項跟紙本一樣<b>上下對齊排成兩欄</b>，括號說明不省略，最下面有文件編號、版次、頁次（位置在「設定與資料 → 📄 表單頁尾」設定）。匯出的是<b>上次儲存</b>的內容。第一次產生 PDF 需要網路下載工具。</p><p><b>✉ 通知</b>會用你電腦的 Email 程式開一封寫好的信，收件人從人員設定的 Email 勾選，確認後自己按寄出。</p>`)+
   gS(9,'誰可以改',`<span class="small">🔒 一～三段：開立的人</span></div><div class="gx-row"><span class="small">🔒 四：負責人員簽名後</span></div><div class="gx-row"><span class="small">🔒 五：品研人員／複查人員簽名後</span>`,
-    `<p><b>claude.ai 共用版</b>：登入的人都能開立案件。<b>一～三段</b>只有開立的人（和管理者、被授權人）能改；<b>第四段</b>簽名前登入的人都能填，負責人員簽名確認後只有他能改；<b>第五段</b>只有品研人員、品研組長（和管理者、被授權人）能填寫、簽名，複查人員簽名確認後只有他能改；<b>部門主管批示</b>目前鎖住，不能填寫。不能改的格子是灰的。</p><p><b>網址版（本機）</b>沒有登入，坐在這台電腦前的人都能改；只有「簽名確認」後那一段會鎖住，撤回簽名才能再改。</p>`)+
+    `<p><b>claude.ai 共用版</b>：登入的人都能開立案件。<b>一～三段</b>只有開立的人（和管理者、被授權人）能改；<b>第四段</b>簽名前登入的人都能填，負責人員簽名確認後只有他能改；<b>第五段</b>只有品研人員、品研組長（和管理者、被授權人）能填寫、簽名，複查人員簽名確認後只有他能改；<b>部門主管批示</b>、<b>結案日期</b>只有管理者、被授權人能填（寫完批示＋結案日期＝結案）。不能改的格子是灰的。</p><p><b>網址版（本機）</b>沒有登入，坐在這台電腦前的人都能改；只有「簽名確認」後那一段會鎖住，撤回簽名才能再改。</p>`)+
   gS(10,'儲存',`${gBtn('儲存')}${gIn('取消')}<span class="dirty small">● 有尚未儲存的修改</span>`,
     `<p>儲存按鈕固定在畫面最下面。改了還沒存會顯示「● 有尚未儲存的修改」，離開前系統會先問你。儲存後回到清單（從統計分析點進來的就回到統計分析）。編輯舊案件時，上方有「刪除」。</p>`)); }
 function peopleGuide(){ return guideBox('people','人員設定使用說明',
@@ -2082,7 +2094,7 @@ function caseRows(c){ c=upgradeCase(JSON.parse(JSON.stringify(c))); const cat1=S
     reply:{w:[20,80],g:[['初步判斷：',ckBox(OPT.rJudge,c.rJudge)],['影響範圍：',ckBox(OPT.rScope,c.rScope)],['可能異常環節：',ckBox(OPT.rStage,c.rStage)],['建議處理：',ckBox(OPT.rSug,c.rSug)+(c.rSugOther?'　■其它：'+c.rSugOther:'　□其它：')],['供應商回復人員：',c.rBy||'＿＿＿＿＿＿']]},
     cause:['說明異常發生原因及排查結果：',grid2(ckItems(OPT.cause4m,c.cause4m)),c.cause].filter(Boolean),
     method:c.method, fix:c.fix||[], atts:[...(c.atts||[]),...Object.values(c.sig).filter(g=>g.ok&&g.src&&!(c.atts||[]).some(a=>a.id===g.src.id)).map(g=>({...g.src,name:'簽名原檔：'+g.src.name}))], sig1:[sg('resp'),sg('mgr')], sig2:[sg('rev'),sg('unit')],
-    qa:[['確認結果',ckBox(OPT.qaResult,c.qaResult),'確認日期',c.qaDate?fmtD(c.qaDate):'']], verify:c.verify, mgrNote:c.mgrNote}; }
+    qa:[['確認結果',ckBox(OPT.qaResult,c.qaResult),'確認日期',c.qaDate?fmtD(c.qaDate):'']], verify:c.verify, mgrNote:c.mgrNote, clDate:c.clDate?fmtD(c.clDate):(c.closeDate?fmtD(c.closeDate):'')}; }
 const safeName=s=>String(s).replace(/[\\/:*?"<>|]+/g,'_').replace(/\s+/g,'');
 async function expCase(fmt){ const c=cur&&cur.id?cur:null; if(!c) return; if(dirty&&!(await ask('有尚未儲存的修改。匯出的會是「上次儲存」的內容，確定直接匯出嗎？（要匯出新內容請先按「儲存」）','直接匯出'))) return;
   const src=C.find(x=>x.id===c.id)||c; toast(fmt==='pdf'?'正在產生 PDF…':'正在產生 Word…');
@@ -2134,6 +2146,7 @@ function caseDocxBuild(r,media){
   r.qa.forEach(a=>rows+=tr(L(a[0])+V(a[1])+L(a[2])+V(a[3])));
   rows+=tr(L('效果確認')+cell(wp(r.verify,{sz:21,after:60})+wp('',{jc:'right',raw:sigRun(r.sig2)}),{w:TW-W[0],span:3,va:'top'}),900);
   rows+=tr(L('部門主管\n批示')+V(r.mgrNote,3),600);
+  rows+=tr(L('結案日期')+V(r.clDate,3));
   const bd='<w:tblBorders><w:top w:val="single" w:sz="8" w:color="000000"/><w:left w:val="single" w:sz="8" w:color="000000"/><w:bottom w:val="single" w:sz="8" w:color="000000"/><w:right w:val="single" w:sz="8" w:color="000000"/><w:insideH w:val="single" w:sz="4" w:color="000000"/><w:insideV w:val="single" w:sz="4" w:color="000000"/></w:tblBorders>';
   let body=wp(r.title,{b:1,sz:32,jc:'center',after:40})+wp('案件編號：'+r.c.no,{jc:'right',sz:22,after:60});
   body+=`<w:tbl><w:tblPr><w:tblW w:w="${TW}" w:type="dxa"/><w:tblLayout w:type="fixed"/>${bd}<w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${W.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`;
@@ -2175,7 +2188,8 @@ async function casePrintHTML(r){ const e=t=>esc(t??'').replace(/\n/g,'<br>'), ph
    ${r.atts.length?`<tr><th>附件</th><td colspan="3">${r.atts.map(a=>'📎 '+esc(a.name)+'（'+fmtSize(a.size)+'，'+esc(fmtDT(a.at))+'）').join('<br>')}</td></tr>`:''}
    <tr><td colspan="4" class="ph">五、效果確認與結案(品研填寫)</td></tr>${r.qa.map(row4).join('')}
    <tr><th>效果確認</th><td colspan="3" style="height:90px;vertical-align:top">${e(r.verify)}<div class="psg">${await sigs(r.sig2)}</div></td></tr>
-   <tr><th>部門主管<br>批示</th><td colspan="3" style="height:60px;vertical-align:top">${e(r.mgrNote)}</td></tr></table>`; }
+   <tr><th>部門主管<br>批示</th><td colspan="3" style="height:60px;vertical-align:top">${e(r.mgrNote)}</td></tr>
+   <tr><th>結案日期</th><td colspan="3">${e(r.clDate)}</td></tr></table>`; }
 const PCSS=`.pw{position:fixed;left:-10000px;top:0;width:740px;background:#fff;color:#000;font:13px/1.5 "DFKai-SB","BiauKai","標楷體","Noto Serif CJK TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",serif;padding:0}
 .pw .pt{text-align:center;font-size:22px;font-weight:700;letter-spacing:2px}.pw .pno{text-align:right;margin:2px 0 4px}
 .pw table.pf{width:100%;border-collapse:collapse;table-layout:fixed;border:1.5px solid #000}.pw .pf th,.pw .pf td{border:1px solid #000;padding:4px 6px;vertical-align:middle;word-break:break-all}
