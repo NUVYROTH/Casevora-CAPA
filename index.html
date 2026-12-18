@@ -1429,7 +1429,7 @@ function formGuide(){ return guideBox('form','新增／編輯案件使用說明'
   gS(7,'結案：部門主管批示＋結案日期',`${gIn('部門主管批示')}${gIn('結案日期')}<span class="small">→</span>${gBadge('已結案','done')}`,
     `<p><b>部門主管批示</b>寫完、有<b>結案日期</b>，這件就是<b>已結案</b>。開始寫批示時，結案日期會<b>自動帶當天</b>，可以改。${MODE==='shared'?'批示和結案日期<b>只有管理者、被授權人</b>能填。':''}</p><p><b>確認日期不等於結案</b>：第五段的確認結果、確認日期是品研確認效果用的。2026/12/17 以前已經確認「有效」的舊案件，照舊用確認日期當結案日期。</p><p><b>預計完成日期</b>（系統欄位）預設開立日期＋15 天，到期前 3 天變「即將到期」，過了沒結案變「逾期未結」。<b>處理天數</b>自動算<b>工作天</b>（隔天起算、只算週一～週五、不算公司休假日）。</p>`)+
   gS(8,'匯出 PDF、Word、通知',`${gIn('⬇ PDF')}${gIn('⬇ Word')}${gIn('✉ 通知')}`,
-    `<p>已存過的案件，上方有 <b>⬇ PDF</b>、<b>⬇ Word</b>：照「異常矯正與處理記錄表」的格式產生，含照片、勾選、簽名（名字、簽名圖、日期時間）；異常環節、異常類別、供應商回復、原因分析的 ☐ 選項跟紙本一樣<b>上下對齊排成兩欄</b>，括號說明不省略，<b>欄寬照紙本、沒有灰底</b>；異常描述的照片<b>全部附上</b>，兩張一列、大小一致，放不下會接到下一頁（不會被切成兩半）；最下面有文件編號、版次、頁次（位置在「設定與資料 → 📄 表單頁尾」設定）。匯出的是<b>上次儲存</b>的內容。第一次產生 PDF 需要網路下載工具。</p><p><b>✉ 通知</b>會用你電腦的 Email 程式開一封寫好的信，收件人從人員設定的 Email 勾選，確認後自己按寄出。</p>`)+
+    `<p>已存過的案件，上方有 <b>⬇ PDF</b>、<b>⬇ Word</b>：照「異常矯正與處理記錄表」的格式產生，含照片、勾選、簽名（名字、簽名圖、日期時間）；異常環節、異常類別、供應商回復、原因分析的 ☐ 選項跟紙本一樣<b>上下對齊排成兩欄</b>，括號說明不省略，<b>欄寬照紙本、沒有灰底</b>；表單本身一頁印完；<b>異常描述的照片全部放在最後的「附件」頁</b>（表單上註明幾張），處理照片、附件接在後面；Word／PDF 不印結案日期（系統裡照樣記錄）；最下面有文件編號、版次、頁次（位置在「設定與資料 → 📄 表單頁尾」設定）。匯出的是<b>上次儲存</b>的內容。第一次產生 PDF 需要網路下載工具。</p><p><b>✉ 通知</b>會用你電腦的 Email 程式開一封寫好的信，收件人從人員設定的 Email 勾選，確認後自己按寄出。</p>`)+
   gS(9,'誰可以改',`<span class="small">🔒 一～三段：開立的人</span></div><div class="gx-row"><span class="small">🔒 四：負責人員簽名後</span></div><div class="gx-row"><span class="small">🔒 五：品研人員／複查人員簽名後</span>`,
     `<p><b>claude.ai 共用版</b>：登入的人都能開立案件。<b>一～三段</b>只有開立的人（和管理者、被授權人）能改；<b>第四段</b>簽名前登入的人都能填，負責人員簽名確認後只有他能改；<b>第五段</b>只有品研人員、品研組長（和管理者、被授權人）能填寫、簽名，複查人員簽名確認後只有他能改；<b>部門主管批示</b>、<b>結案日期</b>只有管理者、被授權人能填（寫完批示＋結案日期＝結案）。不能改的格子是灰的。</p><p><b>網址版（本機）</b>沒有登入，坐在這台電腦前的人都能改；只有「簽名確認」後那一段會鎖住，撤回簽名才能再改。</p>`)+
   gS(10,'儲存',`${gBtn('儲存')}${gIn('取消')}<span class="dirty small">● 有尚未儲存的修改</span>`,
@@ -2119,7 +2119,7 @@ async function optEdit(k,i){ const old=onm(k,i), cnt=optUse(k,old); let v=await 
 /* ============ 單一案件匯出：PDF、Word（照「異常矯正與處理記錄表」格式） ============ */
 /* 二、異常類別：照 Word 表單，括號說明不省略，一行兩個；「其它異常原因：」後面接自己打的原因 */
 function c2Items(opts,sel){ const other=opts.find(o=>/^其它異常原因/.test(o)), base=opts.filter(o=>o!==other), extra=sel.filter(x=>!opts.includes(x));
-  const it=base.map(o=>(sel.includes(o)?'■':'□')+c2Base(o)+(c2Desc(o)?'('+c2Desc(o)+')':''));
+  const it=base.map(o=>(sel.includes(o)?'■':'□')+c2Base(o)+(c2Desc(o)?(c2Base(o)==='其它品質因素'?'\n　':'')+'('+c2Desc(o)+')':''));
   it.push((sel.includes(other)||extra.length?'■':'□')+'其它異常原因：'+extra.join('、')); return it; }
 /* 匯出用的「格子排列」：{g:[[一列的各格]], w:[各欄寬 %]}；只有一格的列會跨整列，讓勾選項目上下對齊（照 Word 範本） */
 const grid2=(items,w)=>{ const g=[]; for(let i=0;i<items.length;i+=2) g.push(items.slice(i,i+2)); return {g,w:w||[50,50]}; };
@@ -2135,7 +2135,7 @@ function caseRows(c){ c=upgradeCase(JSON.parse(JSON.stringify(c))); const cat1=S
        ['開立人員',c.finder,'開立日期',c.date?fmtD(c.date):'']],
     B:grid2(c2Items(cat2,c2Tok(c.cat2))),
     desc:c.desc, photos:(c.photos||[]), emer:ckBox(OPT.emer,c.emer)+(c.immediate?'　■其它說明：'+c.immediate:'　□其它說明：'), note:c.note,
-    reply:{w:[20,80],g:[['初步判斷：',ckBox(OPT.rJudge,c.rJudge)],['影響範圍：',ckBox(OPT.rScope,c.rScope)],['可能異常環節：',ckBox(OPT.rStage,c.rStage)],['建議處理：',ckBox(OPT.rSug,c.rSug)+(c.rSugOther?'　■其它：'+c.rSugOther:'　□其它：')],['供應商回復人員：',c.rBy||'＿＿＿＿＿＿']]},
+    reply:(()=>{ const st=ckItems(OPT.rStage,c.rStage); return {w:[19,81],g:[['初步判斷：',ckBox(OPT.rJudge,c.rJudge)],['影響範圍：',ckBox(OPT.rScope,c.rScope)],['可能異常環節：',st.slice(0,4).join('　')],['',st.slice(4).join('　')],['建議處理：',ckBox(OPT.rSug,c.rSug)+(c.rSugOther?'　■其它：'+c.rSugOther:'　□其它：')]]}; })(), replyBy:'供應商回復人員：'+(c.rBy||'＿＿＿＿＿＿'),
     cause:['說明異常發生原因及排查結果：',grid2(ckItems(OPT.cause4m,c.cause4m)),c.cause].filter(Boolean),
     method:c.method, fix:c.fix||[], atts:[...(c.atts||[]),...Object.values(c.sig).filter(g=>g.ok&&g.src&&!(c.atts||[]).some(a=>a.id===g.src.id)).map(g=>({...g.src,name:'簽名原檔：'+g.src.name}))], sig1:[sg('resp'),sg('mgr')], sig2:[sg('rev'),sg('unit')],
     qa:[['確認結果',ckBox(OPT.qaResult,c.qaResult),'確認日期',c.qaDate?fmtD(c.qaDate):'']], verify:c.verify, mgrNote:c.mgrNote, clDate:c.clDate?fmtD(c.clDate):(c.closeDate?fmtD(c.closeDate):'')}; }
@@ -2151,6 +2151,7 @@ async function imgInfo(v){ const img=new Image(); img.src=v; await img.decode();
   const d=cv.toDataURL('image/jpeg',0.9); return {bytes:dataToBytes(d),w:cv.width,h:cv.height,ext:'jpeg'}; }
 /* 附件：處理照片、附加檔案（PDF 每頁轉成圖）→ [{cap, data}] */
 async function appendixImgs(r){ const out=[];
+  for(const [i,id] of r.photos.entries()){ const v=await phGet(id); if(v) out.push({cap:`異常描述照片 ${i+1}`,data:v}); }
   for(const [i,id] of r.fix.entries()){ const v=await phGet(id); if(v) out.push({cap:`處理照片 ${i+1}`,data:v}); }
   for(const a of r.atts){ const pg=await attPages(a,20); pg.forEach((v,j)=>out.push({cap:`附件：${a.name}${pg.length>1?`（第 ${j+1} 頁）`:''}`,data:v})); }
   return out; }
@@ -2185,18 +2186,17 @@ function caseDocxBuild(r,media){
   r.A.forEach(a=>rows+=tr(L(a[0],W[0],2)+V(a[1],W[1],1)+L(a[2],W[2],2)+V(a[3],W[3],2)));
   rows+=head('二、異常類別(可複選)')+tr(cell(wv(r.B,TW),{w:TW,span:7}));
   rows+=head('三、異常描述與緊急處置');
-  rows+=tr(L('異常描述',LW,1,'top')+cell(wp(r.desc,{sz:21,after:60})+phGrid(r._ph),{w:VW,span:6,va:'top'}),1534);
+  rows+=tr(L('異常描述',LW,1,'top')+cell(wp(r.desc,{sz:21,after:60})+(r.photos.length?wp(`（異常描述照片 ${r.photos.length} 張，見附件頁）`,{sz:18}):''),{w:VW,span:6,va:'top'}),1300);
   rows+=tr(L('緊急處置')+V(r.emer));
   rows+=head('四、原因分析與改善回復(權責單位/供應商)');
-  rows+=tr(L('供應商回復')+cell(wv(r.reply,VW),{w:VW,span:6}),873);
-  rows+=tr(L('原因分析')+cell(r.cause.map(t=>wv(t,VW)).join(''),{w:VW,span:6,va:'top'}),2459);
+  rows+=tr(L('供應商回復')+cell(wv(r.reply,VW)+wp(r.replyBy,{sz:21,jc:'right'}),{w:VW,span:6}),873);
+  rows+=tr(L('原因分析')+cell(r.cause.map(t=>wv(t,VW)).join(''),{w:VW,span:6,va:'top'}),1900);
   rows+=tr(L('矯正/預防\n再發措施')+cell(wp(r.method,{sz:21,after:60})+(r.fix.length?wp(`（處理照片 ${r.fix.length} 張，見附件頁）`,{sz:18}):'')+wp('',{jc:'right',raw:sigRun(r.sig1)}),{w:VW,span:6,va:'top'}),1147);
   if(r.atts.length) rows+=tr(L('附件')+cell(r.atts.map(a=>wp(`📎 ${a.name}（${fmtSize(a.size)}，${fmtDT(a.at)}）`,{sz:19})).join(''),{w:VW,span:6}));
   rows+=head('五、效果確認與結案(品研填寫)');
   r.qa.forEach(a=>rows+=tr(L(a[0])+V(a[1],3421,3)+L(a[2],2138,2)+V(a[3],3399,1)));
-  rows+=tr(L('效果確認')+cell(wp(r.verify,{sz:21,after:60})+wp('',{jc:'right',raw:sigRun(r.sig2)}),{w:VW,span:6,va:'top'}),1379);
+  rows+=tr(L('效果確認')+cell(wp(r.verify,{sz:21,after:60})+wp('',{jc:'right',raw:sigRun(r.sig2)}),{w:VW,span:6,va:'top'}),1150);
   rows+=tr(L('部門主管\n批示')+V(r.mgrNote),697);
-  rows+=tr(L('結案日期')+V(r.clDate));
   const bd='<w:tblBorders><w:top w:val="single" w:sz="8" w:color="000000"/><w:left w:val="single" w:sz="8" w:color="000000"/><w:bottom w:val="single" w:sz="8" w:color="000000"/><w:right w:val="single" w:sz="8" w:color="000000"/><w:insideH w:val="single" w:sz="4" w:color="000000"/><w:insideV w:val="single" w:sz="4" w:color="000000"/></w:tblBorders>';
   let body=wp(r.title,{sz:40,jc:'center',after:40})+wp('案件編號：'+r.c.no,{jc:'right',sz:22,after:60});
   body+=`<w:tbl><w:tblPr><w:tblW w:w="${TW}" w:type="dxa"/><w:tblLayout w:type="fixed"/>${bd}<w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${G.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`;
@@ -2232,19 +2232,18 @@ async function casePrintHTML(r){ const e=t=>esc(t??'').replace(/\n/g,'<br>'), ph
   return `<div class="pt">${esc(r.title)}</div><div class="pno">案件編號：${esc(r.c.no)}</div><table class="pf"><colgroup>${[1568,570,1711,1140,712,1426,3400].map(w=>`<col style="width:${(w/105.27).toFixed(2)}%">`).join('')}</colgroup>
    <tr><td colspan="7" class="psec">一、異常基本資料</td></tr>${r.A.map(row4).join('')}
    <tr><td colspan="7" class="psec">二、異常類別(可複選)</td></tr><tr><td colspan="7">${hg(r.B)}</td></tr>
-   <tr><td colspan="7" class="psec">三、異常描述與緊急處置</td></tr><tr><th style="vertical-align:top;padding-top:10px">異常描述</th><td colspan="6" style="height:120px;vertical-align:top">${e(r.desc)}${ims?`<div class="pims">${ims}</div>`:''}</td></tr>
+   <tr><td colspan="7" class="psec">三、異常描述與緊急處置</td></tr><tr><th style="vertical-align:top;padding-top:10px">異常描述</th><td colspan="6" style="height:70px;vertical-align:top">${e(r.desc)}${r.photos.length?`<div class="pmut">（異常描述照片 ${r.photos.length} 張，見附件頁）</div>`:''}</td></tr>
    <tr><th>緊急處置</th><td colspan="6">${e(r.emer)}</td></tr>
-   <tr><td colspan="7" class="psec">四、原因分析與改善回復(權責單位/供應商)</td></tr><tr><th>供應商回復</th><td colspan="6">${hg(r.reply)}</td></tr>
-   <tr><th>原因分析</th><td colspan="6" style="height:90px;vertical-align:top">${r.cause.map(x=>x&&x.g?hg(x):`<div>${e(x)}</div>`).join('')}</td></tr>
-   <tr><th>矯正/預防<br>再發措施</th><td colspan="6" style="height:110px;vertical-align:top">${e(r.method)}${r.fix.length?`<div class="pmut">（處理照片 ${r.fix.length} 張，見附件頁）</div>`:''}<div class="psg">${await sigs(r.sig1)}</div></td></tr>
+   <tr><td colspan="7" class="psec">四、原因分析與改善回復(權責單位/供應商)</td></tr><tr><th>供應商回復</th><td colspan="6">${hg(r.reply)}<div style="text-align:right">${e(r.replyBy)}</div></td></tr>
+   <tr><th>原因分析</th><td colspan="6" style="height:70px;vertical-align:top">${r.cause.map(x=>x&&x.g?hg(x):`<div>${e(x)}</div>`).join('')}</td></tr>
+   <tr><th>矯正/預防<br>再發措施</th><td colspan="6" style="height:70px;vertical-align:top">${e(r.method)}${r.fix.length?`<div class="pmut">（處理照片 ${r.fix.length} 張，見附件頁）</div>`:''}<div class="psg">${await sigs(r.sig1)}</div></td></tr>
    ${r.atts.length?`<tr><th>附件</th><td colspan="6">${r.atts.map(a=>'📎 '+esc(a.name)+'（'+fmtSize(a.size)+'，'+esc(fmtDT(a.at))+'）').join('<br>')}</td></tr>`:''}
    <tr><td colspan="7" class="psec">五、效果確認與結案(品研填寫)</td></tr>${r.qa.map(rowQ).join('')}
-   <tr><th>效果確認</th><td colspan="6" style="height:90px;vertical-align:top">${e(r.verify)}<div class="psg">${await sigs(r.sig2)}</div></td></tr>
-   <tr><th>部門主管<br>批示</th><td colspan="6" style="height:60px;vertical-align:top">${e(r.mgrNote)}</td></tr>
-   <tr><th>結案日期</th><td colspan="6">${e(r.clDate)}</td></tr></table>`; }
-const PCSS=`.pw{position:fixed;left:-10000px;top:0;width:740px;background:#fff;color:#000;font:13px/1.5 "DFKai-SB","BiauKai","標楷體","Noto Serif CJK TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",serif;padding:0}
+   <tr><th>效果確認</th><td colspan="6" style="height:60px;vertical-align:top">${e(r.verify)}<div class="psg">${await sigs(r.sig2)}</div></td></tr>
+   <tr><th>部門主管<br>批示</th><td colspan="6" style="height:44px;vertical-align:top">${e(r.mgrNote)}</td></tr></table>`; }
+const PCSS=`.pw{position:fixed;left:-10000px;top:0;width:740px;background:#fff;color:#000;font:13px/1.4 "DFKai-SB","BiauKai","標楷體","Noto Serif CJK TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",serif;padding:0}
 .pw .pt{text-align:center;font-size:26px;font-weight:400;letter-spacing:2px}.pw .pno{text-align:right;margin:2px 0 4px}
-.pw table.pf{width:100%;border-collapse:collapse;table-layout:fixed;border:1.5px solid #000}.pw .pf th,.pw .pf td{border:1px solid #000;padding:4px 6px;vertical-align:middle;word-break:break-all}
+.pw table.pf{width:100%;border-collapse:collapse;table-layout:fixed;border:1.5px solid #000}.pw .pf th,.pw .pf td{border:1px solid #000;padding:3px 6px;vertical-align:middle;word-break:break-all}
 .pw .pf th{font-weight:400;text-align:center;background:#fff!important}.pw .pf td{background:#fff!important}.pw .pf td.psec{font-weight:400;border-radius:0}
 .pw .pims{margin-top:6px}.pw .pimr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 0}.pw .pimr>div{display:flex;align-items:center;justify-content:center;height:300px}.pw .pimr img{max-width:100%;max-height:300px;object-fit:contain}
 .pw .psg{display:flex;justify-content:flex-end;gap:22px;flex-wrap:wrap;margin-top:8px}.pw .ps{display:inline-flex;align-items:center;gap:4px}.pw .ps img{height:36px;max-width:120px;object-fit:contain}.pw .ps small{font-size:10px;color:#333}
