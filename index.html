@@ -1268,7 +1268,7 @@ function cropPick(pages,slots,title){ return new Promise(res=>{ let k=0, slot=sl
 let STO=[];
 function stationPicker(ro){ const sel=stTok(cur.station); STO=[...new Set([...S.stations,...sel])];
   return `<div class="wide"><label class="f big">工作站（可以選兩個以上）</label><div class="stpick" id="stpick">${STO.map((n,i)=>`<button type="button" class="${sel.includes(n)?'on':''}" ${ro?'disabled':''} onclick="stToggle(${i})">${sel.includes(n)?'✓ ':''}${esc(n)}</button>`).join('')||'<span class="small muted">還沒有常用工作站，請用下面的「其它」新增</span>'}</div>
-    ${ro?'</div>':`<div class="row" style="margin-top:6px"><input id="stOther" placeholder="其它：自己打字（例：倉儲組）" style="flex:1;min-width:150px" onkeydown="if(event.key==='Enter'){event.preventDefault();stAddOther()}"><label class="small" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="stKeep" checked style="width:auto">也加入常用選項</label><button type="button" onclick="stAddOther()">＋ 加入</button></div></div>`}`; }
+    ${ro?'</div>':`<div class="row" style="margin-top:6px"><input id="stOther" placeholder="其它：自己打字（例：倉儲組）" style="flex:1;min-width:150px" onchange="stAddOther()" onkeydown="if(event.key==='Enter'){event.preventDefault();stAddOther()}"><label class="small" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="stKeep" checked style="width:auto">也加入常用選項</label><button type="button" onclick="stAddOther()">＋ 加入</button></div></div>`}`; }
 function stRedraw(){ const box=$('#stpick'); if(!box) return; const w=document.createElement('div'); w.innerHTML=stationPicker(); box.replaceWith(w.querySelector('#stpick')); }
 function stToggle(i){ const n=STO[i]; if(!n) return; const sel=stTok(cur.station); setF('station',stJoin(sel.includes(n)?sel.filter(x=>x!==n):[...sel,n])); stRedraw(); }
 function stAddOther(){ const el=$('#stOther'), v=normStation(el.value).slice(0,40); if(!v) return;
@@ -1278,7 +1278,7 @@ function daysTxt(c){ const d=procDays(c), o=openDays(c); return d!=null?`<b>${d}
 let C2O=[];
 function c2Picker(on2,ro){ const sel=c2Tok(cur.cat2); C2O=[...new Set([...on2,...sel])];
   return `<div class="wide"><label class="f">分類二：異常原因（可以選兩個以上）</label><div class="stpick" id="c2pick">${C2O.map((n,i)=>`<button type="button" class="${sel.includes(n)?'on':''}" ${ro?'disabled':''} onclick="c2Toggle(${i})">${sel.includes(n)?'✓ ':''}${esc(n)}${c2Desc(n)?`<small class="c2d">（${esc(c2Desc(n))}）</small>`:''}</button>`).join('')}</div>
-    ${ro?'</div>':`<div class="row" style="margin-top:6px"><input id="c2Other" placeholder="其它異常原因：自己打字（例：溫度異常）" style="flex:1;min-width:150px" onkeydown="if(event.key==='Enter'){event.preventDefault();c2AddOther()}"><label class="small" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="c2Keep" checked style="width:auto">也加入常用選項</label><button type="button" onclick="c2AddOther()">＋ 加入</button></div></div>`}`; }
+    ${ro?'</div>':`<div class="row" style="margin-top:6px"><input id="c2Other" placeholder="其它異常原因：自己打字（例：溫度異常）" style="flex:1;min-width:150px" onchange="c2AddOther()" onkeydown="if(event.key==='Enter'){event.preventDefault();c2AddOther()}"><label class="small" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="c2Keep" checked style="width:auto">也加入常用選項</label><button type="button" onclick="c2AddOther()">＋ 加入</button></div></div>`}`; }
 function c2Redraw(){ const box=$('#c2pick'); if(box){ const w=document.createElement('div'); w.innerHTML=c2Picker(S.cat2.filter(x=>x.on).map(x=>x.n)); box.replaceWith(w.querySelector('#c2pick')); } }
 function c2AddOther(){ const el=$('#c2Other'), v=el.value.replace(/[、,，;；]/g,' ').trim().slice(0,40); if(!v) return;
   if($('#c2Keep').checked&&!S.cat2.some(x=>x.n===v)){ S.cat2.push({n:v,on:true}); persist(); }
@@ -1339,6 +1339,8 @@ function showMissing(m){ document.querySelectorAll('.miss').forEach(x=>x.classLi
   const first=m.map(([,sel])=>$(sel)).find(Boolean); if(!first) return;
   first.scrollIntoView({behavior:'smooth',block:'center'}); if(/^(INPUT|TEXTAREA)$/.test(first.tagName)) setTimeout(()=>first.focus({preventScroll:true}),350); }
 async function saveForm(){
+  /* 「其它」打了字但沒按「＋ 加入」：存檔時自動加進去，打的字不會不見（擁有者 2026-12-18） */
+  if(($('#stOther')||{}).value&&$('#stOther').value.trim()) stAddOther(); if(($('#c2Other')||{}).value&&$('#c2Other').value.trim()) c2AddOther();
   const c=cur; if(c._isNew&&(c._autoNo||!String(c.no||'').trim())) c.no=genNo(c.date); ['no','item','desc','station','vendor','lot','finder'].forEach(k=>c[k]=String(c[k]||'').trim()); c.no=c.no.slice(0,600); c.station=stJoin(stTok(c.station));
   if(c.no&&C.some(x=>x.id!==c.id&&String(x.no)===c.no)){ await say(`案件編號「${c.no}」已經有別的案件在用了（也可能在「最近刪除」裡），請換一個，或留空白自動產生。`); return; }
   /* 一、二、三段都必填：新案件沒填完不能存；舊案件（以前匯入的）提醒後可以先存 */
@@ -1417,11 +1419,11 @@ function formGuide(){ return guideBox('form','新增／編輯案件使用說明'
   gS(2,'跟紙本「異常矯正與處理記錄表」一樣',`${gBtn('一')}<span class="small">基本資料</span>${gBtn('二')}<span class="small">異常類別</span>${gBtn('三')}<span class="small">描述與緊急處置</span></div><div class="gx-row">${gBtn('四')}<span class="small">原因分析與改善</span>${gBtn('五')}<span class="small">效果確認（品研）</span>`,
     `<p>表單照紙本的五段排：一、異常基本資料；二、異常類別；三、異常描述與緊急處置；四、原因分析與改善回復；五、效果確認與結案。</p><p>跟清單、Excel 的對應：<b>責任歸屬＝分類一</b>、<b>異常類別＝分類二</b>、異常品名＝產品品項、開立日期＝發現日期、權責單位＝工作站（廠內）、供應商＝廠商、<b>矯正／預防再發措施＝處理辦法</b>、部門主管批示＋結案日期＝結案日期（2026/12/17 以前的舊案件是確認「有效」＋確認日期；清單、統計、匯出 Excel 的「結案日期」都照這個：舊案件＝確認日期、新案件＝結案日期）。清單和匯出 Excel 還是原本的 15 欄。</p><p>以前的舊欄位（矯正措施、預防措施、改善進度…）有資料的話，會唯讀顯示在「其他（舊欄位）」，不會不見。</p>`)+
   gS(3,'用點的，以快為主',`${gBtn('☑ 供應商')}${gIn('☐ 廠內異常')}</div><div class="gx-row">${gBtn('☑ 隔離')}${gBtn('☑ 退貨')}${gIn('☐ 報廢')}`,
-    `<p>有 ☐ 的地方點一下就勾 ☑，再點一次取消：責任歸屬、異常環節、緊急處置、供應商回復、原因分析（人、機、料、法、環）、確認結果。可以複選的（異常類別、緊急處置、原因分析…）會一起算。異常類別的按鈕上有括號說明（例：天然異物（骨刺、毛髮、蟲體、植物性異物）），匯出 PDF、Word 時也會完整印出來。</p><p>沒有的選項在旁邊「其它」格子自己打字。<b>權責單位</b>點常用的工作站（可以選兩個以上）；<b>供應商</b>可以從清單選或直接打字，打過的會自動加進常用。開立人員、簽名欄的名字可以從「👥 人員設定」的名單選。</p>`)+
+    `<p>有 ☐ 的地方點一下就勾 ☑，再點一次取消：責任歸屬、異常環節、緊急處置、供應商回復、原因分析（人、機、料、法、環）、確認結果。可以複選的（異常類別、緊急處置、原因分析…）會一起算。異常類別的按鈕上有括號說明（例：天然異物（骨刺、毛髮、蟲體、植物性異物）），匯出 PDF、Word 時也會完整印出來。</p><p>沒有的選項在旁邊「其它」格子自己打字（工作站、異常原因的「其它」打完<b>不用按「＋ 加入」</b>，點別的地方或按儲存就會自動加進去，字不會不見）。<b>權責單位</b>點常用的工作站（可以選兩個以上）；<b>供應商</b>可以從清單選或直接打字，打過的會自動加進常用。開立人員、簽名欄的名字可以從「👥 人員設定」的名單選。</p>`)+
   gS(4,'異常照片：放在異常描述下面',`<span class="gdonut" style="border-radius:6px;-webkit-mask:none;mask:none;background:#cfe3d6;width:40px;height:30px"></span><span class="gin">＋ 加入照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 Ctrl+V 貼上</span>${gN(2)}`,
     `<p>照片放在<b>三、異常描述</b>文字框的<b>下面</b>（前 2 張＝Excel 的圖片(1)、圖片(2)）。按「＋ 加入照片」${gN(1)}、拖進虛線框，或截圖後<b>在表單任何地方按 Ctrl+V</b>${gN(2)}（剛點過第四段的話會貼到處理照片）。</p><p><b>點照片看大圖</b>：Ctrl＋滾輪放大縮小、按住拖曳、點兩下放大／還原（手機用 ＋ － 或兩指捏合）。刪除點照片右上角 ✕，按「儲存」才會真的刪除。</p>`)+
   gS(5,'處理照片、附件（PDF 也可以）',`<span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加照片</span><span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加檔案（PDF／圖片）</span>`,
-    `<p>第四段「矯正／預防再發措施」下面按 <b>📎 附加照片</b>，附處理過程、改善後的照片，張數不限；處理辦法空白時會自動填「如附件」。</p><p>供應商回覆單、簽核過的 PDF，用 <b>📎 附加檔案（PDF／圖片）</b>，或點附件格子後按 <b>Ctrl+V</b> 貼上、把檔案拖進虛線框，附在這件案件裡（每個檔案 20 MB 以內），<b>原始檔留在案件上</b>，對方不能說沒有；每個附件前面有<b>小圖</b>（圖片縮小、PDF 顯示第一頁），點小圖或「看」可以看大圖，也可以下載。匯出 PDF、Word 時，處理照片和附件（PDF 每一頁）會放在最後面的「附件」頁。</p>`)+
+    `<p>第四段「矯正／預防再發措施」下面按 <b>📎 附加照片</b>，附處理過程、改善後的照片，張數不限；處理辦法空白時會自動填「如附件」。</p><p>供應商回覆單、簽核過的 PDF，用 <b>📎 附加檔案（PDF／圖片）</b>，或點附件格子後按 <b>Ctrl+V</b> 貼上、把檔案拖進虛線框，附在這件案件裡（每個檔案 20 MB 以內），<b>原始檔留在案件上</b>，對方不能說沒有；每個附件前面有<b>小圖</b>（圖片縮小、PDF 顯示第一頁），點小圖或「看」可以看大圖，也可以下載。匯出 PDF、Word 時，照片和附件會放在最後面的「附件」頁：<b>照片一頁排 9 張</b>（3 欄 × 3 列；異常描述照片、處理照片、圖片附件），PDF 附件一頁一張。</p>`)+
   gS(6,'✍ 簽名確認',`<span class="small">負責人員：</span>${gBtn('✍ 簽名確認')}</div><div class="gx-row"><span class="small">負責人員：<b>王小明</b> <b style="color:#167a3e">✅ 已簽名確認</b> 🕒 2026/12/9 14:05</span>`,
     `<p>負責人員、部門主管（第四段）、複查人員、單位主管（第五段）都是按格子<b>右下角</b>（第四段在「矯正／預防再發措施」格子裡、第五段在「效果確認」格子裡，跟 Word 一樣）的「<b>✍ 簽名確認</b>」簽名：會記下名字、<b>日期時間</b>${MODE==='shared'?'和你登入的帳號（名字＝你綁定的名字）':''}，也可以放<b>電子簽名圖</b>（上傳圖片或 <b>PDF</b> 框出簽名的位置，或從附件框選；原檔會留著當證明）。案件要先儲存才能簽，簽的是<b>已儲存的內容</b>。</p>
     <p><b>簽名後會鎖定</b>：負責人員簽了，第四段只有他能改；部門主管只能簽名、不能改，要等負責人員簽完才能簽。<b>複查人員</b>先簽，第五段只有他能改；<b>單位主管</b>只能簽名、不能改，要等複查人員簽完才能簽。${MODE==='shared'?'第五段（複查人員、單位主管）<b>只有品研人員、品研組長能填寫、簽名</b>（管理者、被授權人也可以）。':''}${MODE==='shared'?'<b>部門主管批示</b>、<b>結案日期</b>只有管理者、被授權人能填。':''}</p>
@@ -2151,10 +2153,14 @@ async function imgInfo(v){ const img=new Image(); img.src=v; await img.decode();
   const d=cv.toDataURL('image/jpeg',0.9); return {bytes:dataToBytes(d),w:cv.width,h:cv.height,ext:'jpeg'}; }
 /* 附件：處理照片、附加檔案（PDF 每頁轉成圖）→ [{cap, data}] */
 async function appendixImgs(r){ const out=[];
-  for(const [i,id] of r.photos.entries()){ const v=await phGet(id); if(v) out.push({cap:`異常描述照片 ${i+1}`,data:v}); }
-  for(const [i,id] of r.fix.entries()){ const v=await phGet(id); if(v) out.push({cap:`處理照片 ${i+1}`,data:v}); }
-  for(const a of r.atts){ const pg=await attPages(a,20); pg.forEach((v,j)=>out.push({cap:`附件：${a.name}${pg.length>1?`（第 ${j+1} 頁）`:''}`,data:v})); }
+  for(const [i,id] of r.photos.entries()){ const v=await phGet(id); if(v) out.push({cap:`異常描述照片 ${i+1}`,data:v,sm:1}); }
+  for(const [i,id] of r.fix.entries()){ const v=await phGet(id); if(v) out.push({cap:`處理照片 ${i+1}`,data:v,sm:1}); }
+  for(const a of r.atts){ const pg=await attPages(a,20), im=/^image\//.test(a.type); pg.forEach((v,j)=>out.push({cap:`附件：${a.name}${pg.length>1?`（第 ${j+1} 頁）`:''}`,data:v,sm:im?1:0})); }
   return out; }
+/* 附件頁排版：照片（異常描述照片、處理照片、圖片附件）一頁排 3 欄 × 3 列；PDF 附件一頁一張（擁有者 2026-12-18「希望附件會在同一頁」） */
+const APP_C=3, APP_R=3;
+function appGroups(app){ const G=[]; let run=[]; const flush=()=>{ for(let i=0;i<run.length;i+=APP_C*APP_R) G.push({grid:run.slice(i,i+APP_C*APP_R)}); run=[]; };
+  app.forEach(x=>{ if(x.sm) run.push(x); else { flush(); G.push({one:x}); } }); flush(); return G; }
 
 /* ---------- Word ---------- */
 const KAI='<w:rFonts w:ascii="標楷體" w:eastAsia="標楷體" w:hAnsi="標楷體"/>';
@@ -2202,7 +2208,11 @@ function caseDocxBuild(r,media){
   body+=`<w:tbl><w:tblPr><w:tblW w:w="${TW}" w:type="dxa"/><w:tblLayout w:type="fixed"/>${bd}<w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${G.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`;
   /* 附件頁：處理照片、附加檔案（PDF 每頁一張圖） */
   if(r._app.length){ body+=`<w:p><w:r><w:br w:type="page"/></w:r></w:p>`+wp('附件',{b:1,sz:28,after:120});
-    r._app.forEach(x=>{ const maxW=6400000, maxH=8000000, k=Math.min(maxW/x.w,maxH/x.h,1e9); body+=wp(x.cap,{sz:20,b:1,keep:1,before:120,after:60})+`<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${pic(x,Math.round(Math.min(maxW,x.w*k)))}</w:p>`; }); }
+    const cw=Math.floor(TW/APP_C), cE=(cw-160)*635, cH=2500000;
+    appGroups(r._app).forEach(G=>{ if(G.one){ const x=G.one, maxW=6400000, maxH=8000000, k=Math.min(maxW/x.w,maxH/x.h,1e9); body+=wp(x.cap,{sz:20,b:1,keep:1,before:120,after:60})+`<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${pic(x,Math.round(Math.min(maxW,x.w*k)))}</w:p>`; return; }
+      const rowsX=[]; for(let i=0;i<G.grid.length;i+=APP_C) rowsX.push(G.grid.slice(i,i+APP_C));
+      body+=`<w:tbl><w:tblPr><w:tblW w:w="${cw*APP_C}" w:type="dxa"/><w:tblLayout w:type="fixed"/>${nb}<w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${Array(APP_C).fill(`<w:gridCol w:w="${cw}"/>`).join('')}</w:tblGrid>`+
+        rowsX.map(row=>`<w:tr><w:trPr><w:cantSplit/></w:trPr>${Array.from({length:APP_C},(_,j)=>{ const x=row[j]; return `<w:tc><w:tcPr><w:tcW w:w="${cw}" w:type="dxa"/><w:vAlign w:val="top"/></w:tcPr>${x?wp(x.cap,{sz:18,b:1,before:80,after:40})+`<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${pic(x,Math.round(Math.min(cE,x.w*cH/x.h)))}</w:p>`:'<w:p/>'}</w:tc>`; }).join('')}</w:tr>`).join('')+`</w:tbl><w:p/>`; }); }
   return body; }
 function footerXml(){ const cellP=(a,inner)=>`<w:tc><w:tcPr><w:tcW w:w="3488" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:jc w:val="${a}"/></w:pPr>${inner}</w:p></w:tc>`;
   const d=S.doc, fld=f=>`<w:r><w:rPr>${KAI}<w:sz w:val="20"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr>${KAI}<w:sz w:val="20"/></w:rPr><w:instrText xml:space="preserve"> ${f} </w:instrText></w:r><w:r><w:rPr>${KAI}<w:sz w:val="20"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr>${KAI}<w:sz w:val="20"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr>${KAI}<w:sz w:val="20"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>`;
@@ -2211,7 +2221,7 @@ function footerXml(){ const cellP=(a,inner)=>`<w:tc><w:tcPr><w:tcW w:w="3488" w:
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:tbl><w:tblPr><w:tblW w:w="10466" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="3488"/><w:gridCol w:w="3490"/><w:gridCol w:w="3488"/></w:tblGrid><w:tr>${cells}</w:tr></w:tbl><w:p/></w:ftr>`; }
 async function caseDocx(c){ const r=caseRows(c); r._ph=[]; for(const id of r.photos){ const v=await phGet(id); if(v) r._ph.push(await imgInfo(v)); }
   for(const s of [...r.sig1,...r.sig2]) if(s.img){ const v=await phGet(s.img); if(v) s._img=await imgInfo(v); }
-  r._app=[]; for(const x of await appendixImgs(r)){ try{ r._app.push(Object.assign(await imgInfo(x.data),{cap:x.cap})); }catch(e){} }
+  r._app=[]; for(const x of await appendixImgs(r)){ try{ r._app.push(Object.assign(await imgInfo(x.data),{cap:x.cap,sm:x.sm})); }catch(e){} }
   const media=[], body=caseDocxBuild(r,media);
   const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:footerReference w:type="default" r:id="rFtr"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="680" w:right="720" w:bottom="680" w:left="720" w:header="340" w:footer="283" w:gutter="0"/></w:sectPr></w:body></w:document>`;
   const files=[['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>'],
@@ -2260,13 +2270,19 @@ async function casePdf(c){ const {h2c,jsPDF}=await pdfTools(); const r=caseRows(
     const pages=[]; let y=0; const H=cv.height/SC;
     while(y<H-2){ let end=y+PH; if(end<H){ const ok=cuts.filter(v=>v>y+40&&v<=end); if(ok.length) end=Math.max(...ok); } else end=H; pages.push([y,end]); y=end; }
     /* 附件頁：處理照片、附加檔案 */
-    const app=await appendixImgs(r);
-    const N=pages.length+app.length, pdf=new jsPDF({unit:'mm',format:'a4'}); let no=0;
+    const app=await appendixImgs(r), AG=appGroups(app);
+    const N=pages.length+AG.length, pdf=new jsPDF({unit:'mm',format:'a4'}); let no=0;
     const foot=(pg)=>{ const fc=document.createElement('canvas'); fc.width=PW*SC; fc.height=24*SC; const g=fc.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,fc.width,fc.height); g.fillStyle='#000'; g.font=`${12*SC}px "DFKai-SB","BiauKai","Noto Serif CJK TC","Noto Sans CJK TC",serif`; g.textBaseline='middle';
       footParts(`${pg}/${N}`).forEach(([a,t])=>{ if(!t) return; g.textAlign=a; g.fillText(t,a==='left'?0:a==='center'?fc.width/2:fc.width,fc.height/2); }); return fc.toDataURL('image/png'); };
     const add=(dataUrl,wpx,hpx)=>{ if(no) pdf.addPage(); no++; const mmW=196, mmH=hpx*mmW/wpx; pdf.addImage(dataUrl,'JPEG',7,8,mmW,Math.min(mmH,267)); pdf.addImage(foot(no),'PNG',7,282,196,196*24/PW); };
     for(const [a,b] of pages){ const pc=document.createElement('canvas'); pc.width=cv.width; pc.height=Math.round((b-a)*SC); const g=pc.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,pc.width,pc.height); g.drawImage(cv,0,Math.round(a*SC),cv.width,pc.height,0,0,pc.width,pc.height); add(pc.toDataURL('image/jpeg',0.92),pc.width,pc.height); }
-    for(const x of app){ const img=new Image(); img.src=x.data; await img.decode(); const maxW=PW*SC, maxH=(PH-30)*SC, k=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight,2);
+    for(const G of AG){ if(G.grid){ const pc=document.createElement('canvas'); pc.width=PW*SC; pc.height=(PH-12)*SC; const g=pc.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,pc.width,pc.height);
+        const gap=10*SC, cwp=(pc.width-gap*(APP_C-1))/APP_C, chp=(pc.height-gap*(APP_R-1))/APP_R, capH=22*SC;
+        for(const [i,x] of G.grid.entries()){ const img=new Image(); img.src=x.data; await img.decode(); const cx=(i%APP_C)*(cwp+gap), cy=Math.floor(i/APP_C)*(chp+gap);
+          g.fillStyle='#000'; g.font=`bold ${12*SC}px "Noto Sans CJK TC","Microsoft JhengHei",sans-serif`; g.textBaseline='top'; g.textAlign='left'; let t=x.cap; while(t.length>2&&g.measureText(t).width>cwp) t=t.slice(0,-2)+'…'; g.fillText(t,cx,cy);
+          const k=Math.min(cwp/img.naturalWidth,(chp-capH)/img.naturalHeight); g.drawImage(img,cx+(cwp-img.naturalWidth*k)/2,cy+capH,img.naturalWidth*k,img.naturalHeight*k); }
+        add(pc.toDataURL('image/jpeg',0.9),pc.width,pc.height); continue; }
+      const x=G.one; const img=new Image(); img.src=x.data; await img.decode(); const maxW=PW*SC, maxH=(PH-30)*SC, k=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight,2);
       const pc=document.createElement('canvas'); pc.width=maxW; pc.height=Math.round(img.naturalHeight*k)+30*SC; const g=pc.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,pc.width,pc.height); g.fillStyle='#000'; g.font=`bold ${14*SC}px "Noto Sans CJK TC","Microsoft JhengHei",sans-serif`; g.textBaseline='top'; g.fillText(x.cap,0,0);
       g.drawImage(img,(maxW-img.naturalWidth*k)/2,26*SC,img.naturalWidth*k,img.naturalHeight*k); add(pc.toDataURL('image/jpeg',0.9),pc.width,pc.height); }
     return pdf.output('blob'); }
