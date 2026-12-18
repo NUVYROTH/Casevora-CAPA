@@ -1276,13 +1276,15 @@ function stAddOther(){ const el=$('#stOther'), v=normStation(el.value).slice(0,4
   setF('station',stJoin([...stTok(cur.station),v])); el.value=''; stRedraw(); toast(`已加入「${v}」`); }
 function daysTxt(c){ const d=procDays(c), o=openDays(c); return d!=null?`<b>${d}</b> 個工作天（發現日期 → 結案日期，不算六日和公司休假日）`:o!=null?`尚未結案，已經過 <b>${o}</b> 個工作天`:'—'; }
 let C2O=[];
-function c2Picker(on2,ro){ const sel=c2Tok(cur.cat2); C2O=[...new Set([...on2,...sel])];
+const C2OT=/^其它異常原因[:：]/;
+function c2Picker(on2,ro){ const sel=c2Tok(cur.cat2), hasOT=sel.some(x=>C2OT.test(x)); C2O=[...new Set([...on2,...sel])].filter(n=>!(hasOT&&/^其它異常原因$/.test(n)));
   return `<div class="wide"><label class="f">分類二：異常原因（可以選兩個以上）</label><div class="stpick" id="c2pick">${C2O.map((n,i)=>`<button type="button" class="${sel.includes(n)?'on':''}" ${ro?'disabled':''} onclick="c2Toggle(${i})">${sel.includes(n)?'✓ ':''}${esc(n)}${c2Desc(n)?`<small class="c2d">（${esc(c2Desc(n))}）</small>`:''}</button>`).join('')}</div>
-    ${ro?'</div>':`<div class="row" style="margin-top:6px"><input id="c2Other" placeholder="其它異常原因：自己打字（例：溫度異常）" style="flex:1;min-width:150px" onchange="c2AddOther()" onkeydown="if(event.key==='Enter'){event.preventDefault();c2AddOther()}"><label class="small" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="c2Keep" checked style="width:auto">也加入常用選項</label><button type="button" onclick="c2AddOther()">＋ 加入</button></div></div>`}`; }
+    ${ro?'</div>':`<div class="row" style="margin-top:6px"><input id="c2Other" placeholder="其它異常原因：自己打字（例：溫度異常）" style="flex:1;min-width:150px" onchange="c2AddOther()" onkeydown="if(event.key==='Enter'){event.preventDefault();c2AddOther()}"><label class="small" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="c2Keep" style="width:auto">也加入常用選項</label><button type="button" onclick="c2AddOther()">＋ 加入</button></div></div>`}`; }
 function c2Redraw(){ const box=$('#c2pick'); if(box){ const w=document.createElement('div'); w.innerHTML=c2Picker(S.cat2.filter(x=>x.on).map(x=>x.n)); box.replaceWith(w.querySelector('#c2pick')); } }
+/* 「其它異常原因」自己打的字：存成一個「其它異常原因：○○」，只有一個勾、匯出接在「其它異常原因：」後面；預設不加常用（擁有者 2026-12-18） */
 function c2AddOther(){ const el=$('#c2Other'), v=el.value.replace(/[、,，;；]/g,' ').trim().slice(0,40); if(!v) return;
-  if($('#c2Keep').checked&&!S.cat2.some(x=>x.n===v)){ S.cat2.push({n:v,on:true}); persist(); }
-  const sel=c2Tok(cur.cat2); if(!sel.includes(v)) setF('cat2',[...sel,v].join('、')); el.value=''; c2Redraw(); toast(`已加入「${v}」`); }
+  const keep=$('#c2Keep')&&$('#c2Keep').checked; if(keep&&!S.cat2.some(x=>x.n===v)){ S.cat2.push({n:v,on:true}); persist(); }
+  const t=keep?v:'其它異常原因：'+v, sel=c2Tok(cur.cat2).filter(x=>keep||!/^其它異常原因$/.test(x)); if(!sel.includes(t)) setF('cat2',[...sel,t].join('、')); el.value=''; c2Redraw(); toast(`已加入「${t}」`); }
 function c2Toggle(i){ const n=C2O[i]; if(!n) return; const sel=c2Tok(cur.cat2); setF('cat2',(sel.includes(n)?sel.filter(x=>x!==n):[...sel,n]).join('、'));
   c2Redraw(); }
 function setF(k,v){ cur[k]=v; if(k==='mgrNote'&&String(v).trim()&&!cur.clDate){ cur.clDate=today(); const e=$('#f_clDate'); if(e) e.value=cur.clDate; }
@@ -1419,7 +1421,7 @@ function formGuide(){ return guideBox('form','新增／編輯案件使用說明'
   gS(2,'跟紙本「異常矯正與處理記錄表」一樣',`${gBtn('一')}<span class="small">基本資料</span>${gBtn('二')}<span class="small">異常類別</span>${gBtn('三')}<span class="small">描述與緊急處置</span></div><div class="gx-row">${gBtn('四')}<span class="small">原因分析與改善</span>${gBtn('五')}<span class="small">效果確認（品研）</span>`,
     `<p>表單照紙本的五段排：一、異常基本資料；二、異常類別；三、異常描述與緊急處置；四、原因分析與改善回復；五、效果確認與結案。</p><p>跟清單、Excel 的對應：<b>責任歸屬＝分類一</b>、<b>異常類別＝分類二</b>、異常品名＝產品品項、開立日期＝發現日期、權責單位＝工作站（廠內）、供應商＝廠商、<b>矯正／預防再發措施＝處理辦法</b>、部門主管批示＋結案日期＝結案日期（2026/12/17 以前的舊案件是確認「有效」＋確認日期；清單、統計、匯出 Excel 的「結案日期」都照這個：舊案件＝確認日期、新案件＝結案日期）。清單和匯出 Excel 還是原本的 15 欄。</p><p>以前的舊欄位（矯正措施、預防措施、改善進度…）有資料的話，會唯讀顯示在「其他（舊欄位）」，不會不見。</p>`)+
   gS(3,'用點的，以快為主',`${gBtn('☑ 供應商')}${gIn('☐ 廠內異常')}</div><div class="gx-row">${gBtn('☑ 隔離')}${gBtn('☑ 退貨')}${gIn('☐ 報廢')}`,
-    `<p>有 ☐ 的地方點一下就勾 ☑，再點一次取消：責任歸屬、異常環節、緊急處置、供應商回復、原因分析（人、機、料、法、環）、確認結果。可以複選的（異常類別、緊急處置、原因分析…）會一起算。異常類別的按鈕上有括號說明（例：天然異物（骨刺、毛髮、蟲體、植物性異物）），匯出 PDF、Word 時也會完整印出來。</p><p>沒有的選項在旁邊「其它」格子自己打字（工作站、異常原因的「其它」打完<b>不用按「＋ 加入」</b>，點別的地方或按儲存就會自動加進去，字不會不見）。<b>權責單位</b>點常用的工作站（可以選兩個以上）；<b>供應商</b>可以從清單選或直接打字，打過的會自動加進常用。開立人員、簽名欄的名字可以從「👥 人員設定」的名單選。</p>`)+
+    `<p>有 ☐ 的地方點一下就勾 ☑，再點一次取消：責任歸屬、異常環節、緊急處置、供應商回復、原因分析（人、機、料、法、環）、確認結果。可以複選的（異常類別、緊急處置、原因分析…）會一起算。異常類別的按鈕上有括號說明（例：天然異物（骨刺、毛髮、蟲體、植物性異物）），匯出 PDF、Word 時也會完整印出來。</p><p>沒有的選項在旁邊「其它」格子自己打字（工作站、異常原因的「其它」打完<b>不用按「＋ 加入」</b>，點別的地方或按儲存就會自動加進去，字不會不見）。異常原因的「其它」會變成<b>一個</b>「✓ 其它異常原因：你打的字」，匯出 Word、PDF 也是「■其它異常原因：你打的字」；<b>不會</b>加進常用選項（要加常用再勾「也加入常用選項」）。<b>權責單位</b>點常用的工作站（可以選兩個以上）；<b>供應商</b>可以從清單選或直接打字，打過的會自動加進常用。開立人員、簽名欄的名字可以從「👥 人員設定」的名單選。</p>`)+
   gS(4,'異常照片：放在異常描述下面',`<span class="gdonut" style="border-radius:6px;-webkit-mask:none;mask:none;background:#cfe3d6;width:40px;height:30px"></span><span class="gin">＋ 加入照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 Ctrl+V 貼上</span>${gN(2)}`,
     `<p>照片放在<b>三、異常描述</b>文字框的<b>下面</b>（前 2 張＝Excel 的圖片(1)、圖片(2)）。按「＋ 加入照片」${gN(1)}、拖進虛線框，或截圖後<b>在表單任何地方按 Ctrl+V</b>${gN(2)}（剛點過第四段的話會貼到處理照片）。</p><p><b>點照片看大圖</b>：Ctrl＋滾輪放大縮小、按住拖曳、點兩下放大／還原（手機用 ＋ － 或兩指捏合）。刪除點照片右上角 ✕，按「儲存」才會真的刪除。</p>`)+
   gS(5,'處理照片、附件（PDF 也可以）',`<span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加照片</span><span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加檔案（PDF／圖片）</span>`,
@@ -2120,7 +2122,7 @@ async function optEdit(k,i){ const old=onm(k,i), cnt=optUse(k,old); let v=await 
   if(!persist()){ C=JSON.parse(oC); S=JSON.parse(oS); return; } optRe(); toast('已改名 ✦'); }
 /* ============ 單一案件匯出：PDF、Word（照「異常矯正與處理記錄表」格式） ============ */
 /* 二、異常類別：照 Word 表單，括號說明不省略，一行兩個；「其它異常原因：」後面接自己打的原因 */
-function c2Items(opts,sel){ const other=opts.find(o=>/^其它異常原因/.test(o)), base=opts.filter(o=>o!==other), extra=sel.filter(x=>!opts.includes(x));
+function c2Items(opts,sel){ opts=opts.filter(o=>!C2OT.test(o)); const other=opts.find(o=>/^其它異常原因/.test(o))||'其它異常原因', base=opts.filter(o=>o!==other), extra=sel.filter(x=>!opts.includes(x)).map(x=>x.replace(C2OT,''));
   const it=base.map(o=>(sel.includes(o)?'■':'□')+c2Base(o)+(c2Desc(o)?(c2Base(o)==='其它品質因素'?'\n　':'')+'('+c2Desc(o)+')':''));
   it.push((sel.includes(other)||extra.length?'■':'□')+'其它異常原因：'+extra.join('、')); return it; }
 /* 匯出用的「格子排列」：{g:[[一列的各格]], w:[各欄寬 %]}；只有一格的列會跨整列，讓勾選項目上下對齊（照 Word 範本） */
