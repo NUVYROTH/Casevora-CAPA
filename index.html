@@ -136,7 +136,7 @@ details.sec .body{padding:0 16px 16px}
 .wv{padding:8px 10px;min-width:0}
 .wv label.f{margin-top:0}
 .wv.supLk{opacity:.42;filter:grayscale(1)}
-.expbox{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.exrow{display:flex;gap:6px;align-items:center;width:100%}.exrow input{flex:1}
+.expbox{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.exrow{display:flex;gap:6px;align-items:center;width:100%}.exrow .dtw{flex:1}
 .c1need{margin-top:8px;color:#b42318;font-weight:700;font-size:14px}
 label.f.big{font-size:16px;color:#0f5f8c;font-weight:800;border-left:4px solid #0f5f8c;padding-left:8px;margin-bottom:6px}
 .wv .wide{grid-column:auto}
@@ -164,6 +164,7 @@ label.f.big{font-size:16px;color:#0f5f8c;font-weight:800;border-left:4px solid #
 .sig .sgn{font-weight:700}.sig .sgok{color:#167a3e;font-weight:700;font-size:13px}.sig .sgwhy{color:#8a6d1c;font-size:12.5px}.sig .sgold{color:#6b7280;font-size:12.5px}
 .sig.ok{background:#eef8f1;border-radius:8px;padding:4px 8px}
 .miss{outline:2px solid #b42318!important;outline-offset:2px;border-radius:8px}
+.dtw{display:flex;gap:4px;align-items:center;position:relative;min-width:0}.dtw .dtt{flex:1;min-width:0}.dtbtn{flex:none;padding:6px 8px;line-height:1}.dtpk{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0;margin:0}
 .c2d{font-weight:400;opacity:.75;margin-left:2px}
 .rofs{border:0;padding:0;margin:0;min-width:0}.rofs[disabled] .card{opacity:.85}
 .sgd .pv{min-height:60px;border:1px dashed #b9c0cc;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:6px;background:#fff}.sgd .pv img{max-height:80px;max-width:100%}
@@ -481,6 +482,21 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 const p2=n=>String(n).padStart(2,'0');
 function today(){const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;}
 function fmtD(s){if(!s)return '';const [y,m,d]=s.split('-');return `${y}/${+m}/${+d}`;}
+/* 日期用打的（擁有者 2026-12-31「我日期希望能用打的」）：20261218、2026/12/18、2026-12-18、2026.12.18、2026年12月18日、115/12/18（民國）、12/18 或 1218（今年）都認得；旁邊 📅 照樣可以用月曆選 */
+function dtParse(s){ s=String(s||'').trim().replace(/[年月.\-\s]/g,'/').replace(/日$/,'').replace(/\/+/g,'/').replace(/^\/|\/$/g,''); if(!s) return '';
+  let y,m,d, Y=new Date().getFullYear(), g=s.split('/');
+  if(g.length===1){ const n=g[0]; if(!/^\d+$/.test(n)) return null; if(n.length===8){ y=+n.slice(0,4); m=+n.slice(4,6); d=+n.slice(6); } else if(n.length===7){ y=+n.slice(0,3)+1911; m=+n.slice(3,5); d=+n.slice(5); } else if(n.length===4){ y=Y; m=+n.slice(0,2); d=+n.slice(2); } else return null; }
+  else if(g.length===3&&g.every(x=>/^\d+$/.test(x))){ y=+g[0]; m=+g[1]; d=+g[2]; if(g[0].length<=3) y+=1911; }
+  else if(g.length===2&&g.every(x=>/^\d+$/.test(x))){ y=Y; m=+g[0]; d=+g[1]; } else return null;
+  const t=new Date(y,m-1,d); if(y<1900||y>2200||t.getMonth()!==m-1||t.getDate()!==d) return null; return `${y}-${p2(m)}-${p2(d)}`; }
+const dtShow=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')?v.replace(/-/g,'/'):String(v||'');
+function dtBox(id,v,ro,k,aria){ v=String(v||''); return `<span class="dtw"><input type="text" class="dtt" ${id?`id="${id}"`:''} inputmode="numeric" autocomplete="off" value="${esc(dtShow(v))}" data-v="${esc(v)}" data-k="${k||''}" ${ro?'disabled':''} placeholder="例：20261218" ${aria?`aria-label="${esc(aria)}"`:''} onchange="dtChg(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><button type="button" class="dtbtn" ${ro?'disabled':''} onclick="dtPick(this)" title="用月曆選">📅</button><input type="date" class="dtpk" tabindex="-1" aria-hidden="true" onchange="dtFromPk(this)"></span>`; }
+function dtSet(el,v){ if(!el) return; el.dataset.v=v||''; el.value=dtShow(v||''); el.style.outline=''; }
+const dtVal=el=>el?(el.dataset.v||''):'';
+function dtChg(el){ const r=dtParse(el.value); if(r===null){ el.style.outline='2px solid #b42318'; toast('看不懂這個日期，請打 20261218 或 2026/12/18'); return; }
+  dtSet(el,r); const k=el.dataset.k; if(k==='exp') expSet(); else if(k&&k!=='-') setF(k,r); }
+function dtPick(b){ const pk=b.parentNode.querySelector('.dtpk'), t=b.parentNode.querySelector('.dtt'); pk.value=dtVal(t); try{ pk.showPicker(); }catch(e){ pk.focus(); pk.click(); } }
+function dtFromPk(pk){ const t=pk.parentNode.querySelector('.dtt'); t.value=pk.value; dtChg(t); }
 function addDays(ymd,n){const [y,m,d]=ymd.split('-').map(Number);const t=new Date(y,m-1,d+n);return `${t.getFullYear()}-${p2(t.getMonth()+1)}-${p2(t.getDate())}`;}
 function newId(){return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2400);}
@@ -1054,8 +1070,8 @@ function openForm(id){
 const expTok=v=>String(v||'').split(/[、,，;；\n]+/).map(x=>x.trim()).filter(Boolean);
 const fmtExp=v=>expTok(v).map(x=>/^\d{4}-\d\d-\d\d$/.test(x)?fmtD(x):x).join('、');
 function expBox(ro){ const t=expTok(cur.expiry), n=Math.max(t.length,cur._expN||1); while(t.length<n) t.push('');
-  return `<div id="f_expiry" class="expbox">${t.map((d,i)=>`<div class="exrow"><input type="date" value="${esc(d)}" ${ro?'disabled':''} oninput="expSet(${i},this.value)" aria-label="有效日期 ${i+1}">${!ro&&n>1?`<button type="button" class="sm lite" onclick="expDel(${i})" title="刪掉這一筆">✕</button>`:''}</div>`).join('')}${ro?'':'<button type="button" class="sm lite" onclick="expAdd()">＋ 再加一個有效日期</button>'}</div>`; }
-const expVals=()=>[...document.querySelectorAll('#f_expiry input')].map(x=>x.value);
+  return `<div id="f_expiry" class="expbox">${t.map((d,i)=>`<div class="exrow">${dtBox('',d,ro,'exp','有效日期 '+(i+1))}${!ro&&n>1?`<button type="button" class="sm lite" onclick="expDel(${i})" title="刪掉這一筆">✕</button>`:''}</div>`).join('')}${ro?'':'<button type="button" class="sm lite" onclick="expAdd()">＋ 再加一個有效日期</button>'}</div>`; }
+const expVals=()=>[...document.querySelectorAll('#f_expiry input.dtt')].map(x=>dtVal(x));
 function expSet(i,v){ cur.expiry=expVals().map(x=>x.trim()).filter(Boolean).join('、'); markDirty(true); }
 function expRe(){ const b=$('#f_expiry'); if(b) b.outerHTML=expBox(false); }
 function expAdd(){ const v=expVals(); if(v.some(x=>!x)){ toast('先填好上面的有效日期'); return; } cur._expN=v.length+1; expRe(); }
@@ -1068,7 +1084,8 @@ function inp(k,label,type,o){ o=o||{}; const v=esc(cur[k]); const dis=o.ro?'disa
   if(type==='ta') return `<div class="${o.wide?'wide':''}">${label?`<label class="f ${o.req?'req':''}" for="f_${k}">${label}</label>`:''}<textarea id="f_${k}" ${on} ${dis} ${o.big?'style="min-height:130px"':''} placeholder="${esc(o.ph||'')}">${v}</textarea></div>`;
   if(type==='list') return `<div>${label?`<label class="f ${o.lc||''}" for="f_${k}">${label}</label>`:''}<input id="f_${k}" list="dl_${k}" value="${v}" ${on} ${dis} placeholder="${esc(o.ph||'可選擇或直接輸入')}"><datalist id="dl_${k}">${o.opts.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>`;
   if(type==='sel') return `<div>${label?`<label class="f" for="f_${k}">${label}</label>`:''}<select id="f_${k}" ${dis} onchange="setF('${k}',this.value)"><option value="">（未分類）</option>${o.opts.map(x=>`<option ${x===cur[k]?'selected':''}>${esc(x)}</option>`).join('')}${cur[k]&&!o.opts.includes(cur[k])?`<option selected>${esc(cur[k])}</option>`:''}</select></div>`;
-  return `<div>${label?`<label class="f ${o.req?'req':''}" for="f_${k}">${label}</label>`:''}<input id="f_${k}" type="${type}" value="${v}" ${on} ${dis} ${type==='date'?`onchange="setF('${k}',this.value)"`:''} placeholder="${esc(o.ph||'')}"></div>`; }
+  if(type==='date') return `<div>${label?`<label class="f ${o.req?'req':''}" for="f_${k}">${label}</label>`:''}${dtBox('f_'+k,cur[k],o.ro,k)}</div>`;
+  return `<div>${label?`<label class="f ${o.req?'req':''}" for="f_${k}">${label}</label>`:''}<input id="f_${k}" type="${type}" value="${v}" ${on} ${dis} placeholder="${esc(o.ph||'')}"></div>`; }
 /* 勾選（點一下就選，再點取消）；multi＝可複選，值用「、」分開 */
 /* 選項本身有「、」（例：原因分析 4M）要整段認出來，不能被拆開 */
 const tok=(v,opts)=>{ let s=String(v||''); const out=[]; (opts||[]).forEach(o=>{ if(o.includes('、')&&s.includes(o)){ out.push(o); s=s.split(o).join('、'); } }); return [...out,...s.split('、').map(x=>x.trim()).filter(Boolean)]; };
@@ -1287,10 +1304,10 @@ function c2AddOther(){ const el=$('#c2Other'), v=el.value.replace(/[、,，;；]
   const t=keep?v:'其它異常原因：'+v, sel=c2Tok(cur.cat2).filter(x=>keep||!/^其它異常原因$/.test(x)); if(!sel.includes(t)) setF('cat2',[...sel,t].join('、')); el.value=''; c2Redraw(); toast(`已加入「${t}」`); }
 function c2Toggle(i){ const n=C2O[i]; if(!n) return; const sel=c2Tok(cur.cat2); setF('cat2',(sel.includes(n)?sel.filter(x=>x!==n):[...sel,n]).join('、'));
   c2Redraw(); }
-function setF(k,v){ cur[k]=v; if(k==='mgrNote'&&String(v).trim()&&!cur.clDate){ cur.clDate=today(); const e=$('#f_clDate'); if(e) e.value=cur.clDate; }
-  if(['qaResult','qaDate','mgrNote','clDate'].includes(k)){ if(k==='qaResult'&&v==='有效'&&!cur.qaDate){ cur.qaDate=today(); const e=$('#f_qaDate'); if(e) e.value=cur.qaDate; } cur.closeDate=deriveClose(cur); if($('#pdays')) $('#pdays').innerHTML=daysTxt(cur); } if(k==='due') cur._autoDue=false; if(k==='no') cur._autoNo=!String(v).trim();
+function setF(k,v){ cur[k]=v; if(k==='mgrNote'&&String(v).trim()&&!cur.clDate){ cur.clDate=today(); dtSet($('#f_clDate'),cur.clDate); }
+  if(['qaResult','qaDate','mgrNote','clDate'].includes(k)){ if(k==='qaResult'&&v==='有效'&&!cur.qaDate){ cur.qaDate=today(); dtSet($('#f_qaDate'),cur.qaDate); } cur.closeDate=deriveClose(cur); if($('#pdays')) $('#pdays').innerHTML=daysTxt(cur); } if(k==='due') cur._autoDue=false; if(k==='no') cur._autoNo=!String(v).trim();
   if(k==='date'&&cur._isNew&&cur._autoNo&&v){ cur.no=genNo(v); const el=$('#f_no'); if(el) el.value=cur.no; } if((k==='date'||k==='closeDate')&&$('#pdays')) $('#pdays').innerHTML=daysTxt(cur);
-  if(k==='date'&&cur._autoDue&&v){ cur.due=addDays(v,DUE_DAYS); const el=$('#f_due'); if(el) el.value=cur.due; } markDirty(true); }
+  if(k==='date'&&cur._autoDue&&v){ cur.due=addDays(v,DUE_DAYS); dtSet($('#f_due'),cur.due); } markDirty(true); }
 function markDirty(v){ if(v) dirty=true; const el=$('#dm'); if(el) el.innerHTML=dirty?'<span class="dirty">● 有尚未儲存的修改</span>':''; }
 /* t：'ph'＝異常圖片（Excel 圖片(1)(2)）；'fix'＝處理與結案照片 */
 const phArr=t=>t==='fix'?cur.fix:cur.photos;
@@ -1421,7 +1438,7 @@ function formGuide(){ return guideBox('form','新增／編輯案件使用說明'
   gS(2,'跟紙本「異常矯正與處理記錄表」一樣',`${gBtn('一')}<span class="small">基本資料</span>${gBtn('二')}<span class="small">異常類別</span>${gBtn('三')}<span class="small">描述與緊急處置</span></div><div class="gx-row">${gBtn('四')}<span class="small">原因分析與改善</span>${gBtn('五')}<span class="small">效果確認（品研）</span>`,
     `<p>表單照紙本的五段排：一、異常基本資料；二、異常類別；三、異常描述與緊急處置；四、原因分析與改善回復；五、效果確認與結案。</p><p>跟清單、Excel 的對應：<b>責任歸屬＝分類一</b>、<b>異常類別＝分類二</b>、異常品名＝產品品項、開立日期＝發現日期、權責單位＝工作站（廠內）、供應商＝廠商、<b>矯正／預防再發措施＝處理辦法</b>、部門主管批示＋結案日期＝結案日期（2026/12/17 以前的舊案件是確認「有效」＋確認日期；清單、統計、匯出 Excel 的「結案日期」都照這個：舊案件＝確認日期、新案件＝結案日期）。清單和匯出 Excel 還是原本的 15 欄。</p><p>以前的舊欄位（矯正措施、預防措施、改善進度…）有資料的話，會唯讀顯示在「其他（舊欄位）」，不會不見。</p>`)+
   gS(3,'用點的，以快為主',`${gBtn('☑ 供應商')}${gIn('☐ 廠內異常')}</div><div class="gx-row">${gBtn('☑ 隔離')}${gBtn('☑ 退貨')}${gIn('☐ 報廢')}`,
-    `<p>有 ☐ 的地方點一下就勾 ☑，再點一次取消：責任歸屬、異常環節、緊急處置、供應商回復、原因分析（人、機、料、法、環）、確認結果。可以複選的（異常類別、緊急處置、原因分析…）會一起算。異常類別的按鈕上有括號說明（例：天然異物（骨刺、毛髮、蟲體、植物性異物）），匯出 PDF、Word 時也會完整印出來。</p><p>沒有的選項在旁邊「其它」格子自己打字（工作站、異常原因的「其它」打完<b>不用按「＋ 加入」</b>，點別的地方或按儲存就會自動加進去，字不會不見）。異常原因的「其它」會變成<b>一個</b>「✓ 其它異常原因：你打的字」，匯出 Word、PDF 也是「■其它異常原因：你打的字」；<b>不會</b>加進常用選項（要加常用再勾「也加入常用選項」）。<b>權責單位</b>點常用的工作站（可以選兩個以上）；<b>供應商</b>可以從清單選或直接打字，打過的會自動加進常用。開立人員、簽名欄的名字可以從「👥 人員設定」的名單選。</p>`)+
+    `<p>有 ☐ 的地方點一下就勾 ☑，再點一次取消：責任歸屬、異常環節、緊急處置、供應商回復、原因分析（人、機、料、法、環）、確認結果。可以複選的（異常類別、緊急處置、原因分析…）會一起算。異常類別的按鈕上有括號說明（例：天然異物（骨刺、毛髮、蟲體、植物性異物）），匯出 PDF、Word 時也會完整印出來。</p><p><b>日期可以直接打</b>：20261218、2026/12/18、115/12/18（民國）、12/18（今年）都可以，打完按 Enter 或點別的地方就會變成 2026/12/18；也可以按旁邊 📅 用月曆選。沒有的選項在旁邊「其它」格子自己打字（工作站、異常原因的「其它」打完<b>不用按「＋ 加入」</b>，點別的地方或按儲存就會自動加進去，字不會不見）。異常原因的「其它」會變成<b>一個</b>「✓ 其它異常原因：你打的字」，匯出 Word、PDF 也是「■其它異常原因：你打的字」；<b>不會</b>加進常用選項（要加常用再勾「也加入常用選項」）。<b>權責單位</b>點常用的工作站（可以選兩個以上）；<b>供應商</b>可以從清單選或直接打字，打過的會自動加進常用。開立人員、簽名欄的名字可以從「👥 人員設定」的名單選。</p>`)+
   gS(4,'異常照片：放在異常描述下面',`<span class="gdonut" style="border-radius:6px;-webkit-mask:none;mask:none;background:#cfe3d6;width:40px;height:30px"></span><span class="gin">＋ 加入照片</span>${gN(1)}</div><div class="gx-row"><span class="gin" style="border:2px dashed #b8955a;background:#fff4e0;color:#7a3d06">📋 Ctrl+V 貼上</span>${gN(2)}`,
     `<p>照片放在<b>三、異常描述</b>文字框的<b>下面</b>（前 2 張＝Excel 的圖片(1)、圖片(2)）。按「＋ 加入照片」${gN(1)}、拖進虛線框，或截圖後<b>在表單任何地方按 Ctrl+V</b>${gN(2)}（剛點過第四段的話會貼到處理照片）。</p><p><b>點照片看大圖</b>：Ctrl＋滾輪放大縮小、按住拖曳、點兩下放大／還原（手機用 ＋ － 或兩指捏合）。刪除點照片右上角 ✕，按「儲存」才會真的刪除。</p>`)+
   gS(5,'處理照片、附件（PDF 也可以）',`<span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加照片</span><span class="gin" style="background:#eef4ff;border-color:#9db6dc;color:#1a3a6b;font-weight:700">📎 附加檔案（PDF／圖片）</span>`,
@@ -2094,11 +2111,11 @@ function optCard(k){ const L=S[k];
 function holCard(){ const H=S.holidays||[], ys=[...new Set(H.map(x=>x.d.slice(0,4)))].sort().reverse();
   return `<div class="card"><h2>📅 公司休假日</h2><div class="muted small">用在：「處理天數」，這些日子跟六日一樣不算（例：國定假日、連假、颱風假、公司停工）。</div>
     ${H.length?ys.map(y=>`<div class="st-sec" style="margin-top:10px">${y} 年（${H.filter(x=>x.d.startsWith(y)).length} 天）</div><ul class="optl">${H.filter(x=>x.d.startsWith(y)).sort((a,b)=>b.d.localeCompare(a.d)).map(x=>`<li><span>${fmtD(x.d)}（${'日一二三四五六'[new Date(x.d+'T00:00').getDay()]}）${x.n?'　'+esc(x.n):''}</span><button class="danger" onclick="holDel('${x.d}')">刪除</button></li>`).join('')}</ul>`).join(''):'<div class="muted small" style="margin:10px 0">還沒有設定休假日（只扣六日）。</div>'}
-    <div class="grid" style="grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><div><label class="f">從</label><input type="date" id="hoF"></div><div><label class="f">到（只有一天可以不填）</label><input type="date" id="hoT"></div></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><div><label class="f">從</label>${dtBox('hoF','',false,'-')}</div><div><label class="f">到（只有一天可以不填）</label>${dtBox('hoT','',false,'-')}</div></div>
     <div class="oadd" style="margin-top:6px"><input type="text" id="hoN" placeholder="名稱（例：春節連假、颱風假）" onkeydown="if(event.key==='Enter')holAdd()"><button class="pri" onclick="holAdd()">新增</button></div>
     <div class="muted small" style="margin-top:4px">連假選「從～到」一次加好；六日不用加。</div></div>`; }
-async function holAdd(){ const f=$('#hoF').value, t=$('#hoT').value||f, n=$('#hoN').value.trim();
-  if(!f){ await say('請選休假日期。'); return; } if(t<f){ await say('「到」不能比「從」早。'); return; } if(daysBetween(f,t)>60){ await say('一次最多加 60 天。'); return; }
+async function holAdd(){ const f=dtVal($('#hoF')), t=dtVal($('#hoT'))||f, n=$('#hoN').value.trim();
+  if(!f){ await say('請打或選休假日期（例：20261218）。'); return; } if(t<f){ await say('「到」不能比「從」早。'); return; } if(daysBetween(f,t)>60){ await say('一次最多加 60 天。'); return; }
   const add=[]; for(let d=f; d<=t; d=addDays(d,1)){ const w=new Date(d+'T00:00').getDay(); if(w!==0&&w!==6) add.push({d,n}); }
   if(!add.length){ await say('選的日子都是六日，本來就不算，不用加。'); return; }
   const old=S.holidays; S.holidays=holList([...(S.holidays||[]),...add]); if(!persist()){ S.holidays=old; return; } renderSettings(); toast(`已加入 ${add.length} 天休假日`); }
